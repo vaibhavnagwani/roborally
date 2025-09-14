@@ -21,6 +21,10 @@ package com.group_e.roborally.model;/*
  */
 
 
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,18 +34,23 @@ import java.util.List;
  * @author Ekkart Kindler, ekki@dtu.dk
  *
  */
+@Getter
+@Setter
+@Entity
 public class Space {
 
-    public final Board board;
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    private int Id;
+    @ManyToOne
+    public Board board;
 
-    public final int x;
-    public final int y;
-
-    private Player player;
+    public int x;
+    public int y;
 
 
     // XXX A3
-    private List<Heading> walls = new ArrayList<>();
+//    private List<Heading> walls = new ArrayList<>();
 
     // XXX A3
 //    private List<FieldAction> actions = new ArrayList<>();
@@ -50,60 +59,10 @@ public class Space {
         this.board = board;
         this.x = x;
         this.y = y;
-        player = null;
     }
 
-    public Player getPlayer() {
-        return player;
+
+    public Space() {
+
     }
-
-    public void setPlayer(Player player) {
-        Player oldPlayer = this.player;
-        if (player != oldPlayer &&
-                (player == null || board == player.board)) {
-            this.player = player;
-            if (oldPlayer != null) {
-                // this should actually not happen
-                oldPlayer.setSpace(null);
-            }
-            if (player != null) {
-                player.setSpace(this);
-            }
-//            notifyChange();
-        }
-    }
-
-    /**
-     * Returns the walls (actually their direction) on this space.
-     * Note that clients may change this list; this should, however,
-     * be done only during the setup of the game (not while the game
-     * is running).
-     *
-     * @return the list of walls on this space
-     */
-    // XXX A3
-    public List<Heading> getWalls() {
-        return walls;
-    }
-
-    /**
-     * Returns the list of field actions on this space.
-     * Note that clients may change this list; this should, however,
-     * be done only during the setup of the game (not while the game
-     * is running).
-     *
-     * @return the list of field actions on this space
-     */
-    // XXX A3
-//    public List<FieldAction> getActions() {
-//        return actions;
-//    }
-//
-//    void playerChanged() {
-//        // This is a minor hack; since some views that are registered with the space
-//        // also need to update when some player attributes change, the player can
-//        // notify the space of these changes by calling this method.
-//        notifyChange();
-//    }
-
 }

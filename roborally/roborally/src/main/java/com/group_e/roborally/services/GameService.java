@@ -1,0 +1,35 @@
+package com.group_e.roborally.services;
+
+import com.group_e.roborally.model.Game;
+import com.group_e.roborally.repositories.GameRepo;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.UUID;
+
+@Service
+public class GameService {
+
+    @Autowired
+    private GameRepo gameRepo;
+    @Autowired
+    private UserService userService;
+
+    public Game createGame(UUID userId, String name, int width, int height, int numberOfPlayers) {
+        try{
+            var user = userService.getUserById(userId);
+            Game game = new Game(user, name, width, height, numberOfPlayers);
+            var board = game.getBoard();
+
+            board.setGame(game);
+            game.setBoard(board);
+
+            gameRepo.save(game);
+            return game;
+        }
+        catch(Exception e){
+            e.printStackTrace();
+        }
+        return null;
+    }
+}

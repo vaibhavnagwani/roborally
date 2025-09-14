@@ -20,10 +20,14 @@ package com.group_e.roborally.model;/*
  *
  */
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import jakarta.persistence.Id;
 import lombok.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static com.group_e.roborally.model.Phase.INITIALISATION;
 
@@ -40,23 +44,32 @@ import static com.group_e.roborally.model.Phase.INITIALISATION;
 @Setter
 @AllArgsConstructor
 @Builder
+@Entity
 public class Board  {
 
-    public final int width;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    public UUID Id;
+    public int width = 0;
 
-    public final int height;
+    public int height = 0;
 
-    public final String boardName;
+    public String boardName;
 
-    private Integer gameId;
+    @OneToOne(mappedBy = "board")
+    @JsonIgnore
+    public Game game;
 
-    private final Space[][] spaces;
+    @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Space> spaces = new ArrayList<>();
 
-    private final List<Player> players = new ArrayList<>();
+    @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Player> players = new ArrayList<>();
 
+    @OneToOne
     private Player current;
 
-    private Phase phase = INITIALISATION;
+    private Phase phase = Phase.INITIALISATION;
 
     private int step = 0;
 
@@ -66,84 +79,103 @@ public class Board  {
         this.boardName = boardName;
         this.width = width;
         this.height = height;
-        spaces = new Space[width][height];
+//        spaces = new Space[width][height];
         for (int x = 0; x < width; x++) {
             for(int y = 0; y < height; y++) {
                 Space space = new Space(this, x, y);
-                spaces[x][y] = space;
+//                spaces[x][y] = space;
             }
         }
         this.stepMode = false;
     }
 
-    public Board(int width, int height) {
-        this(width, height, "defaultboard");
+    public Board() {}
+
+    public void addPlayer(Player player) {
+        players.add(player);
     }
 
-    public void addPlayer( Player player) {
-        if (player.board == this && !players.contains(player)) {
-            players.add(player);
-        }
+    public List<Player> getAllPlayers(){
+        return players;
     }
 
-    public Player getPlayer(int i) {
-        if (i >= 0 && i < players.size()) {
-            return players.get(i);
-        } else {
-            return null;
-        }
+    public int getWidth() {
+        return width;
     }
 
-    public int getPlayerNumber( Player player) {
-        if (player.board == this) {
-            return players.indexOf(player);
-        } else {
-            return -1;
-        }
+    public void setWidth(int width) {
+        this.width = width;
     }
 
-    /**
-     * Returns the neighbour of the given space of the board in the given heading.
-     * The neighbour is returned only, if it can be reached from the given space
-     * (no walls or obstacles in either of the involved spaces); otherwise,
-     * null will be returned.
-     *
-     * @param space the space for which the neighbour should be computed
-     * @param heading the heading of the neighbour
-     * @return the space in the given direction; null if there is no (reachable) neighbour
-     */
-//    public Space getNeighbour(@NotNull Space space, @NotNull Heading heading) {
-//        // TODO A3: This implementation needs to be adjusted so that walls on
-//        //          spaces (and maybe other obstacles) are taken into account
-//        //          (see above JavaDoc comment for this method).
-//        int x = space.x;
-//        int y = space.y;
-//        switch (heading) {
-//            case SOUTH:
-//                y = (y + 1) % height;
-//                break;
-//            case WEST:
-//                x = (x + width - 1) % width;
-//                break;
-//            case NORTH:
-//                y = (y + height - 1) % height;
-//                break;
-//            case EAST:
-//                x = (x + 1) % width;
-//                break;
-//        }
-//
-//        return getSpace(x, y);
-//    }
+    public int getHeight() {
+        return height;
+    }
 
-//    public String getStatusMessage() {
-//        // this is actually a view aspect, but for making assignment V1 easy for
-//        // the students, this method gives a string representation of the current
-//        // status of the game
-//
-//        // TODO V1: add the move count to the status message
-//        // TODO V2: changed the status so that it shows the phase, the current player, and the current register
-//        return "Player = " + getCurrentPlayer().getName();
-//    }
+    public void setHeight(int height) {
+        this.height = height;
+    }
 
+    public String getBoardName() {
+        return boardName;
+    }
+
+    public void setBoardName(String boardName) {
+        this.boardName = boardName;
+    }
+
+    public Game getGame() {
+        return game;
+    }
+
+    public void setGame(Game game) {
+        this.game = game;
+    }
+
+    public List<Player> getPlayers() {
+        return players;
+    }
+
+    public void setPlayers(List<Player> players) {
+        this.players = players;
+    }
+
+    public Player getCurrent() {
+        return current;
+    }
+
+    public void setCurrent(Player current) {
+        this.current = current;
+    }
+
+    public Phase getPhase() {
+        return phase;
+    }
+
+    public void setPhase(Phase phase) {
+        this.phase = phase;
+    }
+
+    public int getStep() {
+        return step;
+    }
+
+    public void setStep(int step) {
+        this.step = step;
+    }
+
+    public boolean isStepMode() {
+        return stepMode;
+    }
+
+    public void setStepMode(boolean stepMode) {
+        this.stepMode = stepMode;
+    }
+
+    public List<Space> getSpaces() {
+        return spaces;
+    }
+
+    public void setSpaces(List<Space> spaces) {
+        this.spaces = spaces;
+    }
 }

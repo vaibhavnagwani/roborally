@@ -20,6 +20,14 @@ package com.group_e.roborally.model;/*
  *
  */
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.annotation.Nullable;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.util.UUID;
+
 import static com.group_e.roborally.model.Heading.SOUTH;
 
 /**
@@ -28,52 +36,42 @@ import static com.group_e.roborally.model.Heading.SOUTH;
  * @author Ekkart Kindler, ekki@dtu.dk
  *
  */
+@Entity
+@Getter
+@Setter
 public class Player {
-
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID Id;
     final public static int NO_REGISTERS = 5;
     final public static int NO_CARDS = 8;
 
-    final public Board board;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JsonIgnore
+    private Board board;
 
     private String name;
     private String color;
 
-    private Space space;
-    private Heading heading = SOUTH;
+    @ManyToOne
+    private User user;
 
-    private CommandCardField[] program;
-    private CommandCardField[] cards;
-
-    public Player( Board board, String color, String name) {
+    public Player(Board board, String color, String name, User user) {
         this.board = board;
         this.name = name;
         this.color = color;
+        this.user = user;
+    }
+    public Player() {
 
-        this.space = null;
-
-        program = new CommandCardField[NO_REGISTERS];
-        for (int i = 0; i < program.length; i++) {
-            program[i] = new CommandCardField(this);
-        }
-
-        cards = new CommandCardField[NO_CARDS];
-        for (int i = 0; i < cards.length; i++) {
-            cards[i] = new CommandCardField(this);
-        }
     }
 
-    public String getName() {
-        return name;
+    public Board getBoard() {
+        return board;
     }
 
-    public void setName(String name) {
-        if (name != null && !name.equals(this.name)) {
-            this.name = name;
-//            notifyChange();
-            if (space != null) {
-//                space.playerChanged();
-            }
-        }
+    public void setBoard(Board board) {
+        this.board = board;
     }
 
     public String getColor() {
@@ -82,51 +80,21 @@ public class Player {
 
     public void setColor(String color) {
         this.color = color;
-//        notifyChange();
-        if (space != null) {
-//            space.playerChanged();
-        }
     }
 
-    public Space getSpace() {
-        return space;
+    public String getName() {
+        return name;
     }
 
-    public void setSpace(Space space) {
-        Space oldSpace = this.space;
-        if (space != oldSpace &&
-                (space == null || space.board == this.board)) {
-            this.space = space;
-            if (oldSpace != null) {
-                oldSpace.setPlayer(null);
-            }
-            if (space != null) {
-                space.setPlayer(this);
-            }
-//            notifyChange();
-        }
+    public void setName(String name) {
+        this.name = name;
     }
 
-    public Heading getHeading() {
-        return heading;
+    public User getUser() {
+        return user;
     }
 
-    public void setHeading( Heading heading) {
-        if (heading != this.heading) {
-            this.heading = heading;
-//            notifyChange();
-            if (space != null) {
-//                space.playerChanged();
-            }
-        }
+    public void setUser(User user) {
+        this.user = user;
     }
-
-    public CommandCardField getProgramField(int i) {
-        return program[i];
-    }
-
-    public CommandCardField getCardField(int i) {
-        return cards[i];
-    }
-
 }
