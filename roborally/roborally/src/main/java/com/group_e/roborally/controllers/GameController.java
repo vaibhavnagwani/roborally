@@ -28,7 +28,7 @@ public class GameController {
         );
     }
 
-    @GetMapping
+    @GetMapping("/getAllGames")
     public List<Game> getAllGames() {
         return gameService.getAllGames();
     }
