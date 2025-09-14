@@ -10,6 +10,10 @@ module roborally {
     // requires mysql.connector.j; to avoid warnings not (explicitly) required anymore
     requires com.google.common;
     requires com.google.gson;
+    requires spring.boot.autoconfigure;
+    requires spring.boot;
+    requires spring.context;
+    requires spring.web;
 
     exports dk.dtu.compute.se.pisd.roborally;
 
