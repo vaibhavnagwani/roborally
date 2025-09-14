@@ -1,5 +1,6 @@
 package com.group_e.roborally.services;
 
+import java.util.List;
 import com.group_e.roborally.model.Game;
 import com.group_e.roborally.repositories.GameRepo;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,5 +32,9 @@ public class GameService {
             e.printStackTrace();
         }
         return null;
+    }
+
+    public List<Game> getAllGames() {
+        return gameRepo.findAll();
     }
 }
