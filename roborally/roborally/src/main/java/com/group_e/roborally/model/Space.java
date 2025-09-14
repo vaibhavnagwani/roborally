@@ -1,4 +1,4 @@
-/*
+package com.group_e.roborally.model;/*
  *  This file is part of the initial project provided for the
  *  course "Project in Software Development (02362)" held at
  *  DTU Compute at the Technical University of Denmark.
@@ -19,10 +19,7 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  *
  */
-package dk.dtu.compute.se.pisd.roborally.model;
 
-import dk.dtu.compute.se.pisd.designpatterns.observer.Subject;
-import dk.dtu.compute.se.pisd.roborally.controller.FieldAction;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +30,7 @@ import java.util.List;
  * @author Ekkart Kindler, ekki@dtu.dk
  *
  */
-public class Space extends Subject {
+public class Space {
 
     public final Board board;
 
@@ -47,7 +44,7 @@ public class Space extends Subject {
     private List<Heading> walls = new ArrayList<>();
 
     // XXX A3
-    private List<FieldAction> actions = new ArrayList<>();
+//    private List<FieldAction> actions = new ArrayList<>();
 
     public Space(Board board, int x, int y) {
         this.board = board;
@@ -72,7 +69,7 @@ public class Space extends Subject {
             if (player != null) {
                 player.setSpace(this);
             }
-            notifyChange();
+//            notifyChange();
         }
     }
 
@@ -98,15 +95,15 @@ public class Space extends Subject {
      * @return the list of field actions on this space
      */
     // XXX A3
-    public List<FieldAction> getActions() {
-        return actions;
-    }
-
-    void playerChanged() {
-        // This is a minor hack; since some views that are registered with the space
-        // also need to update when some player attributes change, the player can
-        // notify the space of these changes by calling this method.
-        notifyChange();
-    }
+//    public List<FieldAction> getActions() {
+//        return actions;
+//    }
+//
+//    void playerChanged() {
+//        // This is a minor hack; since some views that are registered with the space
+//        // also need to update when some player attributes change, the player can
+//        // notify the space of these changes by calling this method.
+//        notifyChange();
+//    }
 
 }

@@ -1,4 +1,4 @@
-/*
+package com.group_e.roborally.model;/*
  *  This file is part of the initial project provided for the
  *  course "Project in Software Development (02362)" held at
  *  DTU Compute at the Technical University of Denmark.
@@ -19,12 +19,8 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  *
  */
-package dk.dtu.compute.se.pisd.roborally.model;
 
-import dk.dtu.compute.se.pisd.designpatterns.observer.Subject;
-import org.jetbrains.annotations.NotNull;
-
-import static dk.dtu.compute.se.pisd.roborally.model.Heading.SOUTH;
+import static com.group_e.roborally.model.Heading.SOUTH;
 
 /**
  * ...
@@ -32,7 +28,7 @@ import static dk.dtu.compute.se.pisd.roborally.model.Heading.SOUTH;
  * @author Ekkart Kindler, ekki@dtu.dk
  *
  */
-public class Player extends Subject {
+public class Player {
 
     final public static int NO_REGISTERS = 5;
     final public static int NO_CARDS = 8;
@@ -48,7 +44,7 @@ public class Player extends Subject {
     private CommandCardField[] program;
     private CommandCardField[] cards;
 
-    public Player(@NotNull Board board, String color, @NotNull String name) {
+    public Player( Board board, String color, String name) {
         this.board = board;
         this.name = name;
         this.color = color;
@@ -73,9 +69,9 @@ public class Player extends Subject {
     public void setName(String name) {
         if (name != null && !name.equals(this.name)) {
             this.name = name;
-            notifyChange();
+//            notifyChange();
             if (space != null) {
-                space.playerChanged();
+//                space.playerChanged();
             }
         }
     }
@@ -86,9 +82,9 @@ public class Player extends Subject {
 
     public void setColor(String color) {
         this.color = color;
-        notifyChange();
+//        notifyChange();
         if (space != null) {
-            space.playerChanged();
+//            space.playerChanged();
         }
     }
 
@@ -107,7 +103,7 @@ public class Player extends Subject {
             if (space != null) {
                 space.setPlayer(this);
             }
-            notifyChange();
+//            notifyChange();
         }
     }
 
@@ -115,12 +111,12 @@ public class Player extends Subject {
         return heading;
     }
 
-    public void setHeading(@NotNull Heading heading) {
+    public void setHeading( Heading heading) {
         if (heading != this.heading) {
             this.heading = heading;
-            notifyChange();
+//            notifyChange();
             if (space != null) {
-                space.playerChanged();
+//                space.playerChanged();
             }
         }
     }

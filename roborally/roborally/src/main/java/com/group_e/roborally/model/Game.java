@@ -1,4 +1,4 @@
-package dk.dtu.compute.se.pisd.roborally.model;
+package com.group_e.roborally.model;
 
 public class Game {
 }

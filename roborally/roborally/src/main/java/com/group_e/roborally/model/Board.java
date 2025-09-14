@@ -1,4 +1,4 @@
-/*
+package com.group_e.roborally.model;/*
  *  This file is part of the initial project provided for the
  *  course "Project in Software Development (02362)" held at
  *  DTU Compute at the Technical University of Denmark.
@@ -19,16 +19,14 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  *
  */
-package dk.dtu.compute.se.pisd.roborally.model;
 
-import dk.dtu.compute.se.pisd.designpatterns.observer.Subject;
 import lombok.*;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static dk.dtu.compute.se.pisd.roborally.model.Phase.INITIALISATION;
+import static com.group_e.roborally.model.Phase.INITIALISATION;
+
 
 /**
  * This represents a RoboRally game board. Which gives access to
@@ -42,7 +40,7 @@ import static dk.dtu.compute.se.pisd.roborally.model.Phase.INITIALISATION;
 @Setter
 @AllArgsConstructor
 @Builder
-public class Board extends Subject {
+public class Board  {
 
     public final int width;
 
@@ -64,7 +62,7 @@ public class Board extends Subject {
 
     private boolean stepMode;
 
-    public Board(int width, int height, @NotNull String boardName) {
+    public Board(int width, int height,  String boardName) {
         this.boardName = boardName;
         this.width = width;
         this.height = height;
@@ -82,10 +80,9 @@ public class Board extends Subject {
         this(width, height, "defaultboard");
     }
 
-    public void addPlayer(@NotNull Player player) {
+    public void addPlayer( Player player) {
         if (player.board == this && !players.contains(player)) {
             players.add(player);
-            notifyChange();
         }
     }
 
@@ -97,7 +94,7 @@ public class Board extends Subject {
         }
     }
 
-    public int getPlayerNumber(@NotNull Player player) {
+    public int getPlayerNumber( Player player) {
         if (player.board == this) {
             return players.indexOf(player);
         } else {

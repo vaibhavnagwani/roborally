@@ -1,4 +1,4 @@
-package dk.dtu.compute.se.pisd.roborally.controllers;
+package com.group_e.roborally.controllers;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

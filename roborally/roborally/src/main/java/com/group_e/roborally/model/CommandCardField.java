@@ -1,4 +1,4 @@
-/*
+package com.group_e.roborally.model;/*
  *  This file is part of the initial project provided for the
  *  course "Project in Software Development (02362)" held at
  *  DTU Compute at the Technical University of Denmark.
@@ -19,9 +19,6 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  *
  */
-package dk.dtu.compute.se.pisd.roborally.model;
-
-import dk.dtu.compute.se.pisd.designpatterns.observer.Subject;
 
 /**
  * ...
@@ -29,7 +26,7 @@ import dk.dtu.compute.se.pisd.designpatterns.observer.Subject;
  * @author Ekkart Kindler, ekki@dtu.dk
  *
  */
-public class CommandCardField extends Subject {
+public class CommandCardField {
 
     final public Player player;
 
@@ -50,7 +47,6 @@ public class CommandCardField extends Subject {
     public void setCard(CommandCard card) {
         if (card != this.card) {
             this.card = card;
-            notifyChange();
         }
     }
 
@@ -61,7 +57,6 @@ public class CommandCardField extends Subject {
     public void setVisible(boolean visible) {
         if (visible != this.visible) {
             this.visible = visible;
-            notifyChange();
         }
     }
 }
