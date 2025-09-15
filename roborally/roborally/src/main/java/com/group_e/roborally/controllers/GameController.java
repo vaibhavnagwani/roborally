@@ -6,11 +6,9 @@ import com.group_e.roborally.model.Game;
 import com.group_e.roborally.services.GameService;
 import com.group_e.roborally.services.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -42,4 +40,9 @@ public class GameController {
         }
     }
 
+
+    @GetMapping("/getAllGames")
+    public List<Game> getAllGames() {
+        return gameService.getAllGames();
+    }
 }

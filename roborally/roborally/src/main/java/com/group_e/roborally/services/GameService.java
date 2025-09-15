@@ -1,5 +1,6 @@
 package com.group_e.roborally.services;
 
+import java.util.List;
 import com.group_e.roborally.model.Game;
 import com.group_e.roborally.model.GameStatus;
 import com.group_e.roborally.model.Round;
@@ -64,5 +65,9 @@ public class GameService {
 
         return game;
 
+    }
+
+    public List<Game> getAllGames() {
+        return gameRepo.findAll();
     }
 }

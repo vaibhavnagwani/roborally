@@ -1,5 +1,6 @@
-package com.group_e.roborally.controllers;
+package com.group_e.roborally.controller;
 
+import com.group_e.roborally.controllers.UserController;
 import com.group_e.roborally.services.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,6 +14,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+
 public class UserControllerTest {
 
     @Mock
