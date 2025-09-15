@@ -44,7 +44,6 @@ public class GameServiceTest {
 
     @Test
     void playerJoinsGameIfNotFull(){
-        Player p1 = new Player(game.getBoard(), "Blue", "P1", user);
         gameService.joinGame(user, game, "Green");
         assertEquals(2, game.getNumberOfPlayers());
         assertEquals("Green", game.getBoard().getAllPlayers().get(1).getColor());
