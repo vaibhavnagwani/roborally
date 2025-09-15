@@ -1,8 +1,6 @@
-package com.group_e.roborally.model;
+package com.group_e.roborally.controllers;
 
-import com.group_e.roborally.controllers.UserController;
 import com.group_e.roborally.services.UserService;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
