@@ -1,94 +1,69 @@
-import Image from "next/image";
-import styles from "./page.module.css";
-
 export default function Home() {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol>
-          <li>
-            Get started by editing <code>src/app/page.tsx</code>.
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+    <div className="container" style={{ 
+      padding: 'var(--space-8) var(--space-6)',
+      minHeight: '100vh',
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'center',
+      alignItems: 'center'
+    }}>
+      {/* Hero Section */}
+      <div className="text-center" style={{ maxWidth: '800px', marginBottom: 'var(--space-16)' }}>
+        <h1 className="animate-fade-in" style={{ 
+          marginBottom: 'var(--space-6)',
+          fontSize: 'var(--text-6xl)',
+          fontWeight: 'var(--font-weight-bold)',
+          color: 'var(--color-text-primary)'
+        }}>
+          Robo Rally
+        </h1>
+        
+        <div style={{ 
+          width: '8rem', 
+          height: '0.25rem', 
+          backgroundColor: 'var(--color-accent-blue)', 
+          margin: '0 auto var(--space-8)',
+          borderRadius: 'var(--radius-full)'
+        }}></div>
+      </div>
 
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.secondary}
-          >
-            Read our docs
-          </a>
+      {/* Action Buttons */}
+      <div className="flex flex-column" style={{ 
+        gap: 'var(--space-6)',
+        alignItems: 'center',
+        marginBottom: 'var(--space-16)'
+      }}>
+        <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <button className="btn btn-primary btn-lg" style={{ minWidth: '200px' }}>
+            Sign Up
+          </button>
+          <button className="btn btn-secondary btn-lg" style={{ minWidth: '200px' }}>
+            Login
+          </button>
         </div>
-      </main>
-      <footer className={styles.footer}>
-        <a
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+      </div>
+
+      {/* Style Guide Link */}
+      <div className="text-center" style={{ marginBottom: 'var(--space-8)' }}>
+        <a 
+          href="/styleguide" 
+          className="btn btn-robot"
+          style={{ textDecoration: 'none' }}
         >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
+          View Style Guide
         </a>
-        <a
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+      </div>
+
+      {/* Footer */}
+      <footer className="text-center" style={{ 
+        padding: 'var(--space-8) 0', 
+        borderTop: '1px solid var(--color-border)',
+        width: '100%'
+      }}>
+        <p className="text-secondary">
+          Robo Rally - Group E
+        </p>
       </footer>
     </div>
   );

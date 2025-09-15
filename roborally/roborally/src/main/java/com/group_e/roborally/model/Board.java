@@ -178,4 +178,11 @@ public class Board  {
     public void setSpaces(List<Space> spaces) {
         this.spaces = spaces;
     }
+
+    public void removePlayer(Player p) {
+        players.remove(p);
+        p.setBoard(null);
+    }
+
+    public int playerCount() { return players.size(); }
 }
