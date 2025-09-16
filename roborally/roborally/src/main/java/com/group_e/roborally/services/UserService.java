@@ -27,4 +27,8 @@ public class UserService {
     public User getUserById(UUID id){
         return userRepo.findById(id).get();
     }
+
+    public void removeUser(User user){
+        userRepo.delete(user);
+    }
 }
