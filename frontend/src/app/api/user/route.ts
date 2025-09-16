@@ -10,9 +10,7 @@ export async function POST() {
       const uuid = await res.json()
       return NextResponse.json(uuid)
     }
-  } catch (_) {
-    // fall through to mock
-  }
+  } catch {}
   // Mock fallback
   const uuid = crypto.randomUUID()
   return NextResponse.json(uuid)

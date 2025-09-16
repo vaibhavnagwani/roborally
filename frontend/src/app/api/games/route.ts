@@ -9,7 +9,7 @@ export async function GET() {
       const data = await res.json()
       return NextResponse.json(data)
     }
-  } catch (_) {}
+  } catch {}
   // Mock fallback
   const mock = [
     {
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
       const game = await res.json()
       return NextResponse.json(game)
     }
-  } catch (_) {}
+  } catch {}
   // Mock fallback: echo back a plausible game
   const game = {
     id: crypto.randomUUID(),
