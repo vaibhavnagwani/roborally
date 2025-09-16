@@ -5,8 +5,10 @@ import { listGames } from '../services/api'
 import { getUser } from '../services/auth'
 import { useRouter } from 'next/navigation'
 
+import type { Game } from '../services/api'
+
 export default function GamesPage() {
-  const [games, setGames] = useState<any[]>([])
+  const [games, setGames] = useState<Game[]>([])
   const [loading, setLoading] = useState(true)
   const router = useRouter()
   const user = getUser()
@@ -26,7 +28,7 @@ export default function GamesPage() {
     load()
     const id = setInterval(load, 5000)
     return () => { active = false; clearInterval(id) }
-  }, [])
+  }, [user, router])
 
   return (
     <div style={{ padding: 24, maxWidth: 900, margin: '24px auto' }}>
@@ -48,11 +50,11 @@ export default function GamesPage() {
             </tr>
           </thead>
           <tbody>
-            {games.map((g, i) => {
-              const id = g.id || g.Id || g.gameId || `game-${i}`
-              const board = g.board || {}
-              const players = Array.isArray(board.players) ? board.players.length : (g.playerCount ?? '-')
-              const boardName = board.boardName || '-'
+            {games.map((g) => {
+              const id = g.id
+              const b = g.board ?? undefined
+              const players = Array.isArray(b?.players) ? b!.players!.length : (g.playerCount ?? '-')
+              const boardName = b?.boardName ?? '-'
               return (
                 <tr key={id} style={{ borderTop: '1px solid #eee' }}>
                   <td style={{ padding: 8, fontFamily: 'monospace' }}>{id}</td>
