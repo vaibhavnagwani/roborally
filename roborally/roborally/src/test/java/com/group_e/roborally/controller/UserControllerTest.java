@@ -1,6 +1,8 @@
 package com.group_e.roborally.controller;
 
 import com.group_e.roborally.controllers.UserController;
+import com.group_e.roborally.dtos.CreateUserRequest;
+import com.group_e.roborally.model.User;
 import com.group_e.roborally.services.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,11 +27,18 @@ public class UserControllerTest {
 
     @Test
     void createUser_returnsUUID() {
+
+        String nickName = "Test nickname";
+
         UUID fakeId = UUID.randomUUID();
-        when(userService.createUser()).thenReturn(fakeId);
+        User newUser = new User(nickName);
+        newUser.setId(fakeId);
+        when(userService.createUser(nickName)).thenReturn(newUser);
 
-        UUID result = userController.createUser();
+        var createUserRequest = new CreateUserRequest();
+        createUserRequest.setNickName(nickName);
+        User user = userController.createUser(createUserRequest);
 
-        assertThat(result).isEqualTo(fakeId);
+        assertThat(user.getId()).isEqualTo(fakeId);
     }
 }
