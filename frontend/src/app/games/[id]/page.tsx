@@ -1,20 +1,17 @@
 "use client"
 
 import { useState } from "react"
-import Figure from "../pion"
 import Board from "../board"
-import { Player, createPlayers } from "../players"
-import { defaultGameVariable } from "../manipulate_"
+import Figure from "../pion"
+import { Player, createPlayers, defaultGameVariable } from "../manipulate_"
 
 export default function Gamify() {
   const { gameID, boardSpace, playerNumber } = defaultGameVariable
 
   const [board] = useState<Board>(new Board(boardSpace, [1, 1]))
-
   const [players, setPlayers] = useState<Player[]>(() =>
     createPlayers(playerNumber, boardSpace)
   )
-
   const [activePlayerId, setActivePlayerId] = useState<string | null>(null)
 
   const updatePlayer = (id: string, newPion: Figure) => {
@@ -52,29 +49,24 @@ export default function Gamify() {
   }
 
   return (
-    <div
-      className="container"
-      style={{
-        minHeight: "100vh",
-        padding: "var(--space-6) var(--space-2)",
-        maxWidth: "1400px",
-      }}
-    >
+    <div className="container" style={{
+      minHeight: "100vh",
+      padding: "var(--space-6) var(--space-2)",
+      maxWidth: "1400px",
+    }}>
       {/* Game Board */}
       <div className="flex flex-center" style={{ marginBottom: "var(--space-8)" }}>
         <div className="card card-metallic" style={{ padding: "var(--space-2)" }}>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: `repeat(${cols}, 65px)`,
-              gridTemplateRows: `repeat(${rows}, 65px)`,
-              gap: "2px",
-              backgroundColor: "var(--color-bg-primary)",
-              padding: "var(--space-2)",
-              borderRadius: "var(--radius-md)",
-              border: "2px solid var(--color-border-accent)",
-            }}
-          >
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: `repeat(${cols}, 65px)`,
+            gridTemplateRows: `repeat(${rows}, 65px)`,
+            gap: "2px",
+            backgroundColor: "var(--color-bg-primary)",
+            padding: "var(--space-2)",
+            borderRadius: "var(--radius-md)",
+            border: "2px solid var(--color-border-accent)",
+          }}>
             {[...Array(rows * cols)].map((_val, index) => {
               const x = index % cols
               const y = Math.floor(index / cols)
@@ -101,9 +93,7 @@ export default function Gamify() {
                     alignItems: "center",
                     justifyContent: "center",
                     transition: "all var(--transition-base)",
-                    boxShadow: playerHere
-                      ? "var(--shadow-glow)"
-                      : "var(--shadow-sm)",
+                    boxShadow: playerHere ? "var(--shadow-glow)" : "var(--shadow-sm)",
                   }}
                 >
                   {playerHere && (
@@ -127,50 +117,49 @@ export default function Gamify() {
       </div>
 
       {/* Player Selector */}
-      <div className="card" style={{ marginBottom: "var(--space-6)" }}>
-        <h3 className="text-semibold text-primary" style={{ marginBottom: "var(--space-4)" }}>
-          Select Player
-        </h3>
-        <div className="flex gap-small">
-          {players.map(p => (
-            <button
-              key={p.id}
-              onClick={() => setActivePlayerId(p.id)}
-              className="btn"
-              style={{
-                background:
-                  activePlayerId === p.id
-                    ? "var(--color-accent-blue)"
-                    : "var(--color-bg-secondary)",
-                color: "white",
-              }}
-            >
-              Player {p.id}
-            </button>
-          ))}
-        </div>
+      <div style={{ marginBottom: "var(--space-6)", display: "flex", gap: "10px" }}>
+        {players.map(p => (
+          <button
+            key={p.id}
+            onClick={() => setActivePlayerId(p.id)}
+            className="btn"
+            style={{
+              background: activePlayerId === p.id ? "var(--color-accent-blue)" : "var(--color-bg-secondary)",
+              color: "white",
+              padding: "10px",
+              borderRadius: "5px",
+              cursor: "pointer",
+            }}
+          >
+            Player {p.id}
+          </button>
+        ))}
       </div>
 
-      {/* Control Buttons */}
-      <div className="card" style={{ marginBottom: "var(--space-6)" }}>
-        <h3 className="text-semibold text-primary" style={{ marginBottom: "var(--space-4)" }}>
-          Robot Controls (dev purposes)
-        </h3>
-        <div className="grid grid-2 gap-medium">
-          <button
-            onClick={() => activePlayerId && handleMove(activePlayerId)}
-            className="btn btn-primary btn-lg"
-          >
-            Move Forward
-          </button>
-          <button
-            onClick={() => activePlayerId && handleOrientation(activePlayerId)}
-            className="btn btn-secondary btn-lg"
-          >
-            Rotate Right
-          </button>
-        </div>
-      </div>
+      {/* Controls for active player */}
+      {players
+        .filter(p => p.id === activePlayerId)
+        .map(p => (
+          <div key={p.id} className="card" style={{ marginBottom: "var(--space-6)" }}>
+            <h3 className="text-semibold text-primary" style={{ marginBottom: "var(--space-4)" }}>
+              Robot Controls (Player {p.id})
+            </h3>
+            <div className="grid grid-2 gap-medium">
+              <button
+                onClick={() => handleMove(p.id)}
+                className="btn btn-primary btn-lg"
+              >
+                Move Forward
+              </button>
+              <button
+                onClick={() => handleOrientation(p.id)}
+                className="btn btn-secondary btn-lg"
+              >
+                Rotate Right
+              </button>
+            </div>
+          </div>
+        ))}
 
       {/* Programming Cards */}
       <div className="card" style={{ marginBottom: "var(--space-6)" }}>
@@ -192,23 +181,23 @@ export default function Gamify() {
                 transition: "all var(--transition-base)",
               }}
             >
-              <div
-                style={{
-                  width: "40px",
-                  height: "40px",
-                  backgroundColor: "var(--color-accent-blue)",
-                  borderRadius: "var(--radius-md)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  marginBottom: "var(--space-2)",
-                  color: "var(--color-text-inverse)",
-                  fontWeight: "var(--font-weight-bold)",
-                }}
-              >
+              <div style={{
+                width: "40px",
+                height: "40px",
+                backgroundColor: "var(--color-accent-blue)",
+                borderRadius: "var(--radius-md)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                marginBottom: "var(--space-2)",
+                color: "var(--color-text-inverse)",
+                fontWeight: "var(--font-weight-bold)",
+              }}>
                 {i + 1}
               </div>
-              <p className="text-small text-secondary text-center">Card {i + 1}</p>
+              <p className="text-small text-secondary text-center">
+                Card {i + 1}
+              </p>
             </div>
           ))}
         </div>
