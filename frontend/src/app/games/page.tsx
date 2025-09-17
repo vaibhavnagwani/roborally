@@ -11,15 +11,12 @@ export default function GamesPage() {
   const [games, setGames] = useState<Game[]>([])
   const [loading, setLoading] = useState(true)
   const router = useRouter()
-  // user: undefined => not yet resolved (avoids SSR/client hydration diff), null => no session
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
 
-  // Resolve user only on client after mount
   useEffect(() => {
     setUser(getUser())
   }, [])
 
-  // Load games / redirect once user known
   useEffect(() => {
     if (user === undefined) return // still determining
     if (!user) { router.replace('/login'); return }

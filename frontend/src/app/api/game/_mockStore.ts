@@ -1,8 +1,6 @@
-// filepath: /Users/simon/Documents/git_repos/dtu/robo-rally/frontend/src/app/api/game/_mockStore.ts
 import { randomUUID } from 'crypto'
 import type { Game } from '@/types/api'
 
-// In-memory mock store (ephemeral, resets on server restart / hot reload)
 const games: Game[] = []
 
 interface CreateOpts {
