@@ -61,6 +61,11 @@ export default function GamesPage() {
                   <td style={{ padding: 8 }}>{g.status || '-'}</td>
                   <td style={{ padding: 8 }}>{players}</td>
                   <td style={{ padding: 8 }}>{boardName}</td>
+                  <td style={{ padding: 8 }}>
+                    <Link href={`/games/${id}`}>
+                      <button className="btn btn-secondary">Open</button>
+                    </Link>
+                  </td>
                 </tr>
               )
             })}

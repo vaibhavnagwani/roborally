@@ -1,0 +1,13 @@
+Feature: Successful Game Creation
+
+  Scenario: New game creation
+    Given a registered user with nickname "Andrei" exists
+    When I create a new game with the name "NewGame", with the dimensions 5 x 5, and with 5 players
+    Then I am the owner of the game
+    And I am the only player in the game
+    And I am assigned a colour from the colours on the Board
+    And the game has a new Board with the name "NewGame"
+    And the board has 5 available colours
+    And the board has 25 spaces
+    And the game has the status "LOBBY"
+
