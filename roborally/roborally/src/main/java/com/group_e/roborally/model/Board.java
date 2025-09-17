@@ -28,11 +28,6 @@ import jakarta.persistence.Id;
 import lombok.*;
 
 import java.util.*;
-import java.util.stream.Collectors;
-
-import static com.group_e.roborally.model.Phase.INITIALISATION;
-
-
 /**
  * This represents a RoboRally game board. Which gives access to
  * all the information of current state of the games. Note that
