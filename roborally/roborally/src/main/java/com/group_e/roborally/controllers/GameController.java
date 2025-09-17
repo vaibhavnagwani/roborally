@@ -33,7 +33,7 @@ public class GameController {
     @PostMapping("/start")
     public Game startGame(@RequestBody StartGameRequest request) {
         try {
-            return gameService.startTheGame(request.getUserId(), request.getGameId());
+            return gameService.startGame(request.getUserId(), request.getGameId());
         } catch (Exception e) {
             e.printStackTrace();
             throw e;

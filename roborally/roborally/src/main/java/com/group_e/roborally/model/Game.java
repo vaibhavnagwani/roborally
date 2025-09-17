@@ -109,7 +109,7 @@ public class Game {
 
 
 
-    public boolean start(User actorId) {
+    public boolean start(User host) {
         // Optional: enforce host-only start
         // if (!Objects.equals(owner.getId(), actorId.getId())) return false;
 

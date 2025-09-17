@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -22,7 +23,6 @@ public class GameService {
     private GameRepo gameRepo;
     @Autowired
     private UserService userService;
-    private static final Logger logger = LoggerFactory.getLogger(GameService.class);
 
     public Game createGame(UUID userId, String name, int width, int height, int numberOfPlayers) {
         try{
@@ -42,30 +42,21 @@ public class GameService {
         return null;
     }
 
-    public Game startTheGame(UUID userId, UUID gameId) {
-        logger.info("Attempting to start game with ID: {}", gameId);
-        var game = gameRepo.findById(gameId).orElseThrow(() -> {
-            logger.error("Game not found with ID: {}", gameId);
-            return new RuntimeException("Game not found with ID: " + gameId);
-        });
+    public Game startGame(UUID userId, UUID gameId) {
+        Game game = gameRepo.findById(gameId)
+                .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));
 
-        if (!game.getOwner().getId().equals(userId)) {
+        if (!Objects.equals(game.getOwner().getId(), userId)) {
             throw new RuntimeException("Only the owner can start the game");
         }
 
-        if (game.getPlayers().size() < 2) {
-            throw new RuntimeException("Not enough players to start the game");
+        // Domain decides if it can start (LOBBY, players >= 2, capacity, etc.)
+        boolean started = game.start(game.getOwner());
+        if (!started) {
+            throw new RuntimeException("Game cannot be started in its current state");
         }
 
-        game.setStatus(GameStatus.IN_PROGRESS);
-        Round firstRound = new Round(game, 1, Instant.now());
-        game.getRounds().add(firstRound);
-        game.setStartedAt(Instant.now()); // Set the start time of the game
-
-        // Save the updated game state
-        gameRepo.save(game);
-
-        return game;
+        return gameRepo.save(game);
 
     }
 
