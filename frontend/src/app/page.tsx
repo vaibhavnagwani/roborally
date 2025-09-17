@@ -1,3 +1,5 @@
+import Link from 'next/link'
+
 export default function Home() {
   return (
     <div className="container" style={{ 
@@ -35,24 +37,24 @@ export default function Home() {
         marginBottom: 'var(--space-16)'
       }}>
         <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap', justifyContent: 'center' }}>
-          <a href="/login" className="btn btn-primary btn-lg" style={{ minWidth: '200px', textAlign: 'center' }}>
+          <Link href="/login" className="btn btn-primary btn-lg" style={{ minWidth: '200px', textAlign: 'center' }}>
             Login
-          </a>
-          <a href="/games" className="btn btn-secondary btn-lg" style={{ minWidth: '200px', textAlign: 'center' }}>
+          </Link>
+          <Link href="/games" className="btn btn-secondary btn-lg" style={{ minWidth: '200px', textAlign: 'center' }}>
             Games
-          </a>
+          </Link>
         </div>
       </div>
 
       {/* Style Guide Link */}
       <div className="text-center" style={{ marginBottom: 'var(--space-8)' }}>
-        <a 
-          href="/styleguide" 
+        <Link
+          href="/styleguide"
           className="btn btn-robot"
           style={{ textDecoration: 'none' }}
         >
           View Style Guide
-        </a>
+        </Link>
       </div>
 
       {/* Footer */}
