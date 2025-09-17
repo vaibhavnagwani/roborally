@@ -1,8 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import Figure from "../pion"
 import Board from "../board"
+import Figure from "../pion"
 import {Player, createPlayers, defaultGameVariable} from "../manipulate_"
 
 export default function Gamify() {
@@ -18,8 +18,12 @@ export default function Gamify() {
     const [players, setPlayers] = useState<Player[]>(() =>
     createPlayers(numPlayers, BoardSpace))
 
-  const [activePlayerId, setActivePlayerId] = useState<string | null>(null)
+    const [activePlayerId, setActivePlayerId] = useState<string | null>(null)
+    const [pion, setPion] = useState<Figure>(players[0]?.pion || new Figure(0, [1, 1], BoardSpace))
 
+    const handleMove = () => {
+        pion.move_button();
+        setPion(Object.assign(Object.create(Object.getPrototypeOf(pion)), pion)); // force re-render
     };
 
     const handleOrientation = () => {
