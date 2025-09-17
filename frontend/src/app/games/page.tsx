@@ -1,34 +1,42 @@
 "use client"
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { listGames } from '../services/api'
 import { getUser } from '../services/auth'
+import type { UserSession } from '../services/auth'
 import { useRouter } from 'next/navigation'
-
-import type { Game } from '../services/api'
+import type { Game } from '@/types/api'
+import { gameService } from '@/services/gameService'
 
 export default function GamesPage() {
   const [games, setGames] = useState<Game[]>([])
   const [loading, setLoading] = useState(true)
   const router = useRouter()
-  const user = getUser()
+  // user: undefined => not yet resolved (avoids SSR/client hydration diff), null => no session
+  const [user, setUser] = useState<UserSession | null | undefined>(undefined)
 
+  // Resolve user only on client after mount
   useEffect(() => {
-    if (!user) {
-      router.replace('/login')
-      return
-    }
+    setUser(getUser())
+  }, [])
+
+  // Load games / redirect once user known
+  useEffect(() => {
+    if (user === undefined) return // still determining
+    if (!user) { router.replace('/login'); return }
+
     let active = true
     const load = async () => {
       try {
-        const data = await listGames()
+        const data = await gameService.list()
         if (active) setGames(data)
-      } finally { setLoading(false) }
+      } finally {
+        if (active) setLoading(false)
+      }
     }
     load()
     const id = setInterval(load, 5000)
     return () => { active = false; clearInterval(id) }
-  }, [user, router])
+  }, [router, user])
 
   return (
     <div style={{ padding: 24, maxWidth: 900, margin: '24px auto' }}>
@@ -47,13 +55,14 @@ export default function GamesPage() {
               <th style={{ textAlign: 'left', padding: 8 }}>Status</th>
               <th style={{ textAlign: 'left', padding: 8 }}>Players</th>
               <th style={{ textAlign: 'left', padding: 8 }}>Board</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
             {games.map((g) => {
               const id = g.id
               const b = g.board ?? undefined
-              const players = Array.isArray(b?.players) ? b!.players!.length : (g.playerCount ?? '-')
+              const players = Array.isArray(b?.players) ? b!.players!.length : (g.numberOfPlayers ?? '-')
               const boardName = b?.boardName ?? '-'
               return (
                 <tr key={id} style={{ borderTop: '1px solid #eee' }}>
@@ -70,7 +79,7 @@ export default function GamesPage() {
               )
             })}
             {!games.length && !loading && (
-              <tr><td colSpan={4} style={{ padding: 12, color: '#666' }}>No games yet. Create one.</td></tr>
+              <tr><td colSpan={5} style={{ padding: 12, color: '#666' }}>No games yet. Create one.</td></tr>
             )}
           </tbody>
         </table>
@@ -78,4 +87,3 @@ export default function GamesPage() {
     </div>
   )
 }
-

@@ -1,6 +1,6 @@
 "use client"
 import { useState } from 'react'
-import { createGame } from '../../services/api'
+import { gameService } from '@/services/gameService'
 import { getUser } from '../../services/auth'
 import { useRouter } from 'next/navigation'
 
@@ -18,7 +18,7 @@ export default function CreateGamePage() {
     if (!user) { router.replace('/login'); return }
     setLoading(true)
     try {
-      await createGame({ userId: user.userId, name, width, height, numberOfPlayers: players })
+      await gameService.create({ userId: user.userId, name, width, height, numberOfPlayers: players })
       router.replace('/games')
     } finally { setLoading(false) }
   }
