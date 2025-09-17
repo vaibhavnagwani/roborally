@@ -1,7 +1,5 @@
 "use client"
 
-import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useState } from "react";
 import Figure from "../pion";
 import Board from "../board";
@@ -39,135 +37,134 @@ export default function Gamify(){
     };
 
     return(
-        <div style={{
+        <div className="container" style={{ 
             minHeight: "100vh",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "#f5f5f5",
-            color: "black",
-            padding: "2rem",
-          }}>
+            padding: "var(--space-6) var(--space-2)",
+            maxWidth: "1400px",
+        }}>
+            {/* Game Board */}
+            <div className="flex flex-center" style={{ marginBottom: "var(--space-8)" }}>
+                <div className="card card-metallic" style={{ padding: "var(--space-2)" }}>
+                    <div style={{
+                        display: "grid",
+                        gridTemplateColumns: `repeat(${cols}, 65px)`,
+                        gridTemplateRows: `repeat(${rows}, 65px)`,
+                        gap: "2px",
+                        backgroundColor: "var(--color-bg-primary)",
+                        padding: "var(--space-2)",
+                        borderRadius: "var(--radius-md)",
+                        border: "2px solid var(--color-border-accent)",
+                    }}>
+                        {[...Array(rows * cols)].map((_val, index) => {
+                            const x = index % cols;
+                            const y = Math.floor(index / cols);
+                            const isCurrent = pion.position[0] === x && pion.position[1] === y;
 
-            <div style={{
-                display: "grid",
-                gridTemplateColumns: `repeat(${cols}, 60px)`,
-                gridTemplateRows: `repeat(${rows}, 60px)`,
-                gap: "1px",
-                }}
-            >
-                {[...Array(rows * cols)].map((_val, index) => {
-                    const x = index % cols;
-                    const y = Math.floor(index / cols);
+                            return (
+                                <div
+                                    key={index}
+                                    className="card"
+                                    style={{
+                                        width: 65,
+                                        height: 65,
+                                        padding: "var(--space-1)",
+                                        backgroundColor: isCurrent ? "var(--color-robot-purple-light)" : "var(--color-bg-secondary)",
+                                        border: isCurrent ? "2px solid var(--color-robot-purple)" : "1px solid var(--color-border)",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        transition: "all var(--transition-base)",
+                                        boxShadow: isCurrent ? "var(--shadow-glow)" : "var(--shadow-sm)",
+                                    }}
+                                >
+                                    {isCurrent && (
+                                        <div
+                                            style={{
+                                                width: 0,
+                                                height: 0,
+                                                borderLeft: "10px solid transparent",
+                                                borderRight: "10px solid transparent",
+                                                borderBottom: "15px solid var(--color-robot-purple)",
+                                                transform: getRotation(pion.orientation),
+                                                filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.3))",
+                                            }}
+                                        />
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            </div>
+            {/* Control Buttons */}
+            <div className="card" style={{ marginBottom: "var(--space-6)" }}>
+                <h3 className="text-semibold text-primary" style={{ marginBottom: "var(--space-4)" }}>
+                    Robot Controls (dev purposes)
+                </h3>
+                <div className="grid grid-2 gap-medium">
+                    <button 
+                        onClick={handleMove} 
+                        className="btn btn-primary btn-lg"
+                    >
+                        Move Forward
+                    </button>
+                    <button 
+                        onClick={handleOrientation} 
+                        className="btn btn-secondary btn-lg"
+                    >
+                        Rotate Right
+                    </button>
+                </div>
+            </div>
 
-                    const isCurrent = pion.position[0] === x && pion.position[1] === y;
-
-                    return (
-                        <div
-                            key={index}
+            {/* Programming Cards */}
+            <div className="card" style={{ marginBottom: "var(--space-6)" }}>
+                <h3 className="text-semibold text-primary" style={{ marginBottom: "var(--space-4)" }}>
+                    Programming Cards
+                </h3>
+                <div className="grid grid-3 gap-medium">
+                    {[...Array(5)].map((_, i) => (
+                        <div 
+                            key={i} 
+                            className="card card-elevated cursor-pointer"
                             style={{
-                                width: 60,
-                                height: 60,
-                                border: "1px solid black",
-                                background: isCurrent ? "#fdd" : "#eee",
+                                height: "120px",
+                                display: "flex",
+                                flexDirection: "column",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                backgroundColor: "var(--color-bg-card)",
+                                transition: "all var(--transition-base)",
+                            }}
+                        >
+                            <div style={{
+                                width: "40px",
+                                height: "40px",
+                                backgroundColor: "var(--color-accent-blue)",
+                                borderRadius: "var(--radius-md)",
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
-                            }}
-                        >
-                            {isCurrent && (
-                                <div
-                                    style={{
-                                    width: 0,
-                                    height: 0,
-                                    borderLeft: "10px solid transparent",
-                                    borderRight: "10px solid transparent",
-                                    borderBottom: "15px solid red",
-                                    transform: getRotation(pion.orientation),
-                                  }}
-                                />
-                            )}
-                            
+                                marginBottom: "var(--space-2)",
+                                color: "var(--color-text-inverse)",
+                                fontWeight: "var(--font-weight-bold)",
+                            }}>
+                                {i + 1}
+                            </div>
+                            <p className="text-small text-secondary text-center">
+                                Card {i + 1}
+                            </p>
                         </div>
-                    );
-                })}
-
+                    ))}
+                </div>
             </div>
 
-            <div className="mt-5 items-center">
-                OBJECT at ({pion.position[0]}, {pion.position[1]}) <br />
-                Facing: {
-                    pion.orientation === 0 ? "Down" :
-                    pion.orientation === 1 ? "Right" :
-                    pion.orientation === 2 ? "Up" :
-                    pion.orientation === 3 ? "Left" : "Unknown"
-                }
-            </div>
-            <div style={{
-                    marginTop: 20,
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: "1rem",
-                    background: "#ddd",
-                    padding: "1rem",
-                    borderRadius: "12px",
-                }}>
-                <button onClick={handleMove} style={{
-                    background: "black",
-                    color: "white",
-                    padding: "10px",
-                    borderRadius: "5px",
-                    cursor: "pointer",
-                }}>
-                    Move
-                </button>
-                <button onClick={handleOrientation} style={{
-                    background: "gray",
-                    color: "white",
-                    padding: "10px",
-                    borderRadius: "5px",
-                    cursor: "pointer",
-                }}>
-                    Rotate
+            {/* Execute Button */}
+            <div className="text-center">
+                <button className="btn btn-robot btn-xl">
+                    Execute Programming Cards
                 </button>
             </div>
-            <div style={{ marginTop: 20 }}>
-                <button style={{
-                    background: "red",
-                    color: "white",
-                    padding: "10px 20px",
-                    borderRadius: "8px",
-                    border: "1px solid black",
-                    cursor: "pointer",
-                }}>
-                    Execute Programming Card
-                </button>
-            </div>
-            <div style={{
-                marginTop: 20,
-                display: "grid",
-                gridTemplateColumns: "repeat(3, 1fr)",
-                gap: "1rem",
-                width: "100%",
-                maxWidth: "600px",
-            }}>
-                {[...Array(5)].map((_, i) => (
-                    <div key={i} style={{
-                        border: "1px solid black",
-                        height: "100px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        background: "white",
-                    }}>
-                    Card Number {i+1}
-                    </div>
-                ))}
-            </div>
-            
-
-            
         </div>
     )
 }
