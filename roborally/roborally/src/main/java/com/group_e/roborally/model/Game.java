@@ -20,15 +20,21 @@ public class Game {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID Id;
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+
     @JoinColumn(name = "board_id")   // Game table will have board_id FK
     private Board board;
+
     @ManyToOne
     private User owner;
+
     @Enumerated(EnumType.STRING)
     private GameStatus status = GameStatus.LOBBY;
+
     private int numberOfPlayers;
+
     @Transient
     private static final int MIN_PLAYERS = 2;
+
     @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Round> rounds = new ArrayList<>();
 
@@ -160,10 +166,15 @@ public class Game {
     }
 
 
-    public void join(Player player){
-        if(canJoin()){
-            board.addPlayer(player);
-        }
+    public void join(User guest){
+        if (!canJoin() || board == null || guest == null) return;
+
+
+        //TODO: prevent the same user joining twice
+
+        // pick any available color; adjust as needed
+        Player newPlayer = new Player(board, "Red", guest.getNickName(), guest);
+        board.addPlayer(newPlayer);
     }
 }
 

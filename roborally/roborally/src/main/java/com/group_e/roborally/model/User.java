@@ -19,6 +19,7 @@ public class User {
     private UUID Id;
     @OneToMany
     private List<Game> games;
+    @Column(nullable = false, unique = true, length = 60)
     private String nickName;
 
     public User(String nickName){
