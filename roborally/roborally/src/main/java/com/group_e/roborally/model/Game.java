@@ -24,30 +24,26 @@ public class Game {
     private Board board;
     @ManyToOne
     private User owner;
-
     @Enumerated(EnumType.STRING)
     private GameStatus status = GameStatus.LOBBY;
-
     private int numberOfPlayers;
     @Transient
     private static final int MIN_PLAYERS = 2;
-
     @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Round> rounds = new ArrayList<>();
 
-    private Instant startedAt;
+    private Instant createTime;
 
 
     public Game(User owner, String name, int width, int height, int numberOfPlayers){
         this.owner = owner;
         this.numberOfPlayers = numberOfPlayers;
-
-        int randomNumberFromNrOfPlayers = (int) (Math.random() * numberOfPlayers);
         this.board = new Board(width, height, name);
+        //int r = (int)(Math.random() * Math.max(1, numberOfPlayers));
+        var ownerPlayer = new Player(board, "Blue",owner.getNickName(), owner);
+        this.board.addPlayer(ownerPlayer);
 
-        var player = new Player(board, String.valueOf(randomNumberFromNrOfPlayers), String.valueOf(randomNumberFromNrOfPlayers), owner);
 
-        this.board.addPlayer(player);
     }
     public Game() {}
 
@@ -84,11 +80,11 @@ public class Game {
     }
 
     public Instant getStartedAt() {
-        return startedAt;
+        return createTime;
     }
 
     public void setStartedAt(Instant startedAt) {
-        this.startedAt = startedAt;
+        this.createTime = startedAt;
     }
 
     public List<Round> getRounds() {
@@ -111,39 +107,63 @@ public class Game {
         return board != null ? board.getPlayers() : new ArrayList<>();
     }
 
-    // The behavior for starting the game
-    public void start(User actorId, Instant now) throws DomainException {
-      /*  if (!Objects.equals(owner.getId(), actorId))
-            throw new DomainException("Only the host can start the game");
-        */
-        if (status != GameStatus.LOBBY)
-            throw new DomainException("Game already started");
 
-        int current = board != null ? board.playerCount() : 0;
 
-        if (current < MIN_PLAYERS)
-            throw new DomainException("Not enough players to start (need at least " + MIN_PLAYERS + ")");
+    public boolean start(User actorId) {
+        // Optional: enforce host-only start
+        // if (!Objects.equals(owner.getId(), actorId.getId())) return false;
 
-        if (current > numberOfPlayers) // numberOfPlayers is capacity
-            throw new DomainException("Too many players for this lobby");
+        if (status != GameStatus.LOBBY) {
+            return false;
+        }
+
+        int current = (board != null) ? board.playerCount() : 0;
+
+        if (current < 2) {
+            return false;
+        }
+
+        // Treat numberOfPlayers \<= 0 as "no limit"
+        boolean capacityEnabled = numberOfPlayers > 0;
+        if (capacityEnabled && current > numberOfPlayers) {
+            return false;
+        }
 
         status = GameStatus.IN_PROGRESS;
-        startedAt = now;
-        // Initialize the first round
+        var now = Instant.now();
+        createTime = now;
         Round firstRound = new Round(this, 1, now);
         rounds.add(firstRound);
+        return true;
     }
 
-    public int getCurrentRoundNumber()throws DomainException{
-        if (rounds.isEmpty()) {
-            throw new DomainException("No rounds have been added to the game");
-        }
+
+    public int getCurrentRoundNumber(){
         return rounds.get(rounds.size() - 1).getRoundNumber();
     }
 
-    @JsonIgnore
     public boolean canJoin() {
-        return status == GameStatus.LOBBY && board.playerCount() < numberOfPlayers;
+        if (status == GameStatus.IN_PROGRESS || status == GameStatus.FINISHED) {
+            return false;
+        }
+
+        if (board == null || owner == null) {
+            return false;
+        }
+
+        int current = board.playerCount();
+
+        if (current >= numberOfPlayers) {
+            return false;
+        }
+        return true;
+    }
+
+
+    public void join(Player player){
+        if(canJoin()){
+            board.addPlayer(player);
+        }
     }
 }
 

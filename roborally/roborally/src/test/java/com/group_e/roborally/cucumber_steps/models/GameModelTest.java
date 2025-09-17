@@ -10,10 +10,16 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import io.cucumber.spring.ScenarioScope;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.stereotype.Component;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+
+@SpringBootTest
 public class GameModelTest {
 
     @Autowired
@@ -63,6 +69,9 @@ public class GameModelTest {
         assertEquals(game.getStatus().toString(), arg0);
     }
 
+
+
+
     @After
     public void cleanUp(){
         if (user != null) {
@@ -72,3 +81,5 @@ public class GameModelTest {
     }
 
 }
+
+
