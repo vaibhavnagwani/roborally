@@ -28,5 +28,5 @@ package com.group_e.roborally.model;/*
  *
  */
 public enum Phase {
-    INITIALISATION, PROGRAMMING, ACTIVATION, PLAYER_INTERACTION
+    UPGRADE, PROGRAMMING, ACTIVATION,
 }

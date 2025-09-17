@@ -29,7 +29,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import static com.group_e.roborally.model.Phase.INITIALISATION;
 
 
 /**
@@ -69,7 +68,7 @@ public class Board  {
     @OneToOne
     private Player current;
 
-    private Phase phase = Phase.INITIALISATION;
+   private Phase phase = Phase.UPGRADE;
 
     private int step = 0;
 
