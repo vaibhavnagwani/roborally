@@ -91,6 +91,7 @@ public class Board  {
         this.boardName = boardName;
         this.width = width;
         this.height = height;
+//        spaces = new Space[width][height];
         for (int x = 0; x < width; x++) {
             for(int y = 0; y < height; y++) {
                 Space space = new Space(this, x, y);
