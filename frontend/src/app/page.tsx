@@ -35,12 +35,12 @@ export default function Home() {
         marginBottom: 'var(--space-16)'
       }}>
         <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap', justifyContent: 'center' }}>
-          <button className="btn btn-primary btn-lg" style={{ minWidth: '200px' }}>
-            Sign Up
-          </button>
-          <button className="btn btn-secondary btn-lg" style={{ minWidth: '200px' }}>
+          <a href="/login" className="btn btn-primary btn-lg" style={{ minWidth: '200px', textAlign: 'center' }}>
             Login
-          </button>
+          </a>
+          <a href="/games" className="btn btn-secondary btn-lg" style={{ minWidth: '200px', textAlign: 'center' }}>
+            Games
+          </a>
         </div>
       </div>
 

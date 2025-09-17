@@ -1,3 +1,5 @@
+import Link from 'next/link'
+
 export default function StyleGuide() {
   return (
     <div className="container" style={{ padding: 'var(--space-6)' }}>
@@ -253,7 +255,7 @@ export default function StyleGuide() {
                 borderRadius: 'var(--radius-sm)',
                 display: 'block'
               }}>
-                style=&#123;&#123; backgroundColor: 'var(--color-accent-blue)' &#125;&#125;
+                style=&#123;&#123; backgroundColor: &#39;var(--color-accent-blue)&#39; &#125;&#125;
               </code>
             </div>
             
@@ -303,13 +305,13 @@ export default function StyleGuide() {
 
       {/* Navigation Back */}
       <div className="text-center" style={{ marginBottom: 'var(--space-8)' }}>
-        <a 
-          href="/" 
+        <Link
+          href="/"
           className="btn btn-secondary"
           style={{ textDecoration: 'none' }}
         >
           ← Back to Landing Page
-        </a>
+        </Link>
       </div>
 
       {/* Footer */}

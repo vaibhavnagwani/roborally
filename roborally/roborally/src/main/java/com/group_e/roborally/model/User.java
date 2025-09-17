@@ -19,6 +19,12 @@ public class User {
     private UUID Id;
     @OneToMany
     private List<Game> games;
+    private String nickName;
+
+    public User(String nickName){
+        this.nickName = nickName;
+        this.games = new ArrayList<>();
+    };
 
     public User(){
         this.games = new ArrayList<>();
@@ -30,5 +36,13 @@ public class User {
 
     public void setId(UUID id) {
         Id = id;
+    }
+
+    public String getNickName() {
+        return nickName;
+    }
+
+    public void setNickName(String nickName) {
+        this.nickName = nickName;
     }
 }

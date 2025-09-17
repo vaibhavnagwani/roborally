@@ -13,11 +13,11 @@ public class UserService {
     @Autowired
     private UserRepo userRepo;
 
-    public UUID createUser(){
-        var user = new User();
+    public User createUser(String nickName){
+        var user = new User(nickName);
         try{
             userRepo.save(user);
-            return user.getId();
+            return user;
         }catch(Exception e){
             e.printStackTrace();
         }
@@ -26,5 +26,9 @@ public class UserService {
 
     public User getUserById(UUID id){
         return userRepo.findById(id).get();
+    }
+
+    public void removeUser(User user){
+        userRepo.delete(user);
     }
 }

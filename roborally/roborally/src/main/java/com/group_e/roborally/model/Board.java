@@ -83,6 +83,7 @@ public class Board  {
             for(int y = 0; y < height; y++) {
                 Space space = new Space(this, x, y);
 //                spaces[x][y] = space;
+                spaces.add(space);
             }
         }
         this.stepMode = false;
