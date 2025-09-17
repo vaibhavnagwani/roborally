@@ -1,25 +1,24 @@
 "use client"
 
-import { useState } from "react";
-import Figure from "../pion";
-import Board from "../board";
+import { useState } from "react"
+import Figure from "../pion"
+import Board from "../board"
+import {Player, createPlayers, defaultGameVariable} from "../manipulate_"
 
+export default function Gamify() {
 
-export default function Gamify(){
+    const { gameID, boardSpace, playerNumber } = defaultGameVariable
 
-    let BoardSpace: [number,number] = [12,8]
+    const gameId = gameID
 
-    const [board] = useState<Board>(
-        new Board(BoardSpace, [1, 1])
-    );
+    let BoardSpace: [number, number] = boardSpace
+    const [board] = useState<Board>(new Board(BoardSpace, [1, 1]))
 
-    const [pion, setPion] = useState<Figure>(
-        new Figure(0, [0, 0], BoardSpace)
-    );
+    const numPlayers = playerNumber
+    const [players, setPlayers] = useState<Player[]>(() =>
+    createPlayers(numPlayers, BoardSpace))
 
-    const handleMove = () => {
-        const newPosition = pion.move_button();
-        setPion(Object.assign(Object.create(Object.getPrototypeOf(pion)), pion));
+  const [activePlayerId, setActivePlayerId] = useState<string | null>(null)
 
     };
 
