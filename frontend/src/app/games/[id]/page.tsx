@@ -1,8 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import Figure from "../pion"
 import Board from "../board"
+import Figure from "../pion"
 import {Player, createPlayers, defaultGameVariable} from "../manipulate_"
 
 export default function Gamify() {
@@ -18,203 +18,156 @@ export default function Gamify() {
     const [players, setPlayers] = useState<Player[]>(() =>
     createPlayers(numPlayers, BoardSpace))
 
-  const [activePlayerId, setActivePlayerId] = useState<string | null>(null)
+    const [activePlayerId, setActivePlayerId] = useState<string | null>(null)
+    const [pion, setPion] = useState<Figure>(players[0]?.pion || new Figure(0, [1, 1], BoardSpace))
 
-  const updatePlayer = (id: string, newPion: Figure) => {
-    setPlayers(prev =>
-      prev.map(p => (p.id === id ? { ...p, pion: newPion } : p))
-    )
-  }
+    const handleMove = () => {
+        pion.move_button();
+        setPion(Object.assign(Object.create(Object.getPrototypeOf(pion)), pion)); // force re-render
+    };
 
-  const handleMove = (id: string) => {
-    const player = players.find(p => p.id === id)
-    if (!player) return
-    player.pion.move_button()
-    updatePlayer(
-      player.id,
-      Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion)
-    )
-  }
+    const handleOrientation = () => {
+        pion.change_orientation();
+        setPion(Object.assign(Object.create(Object.getPrototypeOf(pion)), pion)); // force re-render
+    };
 
-  const handleOrientation = (id: string) => {
-    const player = players.find(p => p.id === id)
-    if (!player) return
-    player.pion.change_orientation()
-    updatePlayer(
-      player.id,
-      Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion)
-    )
-  }
+    const rows = board.boardSpace[1];
+    const cols = board.boardSpace[0];
 
-  const rows = board.boardSpace[1]
-  const cols = board.boardSpace[0]
+    const getRotation = (orientation: number) => {
+        const rotationMap = ["rotate(180deg)", "rotate(90deg)", "rotate(0deg)",  "rotate(-90deg)"];
+        return rotationMap[orientation] || "rotate(0deg)";
+    };
 
-  const getRotation = (orientation: number) => {
-    const rotationMap = ["rotate(180deg)", "rotate(90deg)", "rotate(0deg)", "rotate(-90deg)"]
-    return rotationMap[orientation] || "rotate(0deg)"
-  }
-
-  return (
-    <div style={{
-      minHeight: "100vh",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "center",
-      background: "#f5f5f5",
-      color: "black",
-      padding: "2rem",
-    }}>
-      <h1>Game {gameId}</h1>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: `repeat(${cols}, 60px)`,
-          gridTemplateRows: `repeat(${rows}, 60px)`,
-          gap: "1px",
-        }}
-      >
-        {[...Array(rows * cols)].map((_val, index) => {
-          const x = index % cols
-          const y = Math.floor(index / cols)
-
-          const playerHere = players.find(
-            p => p.pion.position[0] === x && p.pion.position[1] === y
-          )
-
-          return (
-            <div
-              key={index}
-              style={{
-                width: 60,
-                height: 60,
-                border: "1px solid black",
-                background: playerHere ? "#fdd" : "#eee",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {playerHere && (
-                <div
-                  style={{
-                    width: 0,
-                    height: 0,
-                    borderLeft: "10px solid transparent",
-                    borderRight: "10px solid transparent",
-                    borderBottom: "15px solid red",
-                    transform: getRotation(playerHere.pion.orientation),
-                  }}
-                />
-              )}
-            </div>
-          )
-        })}
-      </div>
-
-      {/* Player Selector */}
-      <div style={{
-        marginTop: 20,
-        display: "flex",
-        gap: "10px"
-      }}>
-        {players.map(p => (
-          <button
-            key={p.id}
-            onClick={() => setActivePlayerId(p.id)}
-            style={{
-              background: activePlayerId === p.id ? "blue" : "lightgray",
-              color: "white",
-              padding: "10px",
-              borderRadius: "5px",
-              cursor: "pointer",
-            }}
-          >
-            Player {p.id}
-          </button>
-        ))}
-      </div>
-
-      {players
-        .filter(p => p.id === activePlayerId)
-        .map(p => (
-          <div key={p.id} style={{ marginTop: 20, textAlign: "center" }}>
-            <div>
-              OBJECT {p.id} at ({p.pion.position[0]}, {p.pion.position[1]}) <br />
-              Facing: {
-                p.pion.orientation === 0 ? "Down" :
-                p.pion.orientation === 1 ? "Right" :
-                p.pion.orientation === 2 ? "Up" :
-                p.pion.orientation === 3 ? "Left" : "Unknown"
-              }
-            </div>
-
-            <div style={{
-              marginTop: 20,
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "1rem",
-              background: "#ddd",
-              padding: "1rem",
-              borderRadius: "12px",
-            }}>
-              <button onClick={() => handleMove(p.id)} style={{
-                background: "black",
-                color: "white",
-                padding: "10px",
-                borderRadius: "5px",
-                cursor: "pointer",
-              }}>
-                Move
-              </button>
-              <button onClick={() => handleOrientation(p.id)} style={{
-                background: "gray",
-                color: "white",
-                padding: "10px",
-                borderRadius: "5px",
-                cursor: "pointer",
-              }}>
-                Rotate
-              </button>
-            </div>
-          </div>
-        ))}
-
-      <div style={{ marginTop: 20 }}>
-        <button style={{
-          background: "red",
-          color: "white",
-          padding: "10px 20px",
-          borderRadius: "8px",
-          border: "1px solid black",
-          cursor: "pointer",
+    return(
+        <div className="container" style={{ 
+            minHeight: "100vh",
+            padding: "var(--space-6) var(--space-2)",
+            maxWidth: "1400px",
         }}>
-          Execute Programming Card
-        </button>
-      </div>
+            {/* Game Board */}
+            <div className="flex flex-center" style={{ marginBottom: "var(--space-8)" }}>
+                <div className="card card-metallic" style={{ padding: "var(--space-2)" }}>
+                    <div style={{
+                        display: "grid",
+                        gridTemplateColumns: `repeat(${cols}, 65px)`,
+                        gridTemplateRows: `repeat(${rows}, 65px)`,
+                        gap: "2px",
+                        backgroundColor: "var(--color-bg-primary)",
+                        padding: "var(--space-2)",
+                        borderRadius: "var(--radius-md)",
+                        border: "2px solid var(--color-border-accent)",
+                    }}>
+                        {[...Array(rows * cols)].map((_val, index) => {
+                            const x = index % cols;
+                            const y = Math.floor(index / cols);
+                            const isCurrent = pion.position[0] === x && pion.position[1] === y;
 
-      <div style={{
-        marginTop: 20,
-        display: "grid",
-        gridTemplateColumns: "repeat(3, 1fr)",
-        gap: "1rem",
-        width: "100%",
-        maxWidth: "600px",
-      }}>
-        {[...Array(5)].map((_, i) => (
-          <div key={i} style={{
-            border: "1px solid black",
-            height: "100px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "white",
-          }}>
-            Card Number {i + 1}
-          </div>
-        ))}
-      </div>
-    </div>
-  )
+                            return (
+                                <div
+                                    key={index}
+                                    className="card"
+                                    style={{
+                                        width: 65,
+                                        height: 65,
+                                        padding: "var(--space-1)",
+                                        backgroundColor: isCurrent ? "var(--color-robot-purple-light)" : "var(--color-bg-secondary)",
+                                        border: isCurrent ? "2px solid var(--color-robot-purple)" : "1px solid var(--color-border)",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        transition: "all var(--transition-base)",
+                                        boxShadow: isCurrent ? "var(--shadow-glow)" : "var(--shadow-sm)",
+                                    }}
+                                >
+                                    {isCurrent && (
+                                        <div
+                                            style={{
+                                                width: 0,
+                                                height: 0,
+                                                borderLeft: "10px solid transparent",
+                                                borderRight: "10px solid transparent",
+                                                borderBottom: "15px solid var(--color-robot-purple)",
+                                                transform: getRotation(pion.orientation),
+                                                filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.3))",
+                                            }}
+                                        />
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            </div>
+            {/* Control Buttons */}
+            <div className="card" style={{ marginBottom: "var(--space-6)" }}>
+                <h3 className="text-semibold text-primary" style={{ marginBottom: "var(--space-4)" }}>
+                    Robot Controls (dev purposes)
+                </h3>
+                <div className="grid grid-2 gap-medium">
+                    <button 
+                        onClick={handleMove} 
+                        className="btn btn-primary btn-lg"
+                    >
+                        Move Forward
+                    </button>
+                    <button 
+                        onClick={handleOrientation} 
+                        className="btn btn-secondary btn-lg"
+                    >
+                        Rotate Right
+                    </button>
+                </div>
+            </div>
+
+            {/* Programming Cards */}
+            <div className="card" style={{ marginBottom: "var(--space-6)" }}>
+                <h3 className="text-semibold text-primary" style={{ marginBottom: "var(--space-4)" }}>
+                    Programming Cards
+                </h3>
+                <div className="grid grid-3 gap-medium">
+                    {[...Array(5)].map((_, i) => (
+                        <div 
+                            key={i} 
+                            className="card card-elevated cursor-pointer"
+                            style={{
+                                height: "120px",
+                                display: "flex",
+                                flexDirection: "column",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                backgroundColor: "var(--color-bg-card)",
+                                transition: "all var(--transition-base)",
+                            }}
+                        >
+                            <div style={{
+                                width: "40px",
+                                height: "40px",
+                                backgroundColor: "var(--color-accent-blue)",
+                                borderRadius: "var(--radius-md)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                marginBottom: "var(--space-2)",
+                                color: "var(--color-text-inverse)",
+                                fontWeight: "var(--font-weight-bold)",
+                            }}>
+                                {i + 1}
+                            </div>
+                            <p className="text-small text-secondary text-center">
+                                Card {i + 1}
+                            </p>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {/* Execute Button */}
+            <div className="text-center">
+                <button className="btn btn-robot btn-xl">
+                    Execute Programming Cards
+                </button>
+            </div>
+        </div>
+    )
 }
