@@ -20,18 +20,14 @@ package com.group_e.roborally.model;/*
  *
  */
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import jakarta.persistence.Id;
 import lombok.*;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-
-import static com.group_e.roborally.model.Phase.INITIALISATION;
-
-
+import java.util.*;
 /**
  * This represents a RoboRally game board. Which gives access to
  * all the information of current state of the games. Note that
@@ -58,18 +54,29 @@ public class Board  {
 
     @OneToOne(mappedBy = "board")
     @JsonIgnore
+    @JsonBackReference
     public Game game;
 
     @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
     private List<Space> spaces = new ArrayList<>();
-
-    @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Player> players = new ArrayList<>();
 
     @OneToOne
     private Player current;
 
     private Phase phase = Phase.INITIALISATION;
+
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @MapKeyEnumerated(EnumType.STRING)  // use enum Colour as the key
+    @MapKeyColumn(name = "colour")
+    @JoinTable(
+            name = "player_colour_mapping",
+            joinColumns = @JoinColumn(name = "board_id"),
+            inverseJoinColumns = @JoinColumn(name = "player_id")
+    )
+    @JsonManagedReference
+    @JsonIgnore
+    private Map<Colour, Player> playerAssignedColours;
 
     private int step = 0;
 
@@ -83,22 +90,67 @@ public class Board  {
         for (int x = 0; x < width; x++) {
             for(int y = 0; y < height; y++) {
                 Space space = new Space(this, x, y);
-//                spaces[x][y] = space;
                 spaces.add(space);
             }
         }
         this.stepMode = false;
+        this.playerAssignedColours = new LinkedHashMap<>();
     }
 
     public Board() {}
 
-    public void addPlayer(Player player) {
-        players.add(player);
+    public void addPlayer(Player player, Colour colour) throws DomainException {
+
+        if (colour == null) {
+            List<Colour> freeColours = new ArrayList<>();
+            for (Map.Entry<Colour, Player> entry : playerAssignedColours.entrySet()) {
+                if (entry.getValue() == null) {
+                    freeColours.add(entry.getKey());
+                }
+            }
+
+            if (freeColours.isEmpty()) {
+                throw new DomainException("No free colours available!");
+            }
+
+            colour = freeColours.get((int)(Math.random() * freeColours.size()));
+        }
+
+
+        if(this.playerAssignedColours.containsKey(colour) && this.playerAssignedColours.get(colour) == null) {
+            this.playerAssignedColours.put(colour, player);
+            player.setBoard(this);
+            player.setColour(colour);
+        }
+        else{
+            throw new DomainException("Colour already taken!");
+        }
+//        Colour[] colours = Colour.values();
+//        for (int i = 0; i < colours.length; i++) {
+//            Colour colour = colours[i];  // map i → Colour
+//            if (!playerAssignedColours.containsKey(colour) || playerAssignedColours.get(colour) == null) {
+//                playerAssignedColours.put(colour, player);
+//                player.setColour(colour);   // if Player has a colour field
+//                player.setBoard(this);      // keep JPA relation consistent
+//                break;
+//            }
+//        }
     }
 
-    public List<Player> getAllPlayers(){
-        return players;
+    public void addColour(int colourNumber){
+        Colour[] colours = Colour.values();
+        if (colourNumber < 0 || colourNumber >= colours.length) {
+            throw new IllegalArgumentException("Invalid colour number: " + colourNumber);
+        }
+        this.playerAssignedColours.put(colours[colourNumber], null);
     }
+
+    public List<Player> getAllPlayers() {
+        return this.playerAssignedColours.values().stream()
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
 
     public int getWidth() {
         return width;
@@ -130,14 +182,6 @@ public class Board  {
 
     public void setGame(Game game) {
         this.game = game;
-    }
-
-    public List<Player> getPlayers() {
-        return players;
-    }
-
-    public void setPlayers(List<Player> players) {
-        this.players = players;
     }
 
     public Player getCurrent() {
@@ -180,10 +224,18 @@ public class Board  {
         this.spaces = spaces;
     }
 
+    public Map<Colour, Player> getPlayerAssignedColours() {
+        return playerAssignedColours;
+    }
+
+    public void setPlayerAssignedColours(Map<Colour, Player> playerAssignedColours) {
+        this.playerAssignedColours = playerAssignedColours;
+    }
+
     public void removePlayer(Player p) {
-        players.remove(p);
+        this.playerAssignedColours.remove(p.getColour());
         p.setBoard(null);
     }
 
-    public int playerCount() { return players.size(); }
+    public int playerCount() { return this.playerAssignedColours.size(); }
 }

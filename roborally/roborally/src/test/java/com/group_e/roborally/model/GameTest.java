@@ -17,7 +17,7 @@ public class GameTest {
 
 
     @BeforeEach
-    public void setUp() {
+    public void setUp() throws DomainException {
         user = new User();
         game = new Game(user, "TestGame", 10, 10, 2);
     }
@@ -35,7 +35,7 @@ public class GameTest {
     @Test
     public void boardHasTheOwnerAsAPlayer(){
         var board = game.getBoard();
-        boolean hasOwner = board.getPlayers().stream().anyMatch(p->p.getUser().equals(user));
+        boolean hasOwner = board.getAllPlayers().stream().anyMatch(p->p.getUser().equals(user));
         Assertions.assertTrue(hasOwner);
     }
 
@@ -48,8 +48,8 @@ public class GameTest {
         // add a second player
         var p2User = new User();
         p2User.setId(UUID.randomUUID());
-        var p2 = new Player(game.getBoard(), "blue", "p2", p2User);
-        game.getBoard().addPlayer(p2);
+        var p2 = new Player(game.getBoard(), "p2", p2User);
+        game.getBoard().addPlayer(p2, Colour.GREEN);
 
         var now = Instant.parse("2025-09-15T12:00:00Z");
         game.start(host, now);
@@ -61,7 +61,7 @@ public class GameTest {
     }
 
     @Test
-    void cannot_start_with_one_player_only() {
+    void cannot_start_with_one_player_only() throws DomainException {
         var host = new User();
         host.setId(UUID.randomUUID());
 
