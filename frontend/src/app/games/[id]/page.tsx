@@ -9,7 +9,7 @@ import Board from "../board";
 
 export default function Gamify(){
 
-    let BoardSpace: [number,number] = [8,7]
+    let BoardSpace: [number,number] = [12,8]
 
     const [board] = useState<Board>(
         new Board(BoardSpace, [1, 1])
@@ -54,7 +54,7 @@ export default function Gamify(){
                 display: "grid",
                 gridTemplateColumns: `repeat(${cols}, 60px)`,
                 gridTemplateRows: `repeat(${rows}, 60px)`,
-                gap: "2px",
+                gap: "1px",
                 }}
             >
                 {[...Array(rows * cols)].map((_val, index) => {
@@ -111,7 +111,7 @@ export default function Gamify(){
                     gap: "1rem",
                     background: "#ddd",
                     padding: "1rem",
-                    borderRadius: "8px",
+                    borderRadius: "12px",
                 }}>
                 <button onClick={handleMove} style={{
                     background: "black",
