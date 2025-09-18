@@ -1,9 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Board from "../board"
 import Figure from "../pion"
 import { Player, createPlayers, defaultGameVariable } from "../manipulate_"
+import { cardService, type HandCard, type ProgrammingCard } from "../mocks/cards"
+import { GameBoard, PlayerSelector, RobotControls, PlayerHand, ExecuteButton } from "./components"
 
 export default function Gamify() {
   const { gameID, boardSpace, playerNumber } = defaultGameVariable
@@ -13,6 +15,16 @@ export default function Gamify() {
     createPlayers(playerNumber, boardSpace)
   )
   const [activePlayerId, setActivePlayerId] = useState<string | null>(null)
+  const [playerHand, setPlayerHand] = useState<HandCard[]>([])
+  const [programmingCards, setProgrammingCards] = useState<ProgrammingCard[]>([])
+
+  // Initialize player hand when active player changes
+  useEffect(() => {
+    if (activePlayerId) {
+      const hand = cardService.getPlayerHand(activePlayerId)
+      setPlayerHand(hand)
+    }
+  }, [activePlayerId])
 
   const updatePlayer = (id: string, newPion: Figure) => {
     setPlayers(prev =>
@@ -40,13 +52,36 @@ export default function Gamify() {
     )
   }
 
-  const rows = board.boardSpace[1]
-  const cols = board.boardSpace[0]
-
-  const getRotation = (orientation: number) => {
-    const rotationMap = ["rotate(180deg)", "rotate(90deg)", "rotate(0deg)", "rotate(-90deg)"]
-    return rotationMap[orientation] || "rotate(0deg)"
+  const handleCardSelect = (cardId: string) => {
+    if (!activePlayerId) return
+    
+    const selectedCount = playerHand.filter(card => card.selected).length
+    const isSelected = playerHand.find(card => card.id === cardId)?.selected
+    
+    // Allow selection if card is not selected and we have less than 5 selected cards
+    if (!isSelected && selectedCount < 5) {
+      const updatedHand = cardService.selectCard(playerHand, cardId)
+      setPlayerHand(updatedHand)
+    } else if (isSelected) {
+      // Deselect the card
+      const updatedHand = cardService.deselectCard(playerHand, cardId)
+      setPlayerHand(updatedHand)
+    }
   }
+
+
+  const handleExecuteCards = () => {
+    if (!activePlayerId) return
+    
+    const selectedCards = cardService.getSelectedCards(activePlayerId)
+    const programming = cardService.getProgrammingCards(selectedCards)
+    setProgrammingCards(programming)
+    
+    // Here you would typically execute the programming cards
+    console.log('Executing programming cards:', programming)
+  }
+
+  const activePlayer = players.find(p => p.id === activePlayerId) || null
 
   return (
     <div className="container" style={{
@@ -55,160 +90,39 @@ export default function Gamify() {
       maxWidth: "1400px",
     }}>
       {/* Game Board */}
-      <div className="flex flex-center" style={{ marginBottom: "var(--space-8)" }}>
-        <div className="card card-metallic" style={{ padding: "var(--space-2)" }}>
-          <div style={{
-            display: "grid",
-            gridTemplateColumns: `repeat(${cols}, 65px)`,
-            gridTemplateRows: `repeat(${rows}, 65px)`,
-            gap: "2px",
-            backgroundColor: "var(--color-bg-primary)",
-            padding: "var(--space-2)",
-            borderRadius: "var(--radius-md)",
-            border: "2px solid var(--color-border-accent)",
-          }}>
-            {[...Array(rows * cols)].map((_val, index) => {
-              const x = index % cols
-              const y = Math.floor(index / cols)
-
-              const playerHere = players.find(
-                p => p.pion.position[0] === x && p.pion.position[1] === y
-              )
-
-              return (
-                <div
-                  key={index}
-                  className="card"
-                  style={{
-                    width: 65,
-                    height: 65,
-                    padding: "var(--space-1)",
-                    backgroundColor: playerHere
-                      ? "var(--color-robot-purple-light)"
-                      : "var(--color-bg-secondary)",
-                    border: playerHere
-                      ? "2px solid var(--color-robot-purple)"
-                      : "1px solid var(--color-border)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    transition: "all var(--transition-base)",
-                    boxShadow: playerHere ? "var(--shadow-glow)" : "var(--shadow-sm)",
-                  }}
-                >
-                  {playerHere && (
-                    <div
-                      style={{
-                        width: 0,
-                        height: 0,
-                        borderLeft: "10px solid transparent",
-                        borderRight: "10px solid transparent",
-                        borderBottom: "15px solid var(--color-robot-purple)",
-                        transform: getRotation(playerHere.pion.orientation),
-                        filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.3))",
-                      }}
-                    />
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </div>
+      <GameBoard board={board} players={players} />
 
       {/* Player Selector */}
-      <div style={{ marginBottom: "var(--space-6)", display: "flex", gap: "10px" }}>
-        {players.map(p => (
-          <button
-            key={p.id}
-            onClick={() => setActivePlayerId(p.id)}
-            className="btn"
-            style={{
-              background: activePlayerId === p.id ? "var(--color-accent-blue)" : "var(--color-bg-secondary)",
-              color: "white",
-              padding: "10px",
-              borderRadius: "5px",
-              cursor: "pointer",
-            }}
-          >
-            Player {p.id}
-          </button>
-        ))}
-      </div>
+      <PlayerSelector 
+        players={players} 
+        activePlayerId={activePlayerId} 
+        onPlayerSelect={setActivePlayerId} 
+      />
 
       {/* Controls for active player */}
-      {players
-        .filter(p => p.id === activePlayerId)
-        .map(p => (
-          <div key={p.id} className="card" style={{ marginBottom: "var(--space-6)" }}>
-            <h3 className="text-semibold text-primary" style={{ marginBottom: "var(--space-4)" }}>
-              Robot Controls (Player {p.id})
-            </h3>
-            <div className="grid grid-2 gap-medium">
-              <button
-                onClick={() => handleMove(p.id)}
-                className="btn btn-primary btn-lg"
-              >
-                Move Forward
-              </button>
-              <button
-                onClick={() => handleOrientation(p.id)}
-                className="btn btn-secondary btn-lg"
-              >
-                Rotate Right
-              </button>
-            </div>
-          </div>
-        ))}
+      <RobotControls 
+        activePlayer={activePlayer} 
+        onMove={handleMove} 
+        onRotate={handleOrientation} 
+      />
 
-      {/* Programming Cards */}
-      <div className="card" style={{ marginBottom: "var(--space-6)" }}>
-        <h3 className="text-semibold text-primary" style={{ marginBottom: "var(--space-4)" }}>
-          Programming Cards
-        </h3>
-        <div className="grid grid-3 gap-medium">
-          {[...Array(5)].map((_, i) => (
-            <div
-              key={i}
-              className="card card-elevated cursor-pointer"
-              style={{
-                height: "120px",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: "var(--color-bg-card)",
-                transition: "all var(--transition-base)",
-              }}
-            >
-              <div style={{
-                width: "40px",
-                height: "40px",
-                backgroundColor: "var(--color-accent-blue)",
-                borderRadius: "var(--radius-md)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                marginBottom: "var(--space-2)",
-                color: "var(--color-text-inverse)",
-                fontWeight: "var(--font-weight-bold)",
-              }}>
-                {i + 1}
-              </div>
-              <p className="text-small text-secondary text-center">
-                Card {i + 1}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* Player Hand */}
+      {activePlayerId && (
+        <PlayerHand 
+          playerId={activePlayerId}
+          playerHand={playerHand}
+          onCardSelect={handleCardSelect}
+          onExecuteCards={handleExecuteCards}
+        />
+      )}
+
 
       {/* Execute Button */}
-      <div className="text-center">
-        <button className="btn btn-robot btn-xl">
-          Execute Programming Cards
-        </button>
-      </div>
+      <ExecuteButton 
+        activePlayerId={activePlayerId}
+        playerHand={playerHand}
+        onExecute={handleExecuteCards}
+      />
     </div>
   )
 }
