@@ -1,5 +1,6 @@
 package com.group_e.roborally.cucumber_steps.models;
 
+import com.group_e.roborally.model.Board;
 import com.group_e.roborally.model.Game;
 import com.group_e.roborally.model.Player;
 import com.group_e.roborally.model.User;

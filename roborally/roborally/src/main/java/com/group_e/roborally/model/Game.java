@@ -9,7 +9,6 @@ import lombok.Setter;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 @Getter
@@ -22,8 +21,7 @@ public class Game {
     private UUID Id;
 
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
-
-    @JoinColumn(name = "board_id")   // Game table will have board_id FK
+    @JoinColumn(name = "board_id")
     @JsonManagedReference
     private Board board;
 
@@ -43,29 +41,34 @@ public class Game {
 
     private Instant createTime;
 
-
     public Game(User owner, String name, int width, int height, int numberOfPlayers)  {
         this.owner = owner;
         this.numberOfPlayers = numberOfPlayers;
 
-        int randomNumberFromNrOfPlayers = (int) (Math.random() * numberOfPlayers);
         this.board = new Board(width, height, name);
-        //int r = (int)(Math.random() * Math.max(1, numberOfPlayers));
-        var ownerPlayer = new Player(board, "Blue",owner.getNickName(), owner);
-        this.board.addPlayer(ownerPlayer);
 
-        var player = new Player(board, owner.getNickName(), owner);
-
-        for(int i = 0; i < numberOfPlayers; i++){
+        for (int i = 0; i < numberOfPlayers; i++) {
             this.board.addColour(i);
         }
 
+        // Owner player (uses 3-arg Player constructor)
+        var ownerPlayer = new Player(board, owner.getNickName(), owner);
+
+        try {
+            this.board.addPlayer(ownerPlayer, null);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
+        // If you do not intend to add the owner twice, remove the block below.
+        var player = new Player(board, owner.getNickName(), owner);
         try {
             this.board.addPlayer(player, null);
-        } catch (DomainException e) {
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
+
     public Game() {}
 
     public Board getBoard() {
@@ -128,12 +131,7 @@ public class Game {
         return board != null ? board.getAllPlayers() : new ArrayList<>();
     }
 
-
-
     public boolean start(User host) {
-        // Optional: enforce host-only start
-        // if (!Objects.equals(owner.getId(), actorId.getId())) return false;
-
         if (status != GameStatus.LOBBY) {
             return false;
         }
@@ -144,7 +142,6 @@ public class Game {
             return false;
         }
 
-        // Treat numberOfPlayers \<= 0 as "no limit"
         boolean capacityEnabled = numberOfPlayers > 0;
         if (capacityEnabled && current > numberOfPlayers) {
             return false;
@@ -162,6 +159,7 @@ public class Game {
     public int getCurrentRoundNumber(){
         return rounds.get(rounds.size() - 1).getRoundNumber();
     }
+
     @JsonIgnore
     public boolean canJoin() {
         if (status == GameStatus.IN_PROGRESS || status == GameStatus.FINISHED) {
@@ -180,16 +178,15 @@ public class Game {
         return true;
     }
 
-
     public void join(User guest){
         if (!canJoin() || board == null || guest == null) return;
 
-
-        //TODO: prevent the same user joining twice
-
-        // pick any available color; adjust as needed
-        Player newPlayer = new Player(board, "Red", guest.getNickName(), guest);
-        board.addPlayer(newPlayer);
+        // TODO: prevent the same user joining twice
+        Player newPlayer = new Player(board, guest.getNickName(), guest);
+        try {
+            board.addPlayer(newPlayer, null);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 }
-

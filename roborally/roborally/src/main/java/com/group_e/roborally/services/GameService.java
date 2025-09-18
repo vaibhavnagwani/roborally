@@ -71,10 +71,8 @@ public class GameService {
 //        Add unit test and check if color exists
 
         Player player = new Player(game.getBoard(), user.getId().toString(), user);
-        try {
+
             game.getBoard().addPlayer(player, colour);
-        } catch (DomainException e) {
-            throw new RuntimeException(e);
-        }
+
     }
 }

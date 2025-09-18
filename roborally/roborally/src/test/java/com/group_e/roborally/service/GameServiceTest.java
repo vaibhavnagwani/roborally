@@ -1,6 +1,5 @@
 package com.group_e.roborally.service;
 
-import com.group_e.roborally.model.DomainException;
 import com.group_e.roborally.model.Game;
 import com.group_e.roborally.model.Player;
 import com.group_e.roborally.model.User;
@@ -38,7 +37,7 @@ public class GameServiceTest {
     }
 
     @Test
-    void playerCannotJoinGameIfFull() throws DomainException {
+    void playerCannotJoinGameIfFull() {
         Player p1 = new Player(game.getBoard(), "P1", user);
         game.getBoard().addPlayer(p1, GREEN);
         assertFalse(gameService.playerCanJoinGame(game));

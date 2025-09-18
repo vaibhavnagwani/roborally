@@ -102,7 +102,7 @@ public class Board  {
 
     public Board() {}
 
-    public void addPlayer(Player player, Colour colour) throws DomainException {
+    public void addPlayer(Player player, Colour colour)  {
 
         if (colour == null) {
             List<Colour> freeColours = new ArrayList<>();
@@ -110,10 +110,6 @@ public class Board  {
                 if (entry.getValue() == null) {
                     freeColours.add(entry.getKey());
                 }
-            }
-
-            if (freeColours.isEmpty()) {
-                throw new DomainException("No free colours available!");
             }
 
             colour = freeColours.get((int)(Math.random() * freeColours.size()));
@@ -125,9 +121,7 @@ public class Board  {
             player.setBoard(this);
             player.setColour(colour);
         }
-        else{
-            throw new DomainException("Colour already taken!");
-        }
+
 //        Colour[] colours = Colour.values();
 //        for (int i = 0; i < colours.length; i++) {
 //            Colour colour = colours[i];  // map i → Colour
