@@ -1,6 +1,7 @@
 package com.group_e.roborally.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,9 +20,11 @@ public class Game {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID Id;
+
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
 
     @JoinColumn(name = "board_id")   // Game table will have board_id FK
+    @JsonManagedReference
     private Board board;
 
     @ManyToOne
@@ -41,15 +44,27 @@ public class Game {
     private Instant createTime;
 
 
-    public Game(User owner, String name, int width, int height, int numberOfPlayers){
+    public Game(User owner, String name, int width, int height, int numberOfPlayers)  {
         this.owner = owner;
         this.numberOfPlayers = numberOfPlayers;
+
+        int randomNumberFromNrOfPlayers = (int) (Math.random() * numberOfPlayers);
         this.board = new Board(width, height, name);
         //int r = (int)(Math.random() * Math.max(1, numberOfPlayers));
         var ownerPlayer = new Player(board, "Blue",owner.getNickName(), owner);
         this.board.addPlayer(ownerPlayer);
 
+        var player = new Player(board, owner.getNickName(), owner);
 
+        for(int i = 0; i < numberOfPlayers; i++){
+            this.board.addColour(i);
+        }
+
+        try {
+            this.board.addPlayer(player, null);
+        } catch (DomainException e) {
+            throw new RuntimeException(e);
+        }
     }
     public Game() {}
 
@@ -110,7 +125,7 @@ public class Game {
     }
 
     public List<Player> getPlayers() {
-        return board != null ? board.getPlayers() : new ArrayList<>();
+        return board != null ? board.getAllPlayers() : new ArrayList<>();
     }
 
 
@@ -143,11 +158,11 @@ public class Game {
         return true;
     }
 
-
+    @JsonIgnore
     public int getCurrentRoundNumber(){
         return rounds.get(rounds.size() - 1).getRoundNumber();
     }
-
+    @JsonIgnore
     public boolean canJoin() {
         if (status == GameStatus.IN_PROGRESS || status == GameStatus.FINISHED) {
             return false;

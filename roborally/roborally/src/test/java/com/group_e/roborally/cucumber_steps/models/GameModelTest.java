@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 @SpringBootTest
@@ -29,6 +30,8 @@ public class GameModelTest {
     private String gameName;
     private User user;
     private Game game;
+    private Board board;
+    private Player singlePlayer;
 
     @Given("a registered user with nickname {string} exists")
     public void aRegisteredUserWithNicknameExists(String arg0) {
@@ -36,11 +39,10 @@ public class GameModelTest {
         user = userService.createUser(nickName);
     }
 
-    @When("I create a new game with the name {string}, with the dimensions {int} x {int}, and with {int} players using the GameService")
+    @When("I create a new game with the name {string}, with the dimensions {int} x {int}, and with {int} players")
     public void iCreateANewGameWithTheNameWithTheDimensionsXAndWithPlayersUsingTheGameService(String arg0, int arg1, int arg2, int arg3) {
         gameName = arg0;
         game = new Game(user, gameName, arg1, arg2, arg3);
-//        gameService.createGame(user.getId(), gameName, arg1, arg2, arg3);
     }
 
     @Then("I am the owner of the game")
@@ -50,8 +52,13 @@ public class GameModelTest {
 
     @And("I am the only player in the game")
     public void iAmTheOnlyPlayerInTheGame() {
-        Player singlePlayer = game.getPlayers().get(0);
+        singlePlayer = game.getPlayers().stream().findFirst().get();
         assertEquals(user.getId(), singlePlayer.getUser().getId());
+    }
+
+    @And("I am assigned a colour from the colours on the Board")
+    public void iAmAssignedAColourFromTheColoursOnTheBoard() {
+        assertTrue(singlePlayer.getColour()!=null);
     }
 
     @And("the game has a new Board with the name {string}")
@@ -71,6 +78,12 @@ public class GameModelTest {
 
 
 
+
+    @And("the board has {int} available colours")
+    public void theBoardHasAvailableColours(int arg0) {
+        board = game.getBoard();
+        assertEquals(board.getPlayerAssignedColours().size(), arg0);
+    }
 
     @After
     public void cleanUp(){

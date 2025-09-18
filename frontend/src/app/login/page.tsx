@@ -1,8 +1,8 @@
 "use client"
 import { useState, useEffect } from 'react'
-import { createUser } from '../services/api'
 import { getUser, setUser } from '../services/auth'
 import { useRouter } from 'next/navigation'
+import { userService } from '@/services/userService'
 
 export default function LoginPage() {
   const [name, setName] = useState('')
@@ -19,8 +19,8 @@ export default function LoginPage() {
     if (!name || name.length < 2) return
     setLoading(true)
     try {
-      const userId = await createUser()
-      setUser({ userId, displayName: name })
+      const user = await userService.create(name)
+      setUser({ userId: user.id, displayName: user.nickName })
       router.replace('/games')
     } finally {
       setLoading(false)

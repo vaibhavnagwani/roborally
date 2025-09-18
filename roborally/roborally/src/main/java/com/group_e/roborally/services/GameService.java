@@ -1,11 +1,8 @@
 package com.group_e.roborally.services;
 
 import java.util.List;
-import com.group_e.roborally.model.Game;
-import com.group_e.roborally.model.Player;
-import com.group_e.roborally.model.User;
-import com.group_e.roborally.model.GameStatus;
-import com.group_e.roborally.model.Round;
+
+import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.GameRepo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -68,12 +65,16 @@ public class GameService {
         return game.getBoard().getAllPlayers().size() < game.getNumberOfPlayers();
     }
 
-    public void joinGame(User user, Game game, String color) {
+    public void joinGame(User user, Game game, Colour colour) {
         if(game.getId()==null)throw new IllegalStateException("Game does not exist!");
         if(!playerCanJoinGame(game))throw new IllegalStateException("Game is full!");
 //        Add unit test and check if color exists
 
-        Player player = new Player(game.getBoard(), color, user.getId().toString(), user);
-        game.getBoard().addPlayer(player);
+        Player player = new Player(game.getBoard(), user.getId().toString(), user);
+        try {
+            game.getBoard().addPlayer(player, colour);
+        } catch (DomainException e) {
+            throw new RuntimeException(e);
+        }
     }
 }

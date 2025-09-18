@@ -1,5 +1,6 @@
 package com.group_e.roborally.service;
 
+import com.group_e.roborally.model.DomainException;
 import com.group_e.roborally.model.Game;
 import com.group_e.roborally.model.Player;
 import com.group_e.roborally.model.User;
@@ -12,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.UUID;
 
+import static com.group_e.roborally.model.Colour.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,23 +38,23 @@ public class GameServiceTest {
     }
 
     @Test
-    void playerCannotJoinGameIfFull(){
-        Player p1 = new Player(game.getBoard(), "Blue", "P1", user);
-        game.getBoard().addPlayer(p1);
+    void playerCannotJoinGameIfFull() throws DomainException {
+        Player p1 = new Player(game.getBoard(), "P1", user);
+        game.getBoard().addPlayer(p1, GREEN);
         assertFalse(gameService.playerCanJoinGame(game));
     }
 
     @Test
     void playerJoinsGameIfNotFull(){
-        gameService.joinGame(user, game, "Green");
+        gameService.joinGame(user, game, GREEN);
         assertEquals(2, game.getNumberOfPlayers());
-        assertEquals("Green", game.getBoard().getAllPlayers().get(1).getColor());
+        assertEquals("GREEN", game.getBoard().getAllPlayers().get(1).getColour().toString());
     }
 
     @Test
     void playerJoiningThrowsErrorIfGameIsFull(){
-        gameService.joinGame(user, game, "Blue");
-        assertThrows(IllegalStateException.class, ()->gameService.joinGame(user, game, "Yellow"));
+        gameService.joinGame(user, game, BLUE);
+        assertThrows(IllegalStateException.class, ()->gameService.joinGame(user, game, YELLOW));
     }
 
 

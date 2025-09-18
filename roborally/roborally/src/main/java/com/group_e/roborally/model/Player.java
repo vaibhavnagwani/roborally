@@ -20,6 +20,7 @@ package com.group_e.roborally.model;/*
  *
  */
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
@@ -48,18 +49,20 @@ public class Player {
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JsonIgnore
+    @JsonBackReference
     private Board board;
 
     private String name;
-    private String color;
 
     @ManyToOne
+    @JsonIgnore
     private User user;
 
-    public Player(Board board, String color, String name, User user) {
+    private Colour colour;
+
+    public Player(Board board, String name, User user) {
         this.board = board;
         this.name = name;
-        this.color = color;
         this.user = user;
     }
     public Player() {
@@ -72,14 +75,6 @@ public class Player {
 
     public void setBoard(Board board) {
         this.board = board;
-    }
-
-    public String getColor() {
-        return color;
-    }
-
-    public void setColor(String color) {
-        this.color = color;
     }
 
     public String getName() {
@@ -96,5 +91,13 @@ public class Player {
 
     public void setUser(User user) {
         this.user = user;
+    }
+
+    public Colour getColour() {
+        return colour;
+    }
+
+    public void setColour(Colour colour) {
+        this.colour = colour;
     }
 }
