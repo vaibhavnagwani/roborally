@@ -22,6 +22,7 @@ package com.group_e.roborally.model;/*
 
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -47,6 +48,10 @@ public class Space {
     @JsonBackReference
     public Board board;
 
+    @JsonIgnore
+    @OneToMany(mappedBy = "space", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PlayerPosition> positions = new ArrayList<>();
+
     public int x;
     public int y;
 
@@ -57,14 +62,51 @@ public class Space {
     // XXX A3
 //    private List<FieldAction> actions = new ArrayList<>();
 
+
+
     public Space(Board board, int x, int y) {
         this.board = board;
         this.x = x;
         this.y = y;
     }
 
+    public Space() {}
 
-    public Space() {
+    public int getId() {
+        return Id;
+    }
 
+    public void setId(int id) {
+        Id = id;
+    }
+
+    public List<PlayerPosition> getPositions() {
+        return positions;
+    }
+
+
+
+    public Board getBoard() {
+        return board;
+    }
+
+    public void setBoard(Board board) {
+        this.board = board;
+    }
+
+    public int getX() {
+        return x;
+    }
+
+    public void setX(int x) {
+        this.x = x;
+    }
+
+    public int getY() {
+        return y;
+    }
+
+    public void setY(int y) {
+        this.y = y;
     }
 }

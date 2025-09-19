@@ -27,6 +27,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static com.group_e.roborally.model.Heading.SOUTH;
@@ -60,6 +62,11 @@ public class Player {
 
     private Colour colour;
 
+    @JsonIgnore
+    @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PlayerPosition> positions = new ArrayList<>();
+
+
     public Player(Board board, String name, User user) {
         this.board = board;
         this.name = name;
@@ -67,6 +74,10 @@ public class Player {
     }
     public Player() {
 
+    }
+
+    public List<PlayerPosition> getPositions() {
+        return positions;
     }
 
     public Board getBoard() {

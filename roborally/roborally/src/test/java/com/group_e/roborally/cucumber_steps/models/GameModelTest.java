@@ -1,9 +1,6 @@
 package com.group_e.roborally.cucumber_steps.models;
 
-import com.group_e.roborally.model.Board;
-import com.group_e.roborally.model.Game;
-import com.group_e.roborally.model.Player;
-import com.group_e.roborally.model.User;
+import com.group_e.roborally.model.*;
 import com.group_e.roborally.services.GameService;
 import com.group_e.roborally.services.UserService;
 import io.cucumber.java.After;
@@ -93,6 +90,7 @@ public class GameModelTest {
             user = null;
         }
     }
+
 
 }
 
