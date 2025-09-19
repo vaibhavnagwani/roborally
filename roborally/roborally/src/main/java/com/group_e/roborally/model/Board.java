@@ -85,6 +85,10 @@ public class Board  {
 
     private boolean stepMode;
 
+    @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PlayerPosition> positions = new ArrayList<>();
+
+
     public Board(int width, int height,  String boardName) {
         this.boardName = boardName;
         this.width = width;
@@ -148,6 +152,21 @@ public class Board  {
                 .toList();
     }
 
+    public UUID getId() {
+        return Id;
+    }
+
+    public void setId(UUID id) {
+        Id = id;
+    }
+
+    public List<PlayerPosition> getPositions() {
+        return positions;
+    }
+
+    public void setPositions(List<PlayerPosition> positions) {
+        this.positions = positions;
+    }
 
     public int getWidth() {
         return width;

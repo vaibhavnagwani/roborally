@@ -1,0 +1,58 @@
+package com.group_e.roborally.cucumber_steps.services;
+
+import com.group_e.roborally.model.Board;
+import com.group_e.roborally.model.Game;
+import com.group_e.roborally.model.PlayerPosition;
+import com.group_e.roborally.model.User;
+import com.group_e.roborally.services.GameService;
+import com.group_e.roborally.services.PlayerPositionService;
+import com.group_e.roborally.services.UserService;
+import io.cucumber.java.en.And;
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+public class PlayerPositionServiceTest {
+
+    @Autowired
+    private PlayerPositionService playerPositionService;
+    @Autowired
+    private UserService userService;
+    @Autowired
+    private GameService gameService;
+
+    private User user;
+    private Game game;
+    private Board board;
+    private PlayerPosition playerPosition;
+
+    @Given("I registered as a user with nickname {string}")
+    public void iRegisteredAsAUserWithNicknameExists(String arg0) {
+        user = userService.createUser("Andrei");
+    }
+
+    @When("I create a new game with the name {string}, with the dimensions {int} x {int}, and with {int} players via the GameService")
+    public void iCreateANewGameWithTheNameWithTheDimensionsXAndWithPlayersViaTheGameService(String arg0, int arg1, int arg2, int arg3) {
+          game = gameService.createGame(user.getId(), arg0, arg1, arg2, arg3);
+    }
+
+    @And("the new game has a new Board with the name {string}")
+    public void theNewGameHasANewBoardWithTheName(String arg0) {
+        board = game.getBoard();
+        assertEquals(board.getBoardName(), arg0);
+    }
+    @Then("the player is placed on a an empty Space on the Board")
+    public void thePlayerIsPlacedOnAnEmptySpaceOnTheBoard() {
+        assertFalse(board.getPositions().isEmpty(), "Board should have player positions");
+
+        PlayerPosition pp = board.getPositions().get(0);
+        assertNotNull(pp.getPlayer(), "Player should be assigned");
+        assertNotNull(pp.getSpace(), "Space should be assigned");
+    }
+
+
+
+}

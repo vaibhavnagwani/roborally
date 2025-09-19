@@ -41,9 +41,12 @@ public class Game {
 
     private Instant createTime;
 
+    private String name;
+
     public Game(User owner, String name, int width, int height, int numberOfPlayers)  {
         this.owner = owner;
         this.numberOfPlayers = numberOfPlayers;
+        this.name = name;
 
         this.board = new Board(width, height, name);
 
@@ -89,6 +92,14 @@ public class Game {
 
     public GameStatus getStatus() {
         return status;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
     }
 
     public void setStatus(GameStatus status) {

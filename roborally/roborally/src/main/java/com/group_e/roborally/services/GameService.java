@@ -20,6 +20,8 @@ public class GameService {
     private GameRepo gameRepo;
     @Autowired
     private UserService userService;
+    @Autowired
+    private PlayerPositionService playerPositionService;
 
     public Game createGame(UUID userId, String name, int width, int height, int numberOfPlayers) {
         try{
@@ -31,6 +33,15 @@ public class GameService {
             game.setBoard(board);
 
             gameRepo.save(game);
+
+            // get the new player
+            var players = game.getPlayers();
+            Player singlePlayer = players.getFirst();
+
+            //get random space from the board
+            var availableSpace = playerPositionService.getFreeSpaceOnBoard(board);
+            playerPositionService.addPlayerToPosition(singlePlayer, availableSpace, 1, 1, board);
+
             return game;
         }
         catch(Exception e){
