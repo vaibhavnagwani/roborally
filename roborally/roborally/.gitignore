@@ -35,6 +35,8 @@ build/
 
 .idea/compiler.xml
 
+roborally/roborally/src/main/resources/application.properties
+
 
 
 
