@@ -1,4 +1,4 @@
-package com.group_e.roborally.cucumber_steps.models;
+package com.group_e.roborally.cucumber_steps.services;
 
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.services.GameService;
@@ -8,10 +8,8 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-import io.cucumber.spring.ScenarioScope;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.stereotype.Component;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -19,10 +17,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 @SpringBootTest
-public class GameModelTest {
+public class GameServiceTest {
 
     @Autowired
     private UserService userService;
+    @Autowired
+    private GameService gameService;
 
     private String nickName;
     private String gameName;
@@ -40,7 +40,7 @@ public class GameModelTest {
     @When("I create a new game with the name {string}, with the dimensions {int} x {int}, and with {int} players")
     public void iCreateANewGameWithTheNameWithTheDimensionsXAndWithPlayersUsingTheGameService(String arg0, int arg1, int arg2, int arg3) {
         gameName = arg0;
-        game = new Game(user, gameName, arg1, arg2, arg3);
+        game = gameService.createGame(user.getId(), gameName, arg1, arg2, arg3);
     }
 
     @Then("I am the owner of the game")
@@ -50,7 +50,8 @@ public class GameModelTest {
 
     @And("I am the only player in the game")
     public void iAmTheOnlyPlayerInTheGame() {
-        singlePlayer = game.getPlayers().stream().findFirst().get();
+        var allPLayers = gameService.getAllPlayersInGame(game.getId());
+        singlePlayer = allPLayers.stream().findFirst().get();
         assertEquals(user.getId(), singlePlayer.getUser().getId());
     }
 
@@ -75,12 +76,10 @@ public class GameModelTest {
     }
 
 
-
-
     @And("the board has {int} available colours")
     public void theBoardHasAvailableColours(int arg0) {
         board = game.getBoard();
-        assertEquals(board.getPlayerAssignedColours().size(), arg0);
+        assertEquals(board.getColourSlots().size(), arg0);
     }
 
     @After

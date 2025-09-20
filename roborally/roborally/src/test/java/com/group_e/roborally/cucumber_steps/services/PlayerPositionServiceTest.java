@@ -2,11 +2,12 @@ package com.group_e.roborally.cucumber_steps.services;
 
 import com.group_e.roborally.model.Board;
 import com.group_e.roborally.model.Game;
-import com.group_e.roborally.model.PlayerPosition;
+import com.group_e.roborally.model.BoardElementPosition;
 import com.group_e.roborally.model.User;
 import com.group_e.roborally.services.GameService;
 import com.group_e.roborally.services.PlayerPositionService;
 import com.group_e.roborally.services.UserService;
+import io.cucumber.java.After;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -27,7 +28,7 @@ public class PlayerPositionServiceTest {
     private User user;
     private Game game;
     private Board board;
-    private PlayerPosition playerPosition;
+    private BoardElementPosition boardElementPosition;
 
     @Given("I registered as a user with nickname {string}")
     public void iRegisteredAsAUserWithNicknameExists(String arg0) {
@@ -48,9 +49,17 @@ public class PlayerPositionServiceTest {
     public void thePlayerIsPlacedOnAnEmptySpaceOnTheBoard() {
         assertFalse(board.getPositions().isEmpty(), "Board should have player positions");
 
-        PlayerPosition pp = board.getPositions().get(0);
-        assertNotNull(pp.getPlayer(), "Player should be assigned");
+        BoardElementPosition pp = board.getPositions().get(0);
+        assertNotNull(pp.getBoardElement(), "Player should be assigned");
         assertNotNull(pp.getSpace(), "Space should be assigned");
+    }
+
+    @After
+    public void removeNewlyCreatedUser() {
+        if (user != null) {
+            userService.removeUser(user);
+            user = null;
+        }
     }
 
 

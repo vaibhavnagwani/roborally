@@ -44,13 +44,15 @@ public class Space {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private int Id;
+
     @ManyToOne
     @JsonBackReference
+    @JsonIgnore
     public Board board;
 
     @JsonIgnore
     @OneToMany(mappedBy = "space", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<PlayerPosition> positions = new ArrayList<>();
+    private List<BoardElementPosition> positions = new ArrayList<>();
 
     public int x;
     public int y;
@@ -80,7 +82,7 @@ public class Space {
         Id = id;
     }
 
-    public List<PlayerPosition> getPositions() {
+    public List<BoardElementPosition> getPositions() {
         return positions;
     }
 

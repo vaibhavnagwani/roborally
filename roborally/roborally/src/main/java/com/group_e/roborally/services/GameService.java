@@ -4,12 +4,10 @@ import java.util.List;
 
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.GameRepo;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.group_e.roborally.repositories.UserRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -21,30 +19,39 @@ public class GameService {
     @Autowired
     private UserService userService;
     @Autowired
+    private BoardService boardService;
+    @Autowired
+    private PlayerService playerService;
+    @Autowired
     private PlayerPositionService playerPositionService;
+    @Autowired
+    private UserRepo userRepo;
 
     public Game createGame(UUID userId, String name, int width, int height, int numberOfPlayers) {
         try{
             var user = userService.getUserById(userId);
             Game game = new Game(user, name, width, height, numberOfPlayers);
-            var board = game.getBoard();
-
-            board.setGame(game);
-            game.setBoard(board);
-
-
 
             gameRepo.save(game);
 
-            // get the new player
-            var players = game.getPlayers();
-            Player singlePlayer = players.getFirst();
+            var board = boardService.createBoardForTheGame(game, width, height);
+            board.initColourSlots(numberOfPlayers);
+            board.setGame(game);
+            game.setBoard(board);
 
-            //get random space from the board
-            var availableSpace = playerPositionService.getFreeSpaceOnBoard(board);
-            playerPositionService.addPlayerToPosition(singlePlayer, availableSpace, 1, 1, board);
+            user.addGame(game);
+            userRepo.save(user);
 
-            return game;
+            Player newPLayer = new Player(user.getNickName(), user);
+            newPLayer.setBoard(board);
+            board.assignPlayerToFreeSlot(newPLayer);
+            playerService.createPlayer(newPLayer);
+
+
+            var freeSpace = playerPositionService.getFreeSpaceOnBoard(board);
+            playerPositionService.addPlayerToPosition(newPLayer, freeSpace, 1, 1, board);
+
+            return gameRepo.save(game);
         }
         catch(Exception e){
             e.printStackTrace();
@@ -61,10 +68,10 @@ public class GameService {
         }
 
         // Domain decides if it can start (LOBBY, players >= 2, capacity, etc.)
-        boolean started = game.start(game.getOwner());
-        if (!started) {
-            throw new RuntimeException("Game cannot be started in its current state");
-        }
+//        boolean started = game.start(game.getOwner());
+//        if (!started) {
+//            throw new RuntimeException("Game cannot be started in its current state");
+//        }
 
         return gameRepo.save(game);
 
@@ -74,18 +81,27 @@ public class GameService {
         return gameRepo.findAll();
     }
 
-    public boolean playerCanJoinGame(Game game) {
-        return game.getBoard().getAllPlayers().size() < game.getNumberOfPlayers();
+    public List<Player> getAllPlayersInGame(UUID gameId) {
+        var game = gameRepo.findById(gameId).get();
+        var allPlayers = playerService.getAllPlayersInGame(game.getBoard());
+        return allPlayers;
     }
 
-    public void joinGame(User user, Game game, Colour colour) {
-        if(game.getId()==null)throw new IllegalStateException("Game does not exist!");
-        if(!playerCanJoinGame(game))throw new IllegalStateException("Game is full!");
-//        Add unit test and check if color exists
+//    public List<Player> getAllPlayersInTheGame(UUID gameId) {
+//
+//    }
+//    public boolean playerCanJoinGame(Game game) {
+//        return game.getBoard().getAllPlayers().size() < game.getNumberOfPlayers();
+//    }
 
-        Player player = new Player(game.getBoard(), user.getId().toString(), user);
-
-            game.getBoard().addPlayer(player, colour);
-
-    }
+//    public void joinGame(User user, Game game, Colour colour) {
+//        if(game.getId()==null)throw new IllegalStateException("Game does not exist!");
+//        if(!playerCanJoinGame(game))throw new IllegalStateException("Game is full!");
+////        Add unit test and check if color exists
+//
+//        Player player = new Player(user.getId().toString(), user);
+//
+//        game.getBoard().addPlayer(player, colour);
+//
+//    }
 }
