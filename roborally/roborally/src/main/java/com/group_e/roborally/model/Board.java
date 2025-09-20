@@ -26,6 +26,8 @@ import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import jakarta.persistence.Id;
 import lombok.*;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 import java.util.*;
 /**
@@ -86,7 +88,8 @@ public class Board  {
     private boolean stepMode;
 
     @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<PlayerPosition> positions = new ArrayList<>();
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    private List<BoardElementPosition> positions = new ArrayList<>();
 
 
     public Board(int width, int height,  String boardName) {
@@ -119,23 +122,11 @@ public class Board  {
             colour = freeColours.get((int)(Math.random() * freeColours.size()));
         }
 
-
         if(this.playerAssignedColours.containsKey(colour) && this.playerAssignedColours.get(colour) == null) {
             this.playerAssignedColours.put(colour, player);
             player.setBoard(this);
             player.setColour(colour);
         }
-
-//        Colour[] colours = Colour.values();
-//        for (int i = 0; i < colours.length; i++) {
-//            Colour colour = colours[i];  // map i → Colour
-//            if (!playerAssignedColours.containsKey(colour) || playerAssignedColours.get(colour) == null) {
-//                playerAssignedColours.put(colour, player);
-//                player.setColour(colour);   // if Player has a colour field
-//                player.setBoard(this);      // keep JPA relation consistent
-//                break;
-//            }
-//        }
     }
 
     public void addColour(int colourNumber){
@@ -160,11 +151,11 @@ public class Board  {
         Id = id;
     }
 
-    public List<PlayerPosition> getPositions() {
+    public List<BoardElementPosition> getPositions() {
         return positions;
     }
 
-    public void setPositions(List<PlayerPosition> positions) {
+    public void setPositions(List<BoardElementPosition> positions) {
         this.positions = positions;
     }
 

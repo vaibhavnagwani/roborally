@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.GameRepo;
+import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,11 +33,15 @@ public class GameService {
             board.setGame(game);
             game.setBoard(board);
 
+            user.addGame(game);
+
             gameRepo.save(game);
 
             // get the new player
             var players = game.getPlayers();
             Player singlePlayer = players.getFirst();
+
+            user.addPlayer(singlePlayer);
 
             //get random space from the board
             var availableSpace = playerPositionService.getFreeSpaceOnBoard(board);

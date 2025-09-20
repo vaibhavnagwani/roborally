@@ -5,6 +5,8 @@ import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -26,6 +28,8 @@ public class Game {
     private Board board;
 
     @ManyToOne
+    @JoinColumn(name = "user_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private User owner;
 
     @Enumerated(EnumType.STRING)
@@ -54,19 +58,10 @@ public class Game {
             this.board.addColour(i);
         }
 
-        // Owner player (uses 3-arg Player constructor)
         var ownerPlayer = new Player(board, owner.getNickName(), owner);
 
         try {
             this.board.addPlayer(ownerPlayer, null);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-
-        // If you do not intend to add the owner twice, remove the block below.
-        var player = new Player(board, owner.getNickName(), owner);
-        try {
-            this.board.addPlayer(player, null);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

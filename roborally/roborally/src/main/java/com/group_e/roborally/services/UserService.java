@@ -1,7 +1,9 @@
 package com.group_e.roborally.services;
 
+import com.group_e.roborally.model.Player;
 import com.group_e.roborally.model.User;
 import com.group_e.roborally.repositories.UserRepo;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -15,20 +17,24 @@ public class UserService {
 
     public User createUser(String nickName){
         var user = new User(nickName);
-        try{
-            userRepo.save(user);
-            return user;
-        }catch(Exception e){
-            e.printStackTrace();
-        }
-        return null;
+        return userRepo.save(user);
     }
 
     public User getUserById(UUID id){
-        return userRepo.findById(id).get();
+        return userRepo.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
     }
 
     public void removeUser(User user){
-        userRepo.delete(user);
+        User managed = userRepo.findById(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        // Break the Player → User link
+        for (Player player : managed.getPlayers()) {
+            player.setUser(null);
+        }
+        managed.getPlayers().clear();
+
+        userRepo.delete(managed);
     }
 }
