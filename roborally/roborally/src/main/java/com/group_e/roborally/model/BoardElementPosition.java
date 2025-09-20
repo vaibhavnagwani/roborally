@@ -4,13 +4,13 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 @Entity
-public class PlayerPosition {
+public class BoardElementPosition {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
 
     @ManyToOne
-    private Player player;
+    private BoardElement boardElement;
 
     @ManyToOne
     private Space space;
@@ -23,15 +23,15 @@ public class PlayerPosition {
     @JsonIgnore
     private Board board;
 
-    public PlayerPosition(Player player, Space space, int roundNo, int time, Board board) {
-        this.player = player;
+    public BoardElementPosition(BoardElement boardElement, Space space, int roundNo, int time, Board board) {
+        this.boardElement = boardElement;
         this.space = space;
         this.roundNo = roundNo;
         this.time = time;
         this.board = board;
     }
 
-    public PlayerPosition() {}
+    public BoardElementPosition() {}
 
     public Board getBoard() {
         return board;
@@ -49,12 +49,12 @@ public class PlayerPosition {
         this.id = id;
     }
 
-    public Player getPlayer() {
-        return player;
+    public BoardElement getBoardElement() {
+        return boardElement;
     }
 
-    public void setPlayer(Player player) {
-        this.player = player;
+    public void setBoardElement(BoardElement boardElement) {
+        this.boardElement = boardElement;
     }
 
     public Space getSpace() {

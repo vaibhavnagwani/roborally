@@ -22,16 +22,15 @@ package com.group_e.roborally.model;/*
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
-import static com.group_e.roborally.model.Heading.SOUTH;
 
 /**
  * ...
@@ -42,10 +41,10 @@ import static com.group_e.roborally.model.Heading.SOUTH;
 @Entity
 @Getter
 @Setter
-public class Player {
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID Id;
+public class Player extends BoardElement {
+//    @Id
+//    @GeneratedValue(strategy = GenerationType.UUID)
+//    private UUID Id;
     final public static int NO_REGISTERS = 5;
     final public static int NO_CARDS = 8;
 
@@ -56,29 +55,20 @@ public class Player {
 
     private String name;
 
-    @ManyToOne
+    @ManyToOne(optional = true, fetch = FetchType.EAGER)
+    @JoinColumn(name = "user_id", nullable = true)
     @JsonIgnore
     private User user;
 
     private Colour colour;
 
-    @JsonIgnore
-    @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<PlayerPosition> positions = new ArrayList<>();
-
-
     public Player(Board board, String name, User user) {
+        super();
         this.board = board;
         this.name = name;
         this.user = user;
     }
-    public Player() {
-
-    }
-
-    public List<PlayerPosition> getPositions() {
-        return positions;
-    }
+    public Player() {}
 
     public Board getBoard() {
         return board;

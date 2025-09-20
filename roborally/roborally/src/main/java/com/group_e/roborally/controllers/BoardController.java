@@ -1,6 +1,6 @@
 package com.group_e.roborally.controllers;
 
-import com.group_e.roborally.model.PlayerPosition;
+import com.group_e.roborally.model.BoardElementPosition;
 import com.group_e.roborally.services.BoardService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -16,7 +16,7 @@ public class BoardController {
     private BoardService boardService;
 
     @GetMapping("/player_position")
-    public List<PlayerPosition> getAllPlayersOnTheBoard(@RequestHeader UUID boardId) {
+    public List<BoardElementPosition> getAllPlayersOnTheBoard(@RequestHeader UUID boardId) {
         return boardService.getPlayerPositionsOnBoard(boardId);
     }
 }
