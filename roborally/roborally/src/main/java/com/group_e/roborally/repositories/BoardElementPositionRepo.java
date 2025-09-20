@@ -5,5 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface PlayerPositionRepo extends JpaRepository<PlayerPosition, Long> {
+public interface BoardElementPositionRepo extends JpaRepository<PlayerPosition, Long> {
 }

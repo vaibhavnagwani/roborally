@@ -32,6 +32,8 @@ public class GameService {
             board.setGame(game);
             game.setBoard(board);
 
+
+
             gameRepo.save(game);
 
             // get the new player

@@ -62,14 +62,6 @@ public class Game {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-
-        // If you do not intend to add the owner twice, remove the block below.
-        var player = new Player(board, owner.getNickName(), owner);
-        try {
-            this.board.addPlayer(player, null);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
     }
 
     public Game() {}

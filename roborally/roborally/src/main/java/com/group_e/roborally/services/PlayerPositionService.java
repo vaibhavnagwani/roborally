@@ -4,8 +4,7 @@ import com.group_e.roborally.model.Board;
 import com.group_e.roborally.model.Player;
 import com.group_e.roborally.model.PlayerPosition;
 import com.group_e.roborally.model.Space;
-import com.group_e.roborally.repositories.BoardRepo;
-import com.group_e.roborally.repositories.PlayerPositionRepo;
+import com.group_e.roborally.repositories.BoardElementPositionRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -16,7 +15,7 @@ import java.util.stream.Collectors;
 public class PlayerPositionService {
 
     @Autowired
-    private PlayerPositionRepo playerPositionRepo;
+    private BoardElementPositionRepo boardElementPositionRepo;
 
     public PlayerPosition addPlayerToPosition(Player player, Space space, int roundNo, int time, Board board) {
         PlayerPosition playerPosition = new PlayerPosition(player, space, roundNo, time, board);
@@ -26,12 +25,12 @@ public class PlayerPositionService {
         space.getPositions().add(playerPosition);
         player.getPositions().add(playerPosition);
 
-        return playerPositionRepo.save(playerPosition);
+        return boardElementPositionRepo.save(playerPosition);
     }
 
     public Space getFreeSpaceOnBoard(Board board) {
         // Get all occupied spaces on this board
-        Set<Space> occupiedSpaces = playerPositionRepo.findAll().stream()
+        Set<Space> occupiedSpaces = boardElementPositionRepo.findAll().stream()
                 .filter(pp -> pp.getSpace().getBoard().getId().equals(board.getId()))
                 .map(PlayerPosition::getSpace)
                 .collect(Collectors.toSet());
