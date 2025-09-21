@@ -1,0 +1,947 @@
+openapi: 3.0.3
+info:
+  title: RoboRally API (API-First Consolidated Spec)
+  version: 0.3.0
+  description: |
+    Consolidated API-first specification combining existing REST endpoints and planned
+    gameplay synchronization + programming phase operations. Includes vendor extension
+    describing WebSocket event flows for real-time board and program updates.
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+tags:
+  - name: Test
+  - name: User
+  - name: Game
+  - name: Lobby
+  - name: Programming
+  - name: Sync
+
+paths:
+  #############################
+  # Implemented Endpoints
+  #############################
+  /api/test:
+    get:
+      tags: [Test]
+      summary: Health/test endpoint
+      operationId: getTest
+      responses:
+        '200':
+          description: OK
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: RoboRally is running
+  /api/user:
+    post:
+      tags: [User]
+      summary: Create a user
+      operationId: createUser
+      responses:
+        '200':
+          description: User created
+          content:
+            application/json:
+              schema:
+                type: string
+                format: uuid
+  /api/game:
+    post:
+      tags: [Game]
+      summary: Create a game
+      operationId: createGame
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGameRequest'
+      responses:
+        '200':
+          description: Game created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Game'
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/game/start:
+    post:
+      tags: [Game]
+      summary: Start a game
+      operationId: startGame
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartGameRequest'
+      responses:
+        '200':
+          description: Game started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Game'
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/game/getAllGames:
+    get:
+      tags: [Game]
+      summary: List all games
+      operationId: getAllGames
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Game'
+
+  #############################
+  # Planned Lobby Endpoints
+  #############################
+  /api/lobbies:
+    get:
+      tags: [Lobby]
+      summary: List open lobbies
+      operationId: listLobbies
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LobbySummary'
+    post:
+      tags: [Lobby]
+      summary: Create a lobby
+      operationId: createLobby
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLobbyRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lobby'
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/lobbies/joinByCode:
+    post:
+      tags: [Lobby]
+      summary: Join a lobby by code
+      operationId: joinByCode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinByCodeRequest'
+      responses:
+        '200':
+          description: Joined
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lobby'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/lobbies/{lobbyId}:
+    get:
+      tags: [Lobby]
+      summary: Get lobby by id
+      operationId: getLobby
+      parameters:
+        - in: path
+          name: lobbyId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lobby'
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/lobbies/code/{code}:
+    get:
+      tags: [Lobby]
+      summary: Get lobby by code
+      operationId: getLobbyByCode
+      parameters:
+        - in: path
+          name: code
+          required: true
+          schema: { type: string, pattern: '^[A-Z0-9]{6}$' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lobby'
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/lobbies/{lobbyId}/leave:
+    post:
+      tags: [Lobby]
+      summary: Leave lobby
+      operationId: leaveLobby
+      parameters:
+        - in: path
+          name: lobbyId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveLobbyRequest'
+      responses:
+        '204': { description: Left }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/lobbies/{lobbyId}/settings:
+    patch:
+      tags: [Lobby]
+      summary: Update settings (host only)
+      operationId: updateSettings
+      parameters:
+        - in: path
+          name: lobbyId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSettingsRequest'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lobby'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/lobbies/{lobbyId}/ready:
+    post:
+      tags: [Lobby]
+      summary: Toggle ready for a player
+      operationId: toggleReady
+      parameters:
+        - in: path
+          name: lobbyId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToggleReadyRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lobby'
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/lobbies/{lobbyId}/kick:
+    post:
+      tags: [Lobby]
+      summary: Kick a player (host only)
+      operationId: kickPlayer
+      parameters:
+        - in: path
+          name: lobbyId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KickPlayerRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lobby'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/lobbies/{lobbyId}/start:
+    post:
+      tags: [Lobby]
+      summary: Start the game from a lobby (host only)
+      operationId: startLobby
+      parameters:
+        - in: path
+          name: lobbyId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartRequest'
+      responses:
+        '200':
+          description: Game started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LobbyGame'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  #############################
+  # New: Game Entry & Sync Phase
+  #############################
+  /api/games/{gameId}/enter:
+    post:
+      tags: [Game, Sync]
+      summary: Enter a started game and receive a full state snapshot
+      operationId: enterGame
+      parameters:
+        - in: path
+          name: gameId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId: { $ref: '#/components/schemas/UUID' }
+      responses:
+        '200':
+          description: Entered and snapshot returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameStateSnapshot'
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/games/{gameId}/state:
+    get:
+      tags: [Game, Sync]
+      summary: Get current authoritative game state snapshot
+      operationId: getGameState
+      parameters:
+        - in: path
+          name: gameId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameStateSnapshot'
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/games/{gameId}/players/{playerId}/hand:
+    get:
+      tags: [Programming]
+      summary: Get (and if absent, deal) the player's current programming cards (9 total)
+      operationId: getOrDealHand
+      parameters:
+        - in: path
+          name: gameId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: playerId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Hand retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerHand'
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/games/{gameId}/players/{playerId}/program:
+    post:
+      tags: [Programming]
+      summary: Submit selected 5 programming cards for this round
+      operationId: submitProgram
+      parameters:
+        - in: path
+          name: gameId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: playerId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramSubmissionRequest'
+      responses:
+        '202':
+          description: Accepted (waiting for other players)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramSubmissionStatus'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/games/{gameId}/program/status:
+    get:
+      tags: [Programming]
+      summary: Get submission status for all players
+      operationId: getProgramStatus
+      parameters:
+        - in: path
+          name: gameId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramSubmissionStatus'
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/games/{gameId}/program/sequence:
+    get:
+      tags: [Programming]
+      summary: Get finalized execution sequence (after all submissions)
+      operationId: getProgramSequence
+      parameters:
+        - in: path
+          name: gameId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Execution sequence (may be pending if not all submitted)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramSequence'
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/games/{gameId}/program/executeNext:
+    post:
+      tags: [Programming, Sync]
+      summary: Advance and execute next instruction in the sequence
+      operationId: executeNextInstruction
+      parameters:
+        - in: path
+          name: gameId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                actorPlayerId:
+                  description: Player requesting the step (authorization logic TBD)
+                  $ref: '#/components/schemas/UUID'
+      responses:
+        '200':
+          description: Step executed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutionResult'
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+components:
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Not Found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Conflict:
+      description: Conflict
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+  schemas:
+    #############################
+    # Common / Existing
+    #############################
+    UUID:
+      type: string
+      format: uuid
+    Timestamp:
+      type: string
+      format: date-time
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        details: { type: object, additionalProperties: true }
+    GameStatus:
+      type: string
+      enum: [LOBBY, IN_PROGRESS, FINISHED]
+    Phase:
+      type: string
+      enum: [INITIALISATION, PROGRAMMING, ACTIVATION, PLAYER_INTERACTION]
+    User:
+      type: object
+      required: [id]
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+    BoardPlayer:
+      type: object
+      required: [id, name, color]
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        name: { type: string }
+        color: { type: string }
+        user:
+          allOf:
+            - $ref: '#/components/schemas/User'
+          nullable: true
+    Board:
+      type: object
+      required: [id, width, height, boardName, phase, step, stepMode]
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        width: { type: integer }
+        height: { type: integer }
+        boardName: { type: string }
+        phase: { $ref: '#/components/schemas/Phase' }
+        step: { type: integer }
+        stepMode: { type: boolean }
+        players:
+          type: array
+          items: { $ref: '#/components/schemas/BoardPlayer' }
+        current:
+          allOf:
+            - $ref: '#/components/schemas/BoardPlayer'
+          nullable: true
+    RoundSummary:
+      type: object
+      required: [id, roundNumber, startedAt]
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        roundNumber: { type: integer }
+        startedAt: { $ref: '#/components/schemas/Timestamp' }
+    Game:
+      type: object
+      required: [id, status, numberOfPlayers]
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        owner:
+          allOf:
+            - $ref: '#/components/schemas/User'
+          nullable: true
+        status: { $ref: '#/components/schemas/GameStatus' }
+        numberOfPlayers: { type: integer }
+        board:
+          allOf:
+            - $ref: '#/components/schemas/Board'
+          nullable: true
+        startedAt:
+          allOf:
+            - $ref: '#/components/schemas/Timestamp'
+          nullable: true
+        rounds:
+          type: array
+          items: { $ref: '#/components/schemas/RoundSummary' }
+    CreateGameRequest:
+      type: object
+      required: [userId, name, width, height, numberOfPlayers]
+      properties:
+        userId: { $ref: '#/components/schemas/UUID' }
+        name: { type: string }
+        width: { type: integer }
+        height: { type: integer }
+        numberOfPlayers: { type: integer }
+    StartGameRequest:
+      type: object
+      required: [userId, gameId]
+      properties:
+        userId: { $ref: '#/components/schemas/UUID' }
+        gameId: { $ref: '#/components/schemas/UUID' }
+
+    #############################
+    # Lobby Domain (as planned)
+    #############################
+    LobbyVisibility:
+      type: string
+      enum: [public, private]
+    LobbyStatus:
+      type: string
+      enum: [open, starting, closed]
+    GameSettings:
+      type: object
+      required: [boardId, maxPlayers, turnTimerSeconds, numberOfCheckpoints, visibility, allowSpectators]
+      properties:
+        boardId: { type: string }
+        maxPlayers:
+          type: integer
+          minimum: 2
+          maximum: 6
+        turnTimerSeconds:
+          type: integer
+          minimum: 15
+          maximum: 300
+        numberOfCheckpoints:
+          type: integer
+          minimum: 1
+          maximum: 5
+        visibility: { $ref: '#/components/schemas/LobbyVisibility' }
+        allowSpectators: { type: boolean, default: false }
+    LobbyPlayer:
+      type: object
+      required: [playerId, userId, displayName, isHost, isReady, joinedAt, connectionStatus]
+      properties:
+        playerId: { $ref: '#/components/schemas/UUID' }
+        userId: { $ref: '#/components/schemas/UUID' }
+        displayName:
+          type: string
+          minLength: 2
+          maxLength: 24
+          pattern: '^[A-Za-z0-9 _-]+$'
+        isHost: { type: boolean }
+        isReady: { type: boolean }
+        joinedAt: { $ref: '#/components/schemas/Timestamp' }
+        connectionStatus:
+          type: string
+          enum: [connected, reconnecting, left]
+    Lobby:
+      type: object
+      required: [lobbyId, code, hostUserId, createdAt, visibility, status, settings, players]
+      properties:
+        lobbyId: { $ref: '#/components/schemas/UUID' }
+        code:
+          type: string
+          pattern: '^[A-Z0-9]{6}$'
+        hostUserId: { $ref: '#/components/schemas/UUID' }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+        visibility: { $ref: '#/components/schemas/LobbyVisibility' }
+        status: { $ref: '#/components/schemas/LobbyStatus' }
+        settings: { $ref: '#/components/schemas/GameSettings' }
+        players:
+          type: array
+          items: { $ref: '#/components/schemas/LobbyPlayer' }
+    LobbySummary:
+      type: object
+      required: [lobbyId, code, visibility, status, playerCount, maxPlayers]
+      properties:
+        lobbyId: { $ref: '#/components/schemas/UUID' }
+        code: { type: string, pattern: '^[A-Z0-9]{6}$' }
+        visibility: { $ref: '#/components/schemas/LobbyVisibility' }
+        status: { $ref: '#/components/schemas/LobbyStatus' }
+        playerCount: { type: integer, minimum: 0 }
+        maxPlayers: { type: integer, minimum: 2, maximum: 6 }
+    LobbyGame:
+      type: object
+      required: [gameId, lobbyId, settingsSnapshot, startedAt]
+      properties:
+        gameId: { $ref: '#/components/schemas/UUID' }
+        lobbyId: { $ref: '#/components/schemas/UUID' }
+        settingsSnapshot: { $ref: '#/components/schemas/GameSettings' }
+        startedAt: { $ref: '#/components/schemas/Timestamp' }
+    CreateLobbyRequest:
+      type: object
+      required: [userId, displayName, settings]
+      properties:
+        userId: { $ref: '#/components/schemas/UUID' }
+        displayName:
+          type: string
+          minLength: 2
+          maxLength: 24
+          pattern: '^[A-Za-z0-9 _-]+$'
+        settings: { $ref: '#/components/schemas/GameSettings' }
+    JoinByCodeRequest:
+      type: object
+      required: [userId, displayName, code]
+      properties:
+        userId: { $ref: '#/components/schemas/UUID' }
+        displayName:
+          type: string
+          minLength: 2
+          maxLength: 24
+          pattern: '^[A-Za-z0-9 _-]+$'
+        code:
+          type: string
+          pattern: '^[A-Z0-9]{6}$'
+    LeaveLobbyRequest:
+      type: object
+      required: [userId]
+      properties:
+        userId: { $ref: '#/components/schemas/UUID' }
+    UpdateSettingsRequest:
+      type: object
+      required: [userId, settings]
+      properties:
+        userId: { $ref: '#/components/schemas/UUID' }
+        settings: { $ref: '#/components/schemas/GameSettings' }
+    ToggleReadyRequest:
+      type: object
+      required: [userId, ready]
+      properties:
+        userId: { $ref: '#/components/schemas/UUID' }
+        ready: { type: boolean }
+    KickPlayerRequest:
+      type: object
+      required: [userId, targetUserId]
+      properties:
+        userId: { $ref: '#/components/schemas/UUID' }
+        targetUserId: { $ref: '#/components/schemas/UUID' }
+    StartRequest:
+      type: object
+      required: [userId]
+      properties:
+        userId: { $ref: '#/components/schemas/UUID' }
+
+    #############################
+    # New: Programming & Sync Schemas
+    #############################
+    Orientation:
+      type: string
+      enum: [NORTH, EAST, SOUTH, WEST]
+    PlayerPosition:
+      type: object
+      required: [playerId, x, y, orientation]
+      properties:
+        playerId: { $ref: '#/components/schemas/UUID' }
+        x: { type: integer }
+        y: { type: integer }
+        orientation: { $ref: '#/components/schemas/Orientation' }
+    CardMovementType:
+      type: string
+      enum: [MOVE_1, MOVE_2, MOVE_3, TURN_LEFT, TURN_RIGHT, U_TURN, BACK_UP]
+    Card:
+      type: object
+      required: [id, name, priority, movement]
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        name: { type: string }
+        priority: { type: integer, minimum: 0 }
+        movement: { $ref: '#/components/schemas/CardMovementType' }
+        description: { type: string }
+    PlayerHand:
+      type: object
+      required: [playerId, cards]
+      properties:
+        playerId: { $ref: '#/components/schemas/UUID' }
+        cards:
+          type: array
+          minItems: 9
+          maxItems: 9
+          items: { $ref: '#/components/schemas/Card' }
+        submitted:
+          type: boolean
+          description: Whether the player already submitted 5 selected cards
+    ProgramSubmissionRequest:
+      type: object
+      required: [selectedCardIds]
+      properties:
+        selectedCardIds:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items: { $ref: '#/components/schemas/UUID' }
+    ProgramSubmissionStatus:
+      type: object
+      required: [gameId, phase, players]
+      properties:
+        gameId: { $ref: '#/components/schemas/UUID' }
+        phase: { $ref: '#/components/schemas/Phase' }
+        players:
+          type: array
+          description: Submission status per player
+          items:
+            type: object
+            required: [playerId, submitted]
+            properties:
+              playerId: { $ref: '#/components/schemas/UUID' }
+              submitted: { type: boolean }
+    ProgramInstruction:
+      type: object
+      required: [slot, playerId, cardId, priority, movement]
+      properties:
+        slot: { type: integer, minimum: 1, maximum: 5 }
+        playerId: { $ref: '#/components/schemas/UUID' }
+        cardId: { $ref: '#/components/schemas/UUID' }
+        priority: { type: integer }
+        movement: { $ref: '#/components/schemas/CardMovementType' }
+    ProgramSequence:
+      type: object
+      required: [gameId, ready, instructions]
+      properties:
+        gameId: { $ref: '#/components/schemas/UUID' }
+        ready: { type: boolean, description: All players submitted and ordering resolved }
+        instructions:
+          type: array
+          items: { $ref: '#/components/schemas/ProgramInstruction' }
+    ExecutionResult:
+      type: object
+      required: [gameId, stepNumber, instruction, updatedPositions, phase]
+      properties:
+        gameId: { $ref: '#/components/schemas/UUID' }
+        stepNumber: { type: integer }
+        instruction: { $ref: '#/components/schemas/ProgramInstruction' }
+        updatedPositions:
+          type: array
+          items: { $ref: '#/components/schemas/PlayerPosition' }
+        phase: { $ref: '#/components/schemas/Phase' }
+        remaining:
+          type: integer
+          description: Remaining instructions count
+    GameStateSnapshot:
+      type: object
+      required: [gameId, phase, positions]
+      properties:
+        gameId: { $ref: '#/components/schemas/UUID' }
+        phase: { $ref: '#/components/schemas/Phase' }
+        positions:
+          type: array
+          items: { $ref: '#/components/schemas/PlayerPosition' }
+        board:
+          allOf:
+            - $ref: '#/components/schemas/Board'
+          nullable: true
+        programStatus:
+          allOf:
+            - $ref: '#/components/schemas/ProgramSubmissionStatus'
+          nullable: true
+        sequence:
+          allOf:
+            - $ref: '#/components/schemas/ProgramSequence'
+          nullable: true
+
+x-websocket:
+  description: Real-time event channel (proposed). All payloads are JSON objects.
+  url: ws://localhost:8080/ws
+  subprotocol: json
+  clientEvents:
+    subscribeGame:
+      description: Client subscribes to a game stream
+      payload:
+        type: object
+        required: [type, gameId, playerId]
+        properties:
+          type: { type: string, enum: [subscribeGame] }
+          gameId: { $ref: '#/components/schemas/UUID' }
+          playerId: { $ref: '#/components/schemas/UUID' }
+    submitProgram:
+      description: Submit selected programming cards (alternative to REST)
+      payload:
+        type: object
+        required: [type, gameId, playerId, selectedCardIds]
+        properties:
+          type: { type: string, enum: [submitProgram] }
+          gameId: { $ref: '#/components/schemas/UUID' }
+          playerId: { $ref: '#/components/schemas/UUID' }
+          selectedCardIds:
+            type: array
+            minItems: 5
+            maxItems: 5
+            items: { $ref: '#/components/schemas/UUID' }
+    requestNextExecutionStep:
+      description: Request execution of the next instruction (if allowed)
+      payload:
+        type: object
+        required: [type, gameId, playerId]
+        properties:
+          type: { type: string, enum: [requestNextExecutionStep] }
+          gameId: { $ref: '#/components/schemas/UUID' }
+          playerId: { $ref: '#/components/schemas/UUID' }
+  serverEvents:
+    gameState:
+      description: Full state snapshot (on subscribe or significant change)
+      payload: { $ref: '#/components/schemas/GameStateSnapshot' }
+    positionsUpdate:
+      description: Incremental positions update after execution
+      payload:
+        type: object
+        required: [type, gameId, updatedPositions]
+        properties:
+          type: { type: string, enum: [positionsUpdate] }
+          gameId: { $ref: '#/components/schemas/UUID' }
+          updatedPositions:
+            type: array
+            items: { $ref: '#/components/schemas/PlayerPosition' }
+    handDealt:
+      description: Players receive initial 9 cards
+      payload:
+        type: object
+        required: [type, gameId, playerId, cards]
+        properties:
+          type: { type: string, enum: [handDealt] }
+          gameId: { $ref: '#/components/schemas/UUID' }
+          playerId: { $ref: '#/components/schemas/UUID' }
+          cards:
+            type: array
+            minItems: 9
+            maxItems: 9
+            items: { $ref: '#/components/schemas/Card' }
+    selectionStatus:
+      description: Broadcast whenever a player submits their 5 cards
+      payload: { $ref: '#/components/schemas/ProgramSubmissionStatus' }
+    programFinalized:
+      description: All players submitted; execution order resolved
+      payload: { $ref: '#/components/schemas/ProgramSequence' }
+    executionStep:
+      description: One instruction executed; returns result + remaining count
+      payload: { $ref: '#/components/schemas/ExecutionResult' }
+    error:
+      description: Error event for invalid actions
+      payload:
+        type: object
+        required: [type, code, message]
+        properties:
+          type: { type: string, enum: [error] }
+          code: { type: string }
+          message: { type: string }
+          details: { type: object, additionalProperties: true }
+
+
