@@ -1,16 +1,14 @@
 package com.group_e.roborally.services;
 
+import java.time.Instant;
 import java.util.List;
 
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.GameRepo;
-import jakarta.transaction.Transactional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.group_e.roborally.repositories.UserRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -22,32 +20,32 @@ public class GameService {
     @Autowired
     private UserService userService;
     @Autowired
+    private BoardService boardService;
+    @Autowired
+    private PlayerService playerService;
+    @Autowired
     private PlayerPositionService playerPositionService;
+    @Autowired
+    private UserRepo userRepo;
 
     public Game createGame(UUID userId, String name, int width, int height, int numberOfPlayers) {
         try{
             var user = userService.getUserById(userId);
             Game game = new Game(user, name, width, height, numberOfPlayers);
-            var board = game.getBoard();
 
+            gameRepo.save(game);
+
+            var board = boardService.createBoardForTheGame(game, width, height);
+            board.initColourSlots(numberOfPlayers);
             board.setGame(game);
             game.setBoard(board);
 
             user.addGame(game);
+            userRepo.save(user);
 
-            gameRepo.save(game);
+            joinGame(user, game, null);
 
-            // get the new player
-            var players = game.getPlayers();
-            Player singlePlayer = players.getFirst();
-
-            user.addPlayer(singlePlayer);
-
-            //get random space from the board
-            var availableSpace = playerPositionService.getFreeSpaceOnBoard(board);
-            playerPositionService.addPlayerToPosition(singlePlayer, availableSpace, 1, 1, board);
-
-            return game;
+            return gameRepo.save(game);
         }
         catch(Exception e){
             e.printStackTrace();
@@ -63,32 +61,74 @@ public class GameService {
             throw new RuntimeException("Only the owner can start the game");
         }
 
-        // Domain decides if it can start (LOBBY, players >= 2, capacity, etc.)
-        boolean started = game.start(game.getOwner());
-        if (!started) {
-            throw new RuntimeException("Game cannot be started in its current state");
+        var allPlayers = getAllPlayersInGame(gameId);
+
+        if(allPlayers.size() < 2){
+            throw new RuntimeException("At least two players needed to start the game");
         }
 
-        return gameRepo.save(game);
+        if(game.getStatus() != GameStatus.LOBBY){
+            throw new RuntimeException("Only lobby can start the game");
+        }
 
+        game.setStatus(GameStatus.IN_PROGRESS);
+
+        var now = Instant.now();
+
+        game.setCreateTime(now);
+
+        Round firstRound = new Round(game, 1,now);
+        game.addRound(firstRound);
+
+        return gameRepo.save(game);
     }
 
     public List<Game> getAllGames() {
         return gameRepo.findAll();
     }
 
-    public boolean playerCanJoinGame(Game game) {
-        return game.getBoard().getAllPlayers().size() < game.getNumberOfPlayers();
+    public List<Player> getAllPlayersInGame(UUID gameId) {
+        var game = gameRepo.findById(gameId).get();
+        var allPlayers = playerService.getAllPlayersInGame(game.getBoard());
+        return allPlayers;
     }
 
+
     public void joinGame(User user, Game game, Colour colour) {
-        if(game.getId()==null)throw new IllegalStateException("Game does not exist!");
-        if(!playerCanJoinGame(game))throw new IllegalStateException("Game is full!");
-//        Add unit test and check if color exists
 
-        Player player = new Player(game.getBoard(), user.getId().toString(), user);
+        var playersInGame = getAllPlayersInGame(game.getId());
 
-            game.getBoard().addPlayer(player, colour);
+        if(playersInGame.size() >= game.getNumberOfPlayers()){
+            throw new RuntimeException("Player count exceeded maximum of " + game.getNumberOfPlayers());
+        }
 
+        var board = game.getBoard();
+
+        Player newPlayer = new Player(user.getNickName(), user);
+        newPlayer.setBoard(board);
+
+        if(colour == null){
+            board.assignPlayerToFreeSlot(newPlayer);
+        }
+        else{
+            board.assignPLayerToColour(newPlayer, colour);
+        }
+        playerService.createPlayer(newPlayer);
+
+        var freeSpace = playerPositionService.getFreeSpaceOnBoard(board);
+        playerPositionService.addPlayerToPosition(newPlayer, freeSpace, 1, 1, board);
+
+    }
+
+    public List<Colour> getAvailableColours(Game game) {
+        var board = game.getBoard();
+        return board.getColourSlots().stream()
+                .filter(PlayerColourMapping::isFree)
+                .map(PlayerColourMapping::getColour)
+                .toList();
+    }
+
+    public Game getGameById(UUID gameId) {
+        return gameRepo.getReferenceById(gameId);
     }
 }

@@ -44,8 +44,10 @@ public class Space {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private int Id;
+
     @ManyToOne
     @JsonBackReference
+    @JsonIgnore
     public Board board;
 
     @JsonIgnore

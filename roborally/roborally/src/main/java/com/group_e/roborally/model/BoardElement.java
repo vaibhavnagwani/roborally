@@ -1,5 +1,6 @@
 package com.group_e.roborally.model;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
@@ -8,14 +9,16 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
+@Inheritance(strategy = InheritanceType.JOINED) // so Player extends BoardElement
 public abstract class BoardElement {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     public UUID Id;
 
-    @JsonIgnore
-    @OneToMany(mappedBy = "boardElement", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<BoardElementPosition> positions = new ArrayList<>();
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "board_id", nullable = false)
+    @JsonBackReference
+    private Board board;
 
     public BoardElement() {}
 
@@ -28,11 +31,11 @@ public abstract class BoardElement {
         Id = id;
     }
 
-    public List<BoardElementPosition> getPositions() {
-        return positions;
+    public Board getBoard() {
+        return board;
     }
 
-    public void setPositions(List<BoardElementPosition> positions) {
-        this.positions = positions;
+    public void setBoard(Board board) {
+        this.board = board;
     }
 }

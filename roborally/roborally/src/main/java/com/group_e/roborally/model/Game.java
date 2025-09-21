@@ -27,9 +27,10 @@ public class Game {
     @JsonManagedReference
     private Board board;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id", nullable = false)
     @OnDelete(action = OnDeleteAction.CASCADE)
+    @JsonManagedReference
     private User owner;
 
     @Enumerated(EnumType.STRING)
@@ -40,7 +41,7 @@ public class Game {
     @Transient
     private static final int MIN_PLAYERS = 2;
 
-    @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<Round> rounds = new ArrayList<>();
 
     private Instant createTime;
@@ -51,20 +52,6 @@ public class Game {
         this.owner = owner;
         this.numberOfPlayers = numberOfPlayers;
         this.name = name;
-
-        this.board = new Board(width, height, name);
-
-        for (int i = 0; i < numberOfPlayers; i++) {
-            this.board.addColour(i);
-        }
-
-        var ownerPlayer = new Player(board, owner.getNickName(), owner);
-
-        try {
-            this.board.addPlayer(ownerPlayer, null);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
     }
 
     public Game() {}
@@ -133,66 +120,74 @@ public class Game {
         Id = id;
     }
 
-    public List<Player> getPlayers() {
-        return board != null ? board.getAllPlayers() : new ArrayList<>();
+    public void addRound(Round round){
+        rounds.add(round);
     }
 
-    public boolean start(User host) {
-        if (status != GameStatus.LOBBY) {
-            return false;
-        }
-
-        int current = (board != null) ? board.playerCount() : 0;
-
-        if (current < 2) {
-            return false;
-        }
-
-        boolean capacityEnabled = numberOfPlayers > 0;
-        if (capacityEnabled && current > numberOfPlayers) {
-            return false;
-        }
-
-        status = GameStatus.IN_PROGRESS;
-        var now = Instant.now();
-        createTime = now;
-        Round firstRound = new Round(this, 1, now);
-        rounds.add(firstRound);
-        return true;
+    public Instant getCreateTime() {
+        return createTime;
     }
 
-    @JsonIgnore
-    public int getCurrentRoundNumber(){
-        return rounds.get(rounds.size() - 1).getRoundNumber();
+    public void setCreateTime(Instant createTime) {
+        this.createTime = createTime;
     }
 
-    @JsonIgnore
-    public boolean canJoin() {
-        if (status == GameStatus.IN_PROGRESS || status == GameStatus.FINISHED) {
-            return false;
-        }
+    //    public boolean start(User host) {
+//        if (status != GameStatus.LOBBY) {
+//            return false;
+//        }
 
-        if (board == null || owner == null) {
-            return false;
-        }
+//        int current = (board != null) ? board.playerCount() : 0;
 
-        int current = board.playerCount();
+//        if (current < 2) {
+//            return false;
+//        }
+//
+//        boolean capacityEnabled = numberOfPlayers > 0;
+//        if (capacityEnabled && current > numberOfPlayers) {
+//            return false;
+//        }
 
-        if (current >= numberOfPlayers) {
-            return false;
-        }
-        return true;
-    }
+//        status = GameStatus.IN_PROGRESS;
+//        var now = Instant.now();
+//        createTime = now;
+//        Round firstRound = new Round(this, 1, now);
+//        rounds.add(firstRound);
+//        return true;
+//    }
 
-    public void join(User guest){
-        if (!canJoin() || board == null || guest == null) return;
+//    @JsonIgnore
+//    public int getCurrentRoundNumber(){
+//        return rounds.get(rounds.size() - 1).getRoundNumber();
+//    }
 
-        // TODO: prevent the same user joining twice
-        Player newPlayer = new Player(board, guest.getNickName(), guest);
-        try {
-            board.addPlayer(newPlayer, null);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
+//    @JsonIgnore
+//    public boolean canJoin() {
+//        if (status == GameStatus.IN_PROGRESS || status == GameStatus.FINISHED) {
+//            return false;
+//        }
+//
+//        if (board == null || owner == null) {
+//            return false;
+//        }
+//
+//        int current = board.playerCount();
+//
+//        if (current >= numberOfPlayers) {
+//            return false;
+//        }
+//        return true;
+//    }
+
+//    public void join(User guest){
+//        if (!canJoin() || board == null || guest == null) return;
+//
+//        // TODO: prevent the same user joining twice
+//        Player newPlayer = new Player( guest.getNickName(), guest);
+//        try {
+//            board.addPlayer(newPlayer, null);
+//        } catch (Exception e) {
+//            throw new RuntimeException(e);
+//        }
+//    }
 }

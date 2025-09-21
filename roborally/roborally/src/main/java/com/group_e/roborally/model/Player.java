@@ -41,17 +41,10 @@ import java.util.UUID;
 @Entity
 @Getter
 @Setter
-public class Player extends BoardElement {
-//    @Id
-//    @GeneratedValue(strategy = GenerationType.UUID)
-//    private UUID Id;
+public class Player extends BoardElement { // aka teh robot
+
     final public static int NO_REGISTERS = 5;
     final public static int NO_CARDS = 8;
-
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JsonIgnore
-    @JsonBackReference
-    private Board board;
 
     private String name;
 
@@ -62,21 +55,12 @@ public class Player extends BoardElement {
 
     private Colour colour;
 
-    public Player(Board board, String name, User user) {
+    public Player(String name, User user) {
         super();
-        this.board = board;
         this.name = name;
         this.user = user;
     }
     public Player() {}
-
-    public Board getBoard() {
-        return board;
-    }
-
-    public void setBoard(Board board) {
-        this.board = board;
-    }
 
     public String getName() {
         return name;

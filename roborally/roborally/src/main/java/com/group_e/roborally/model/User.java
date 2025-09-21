@@ -1,5 +1,6 @@
 package com.group_e.roborally.model;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -22,13 +23,11 @@ public class User {
     private UUID Id;
 
     @OneToMany(fetch = FetchType.EAGER, mappedBy = "owner", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonBackReference
     private List<Game> games;
 
     @Column(nullable = false, unique = false, length = 60)
     private String nickName;
-
-    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-    private List<Player> players = new ArrayList<>();
 
     public User(String nickName){
         this.nickName = nickName;
@@ -45,14 +44,6 @@ public class User {
 
     public void setGames(List<Game> games) {
         this.games = games;
-    }
-
-    public List<Player> getPlayers() {
-        return players;
-    }
-
-    public void setPlayers(List<Player> players) {
-        this.players = players;
     }
 
     public UUID getId() {
@@ -73,8 +64,5 @@ public class User {
 
     public void addGame(Game game){
         this.games.add(game);
-    }
-    public void addPlayer(Player player){
-        this.players.add(player);
     }
 }

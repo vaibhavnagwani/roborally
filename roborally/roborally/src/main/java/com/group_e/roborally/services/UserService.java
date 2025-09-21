@@ -29,11 +29,11 @@ public class UserService {
         User managed = userRepo.findById(user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        // Break the Player → User link
-        for (Player player : managed.getPlayers()) {
-            player.setUser(null);
-        }
-        managed.getPlayers().clear();
+//        // Break the Player → User link
+//        for (Player player : managed.getPlayers()) {
+//            player.setUser(null);
+//        }
+//        managed.getPlayers().clear();
 
         userRepo.delete(managed);
     }

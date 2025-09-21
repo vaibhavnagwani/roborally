@@ -1,5 +1,6 @@
 package com.group_e.roborally.model;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
@@ -10,6 +11,7 @@ public class BoardElementPosition {
     private Long id;
 
     @ManyToOne
+    @JsonBackReference
     private BoardElement boardElement;
 
     @ManyToOne
@@ -21,6 +23,7 @@ public class BoardElementPosition {
 
     @ManyToOne
     @JsonIgnore
+    @JsonBackReference
     private Board board;
 
     public BoardElementPosition(BoardElement boardElement, Space space, int roundNo, int time, Board board) {
