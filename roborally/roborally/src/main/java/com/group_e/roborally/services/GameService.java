@@ -1,5 +1,6 @@
 package com.group_e.roborally.services;
 
+import java.time.Instant;
 import java.util.List;
 
 import com.group_e.roborally.model.*;
@@ -42,14 +43,7 @@ public class GameService {
             user.addGame(game);
             userRepo.save(user);
 
-            Player newPLayer = new Player(user.getNickName(), user);
-            newPLayer.setBoard(board);
-            board.assignPlayerToFreeSlot(newPLayer);
-            playerService.createPlayer(newPLayer);
-
-
-            var freeSpace = playerPositionService.getFreeSpaceOnBoard(board);
-            playerPositionService.addPlayerToPosition(newPLayer, freeSpace, 1, 1, board);
+            joinGame(user, game, null);
 
             return gameRepo.save(game);
         }
@@ -67,14 +61,26 @@ public class GameService {
             throw new RuntimeException("Only the owner can start the game");
         }
 
-        // Domain decides if it can start (LOBBY, players >= 2, capacity, etc.)
-//        boolean started = game.start(game.getOwner());
-//        if (!started) {
-//            throw new RuntimeException("Game cannot be started in its current state");
-//        }
+        var allPlayers = getAllPlayersInGame(gameId);
+
+        if(allPlayers.size() < 2){
+            throw new RuntimeException("At least two players needed to start the game");
+        }
+
+        if(game.getStatus() != GameStatus.LOBBY){
+            throw new RuntimeException("Only lobby can start the game");
+        }
+
+        game.setStatus(GameStatus.IN_PROGRESS);
+
+        var now = Instant.now();
+
+        game.setCreateTime(now);
+
+        Round firstRound = new Round(game, 1,now);
+        game.addRound(firstRound);
 
         return gameRepo.save(game);
-
     }
 
     public List<Game> getAllGames() {
@@ -87,21 +93,42 @@ public class GameService {
         return allPlayers;
     }
 
-//    public List<Player> getAllPlayersInTheGame(UUID gameId) {
-//
-//    }
-//    public boolean playerCanJoinGame(Game game) {
-//        return game.getBoard().getAllPlayers().size() < game.getNumberOfPlayers();
-//    }
 
-//    public void joinGame(User user, Game game, Colour colour) {
-//        if(game.getId()==null)throw new IllegalStateException("Game does not exist!");
-//        if(!playerCanJoinGame(game))throw new IllegalStateException("Game is full!");
-////        Add unit test and check if color exists
-//
-//        Player player = new Player(user.getId().toString(), user);
-//
-//        game.getBoard().addPlayer(player, colour);
-//
-//    }
+    public void joinGame(User user, Game game, Colour colour) {
+
+        var playersInGame = getAllPlayersInGame(game.getId());
+
+        if(playersInGame.size() >= game.getNumberOfPlayers()){
+            throw new RuntimeException("Player count exceeded maximum of " + game.getNumberOfPlayers());
+        }
+
+        var board = game.getBoard();
+
+        Player newPlayer = new Player(user.getNickName(), user);
+        newPlayer.setBoard(board);
+
+        if(colour == null){
+            board.assignPlayerToFreeSlot(newPlayer);
+        }
+        else{
+            board.assignPLayerToColour(newPlayer, colour);
+        }
+        playerService.createPlayer(newPlayer);
+
+        var freeSpace = playerPositionService.getFreeSpaceOnBoard(board);
+        playerPositionService.addPlayerToPosition(newPlayer, freeSpace, 1, 1, board);
+
+    }
+
+    public List<Colour> getAvailableColours(Game game) {
+        var board = game.getBoard();
+        return board.getColourSlots().stream()
+                .filter(PlayerColourMapping::isFree)
+                .map(PlayerColourMapping::getColour)
+                .toList();
+    }
+
+    public Game getGameById(UUID gameId) {
+        return gameRepo.getReferenceById(gameId);
+    }
 }

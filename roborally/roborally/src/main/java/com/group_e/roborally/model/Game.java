@@ -41,7 +41,7 @@ public class Game {
     @Transient
     private static final int MIN_PLAYERS = 2;
 
-    @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<Round> rounds = new ArrayList<>();
 
     private Instant createTime;
@@ -52,21 +52,6 @@ public class Game {
         this.owner = owner;
         this.numberOfPlayers = numberOfPlayers;
         this.name = name;
-
-//        this.board = new Board(width, height, name);
-
-//        for (int i = 0; i < numberOfPlayers; i++) {
-//            this.board.addColour(i);
-//        }
-
-//        var ownerPlayer = new Player(board, owner.getNickName(), owner);
-//        var ownerPlayer = new Player(owner.getNickName(), owner);
-
-//        try {
-//            this.board.addPlayer(ownerPlayer, null);
-//        } catch (Exception e) {
-//            throw new RuntimeException(e);
-//        }
     }
 
     public Game() {}
@@ -135,11 +120,19 @@ public class Game {
         Id = id;
     }
 
-//    public List<Player> getPlayers() {
-//        return board != null ? board.getAllPlayers() : new ArrayList<>();
-//    }
+    public void addRound(Round round){
+        rounds.add(round);
+    }
 
-//    public boolean start(User host) {
+    public Instant getCreateTime() {
+        return createTime;
+    }
+
+    public void setCreateTime(Instant createTime) {
+        this.createTime = createTime;
+    }
+
+    //    public boolean start(User host) {
 //        if (status != GameStatus.LOBBY) {
 //            return false;
 //        }

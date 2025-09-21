@@ -15,8 +15,6 @@ public abstract class BoardElement {
     @GeneratedValue(strategy = GenerationType.UUID)
     public UUID Id;
 
-    private String name;
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "board_id", nullable = false)
     @JsonBackReference
@@ -24,13 +22,6 @@ public abstract class BoardElement {
 
     public BoardElement() {}
 
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
 
     public UUID getId() {
         return Id;

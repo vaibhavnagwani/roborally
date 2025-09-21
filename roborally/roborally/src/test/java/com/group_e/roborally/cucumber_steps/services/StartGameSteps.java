@@ -1,0 +1,96 @@
+package com.group_e.roborally.cucumber_steps.services;
+
+import com.group_e.roborally.model.*;
+import com.group_e.roborally.services.GameService;
+import com.group_e.roborally.services.UserService;
+import io.cucumber.java.After;
+import io.cucumber.java.en.And;
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@SpringBootTest
+public class StartGameSteps {
+
+    User host;
+    User guest;
+
+    Player player;
+    Game game;
+    Board board;
+
+    @Autowired
+    private UserService userService;
+    @Autowired
+    private GameService gameService;
+
+    @Given("a registered host user with name {string} exists")
+    public void a_registered_host_user_with_name_exists(String string) {
+      host = userService.createUser(string);
+    }
+
+    @And("the host has created a new game with the name {string}, dimensions {int} x {int}, and a maximum of {int} players using the GameService")
+    public void theHostHasCreatedANewGameWithTheNameDimensionsXAndAMaximumOfPlayersUsingTheGameService(String arg0, int arg1, int arg2, int arg3) {
+        game = gameService.createGame(host.getId(), arg0, arg1, arg2, arg3);
+    }
+
+    @And("the game has a player with the name {string}")
+    public void theGameHasAPlayerWithTheName(String arg0) {
+        var allPlayers = gameService.getAllPlayersInGame(game.getId());
+        var existentPlayer = allPlayers.stream().filter(player -> player.getName().equals(arg0)).findFirst();
+        assertNotNull(existentPlayer);
+    }
+
+    @And("a guest user exists")
+    public void aGuestUserExists() {
+        guest = userService.createUser("Guest");
+    }
+
+    @And("the guest user has joined the game with an available colour")
+    public void theGuestUserHasJoinedTheGame() {
+        List<Colour> availableColours = gameService.getAvailableColours(game);
+
+        var pickedColour = availableColours.stream().findFirst().get();
+
+        gameService.joinGame(guest, game, pickedColour);
+    }
+
+
+    @When("the host starts the game")
+    public void the_host_starts_the_game() {
+        game = gameService.startGame(host.getId(), game.getId());
+
+    }
+    @Then("the game starts and status should be {string}")
+    public void the_game_starts_and_status_should_be(String string) {
+        assertTrue(game.getStatus() == GameStatus.IN_PROGRESS, "Game status should be IN_PROGRESS");
+    }
+
+
+    @And("the game has the first round")
+    public void theGameHasTheFirstRound() {
+        var gameRounds = game.getRounds();
+        assertTrue(gameRounds.size() == 1, "Game round should be 1");
+    }
+
+
+    @After
+    public void removeNewlyCreatedUser() {
+        if (host != null) {
+            userService.removeUser(host);
+            host = null;
+        }
+        if (guest != null) {
+            userService.removeUser(guest);
+            guest = null;
+        }
+    }
+
+}

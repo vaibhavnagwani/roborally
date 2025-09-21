@@ -1,11 +1,14 @@
 package com.group_e.roborally.controllers;
 
 import com.group_e.roborally.dtos.CreateGameRequest;
+import com.group_e.roborally.dtos.JoinGameRequest;
 import com.group_e.roborally.dtos.StartGameRequest;
+import com.group_e.roborally.model.Colour;
 import com.group_e.roborally.model.Game;
 import com.group_e.roborally.services.GameService;
 import com.group_e.roborally.services.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,6 +20,8 @@ public class GameController {
 
     @Autowired
     private GameService gameService;
+    @Autowired
+    private UserService userService;
 
 
     @PostMapping
@@ -38,6 +43,26 @@ public class GameController {
             e.printStackTrace();
             throw e;
         }
+    }
+
+    @PostMapping("/join")
+    public ResponseEntity<String> joinGame(@RequestBody JoinGameRequest request) {
+        var existentGame = gameService.getGameById(request.getGameId());
+        var user = userService.getUserById(request.getUserId());
+
+        try{
+            gameService.joinGame(user, existentGame, request.getColour());
+            return ResponseEntity.ok("Joined game successfully");
+        }catch(Exception e){
+            return ResponseEntity.badRequest().body("Failed to join" + e.getMessage());
+        }
+
+    }
+
+    @GetMapping("/colours")
+    public List<Colour> getAvailableColours(@RequestHeader UUID gameId) {
+        var game = gameService.getGameById(gameId);
+        return gameService.getAvailableColours(game);
     }
 
 

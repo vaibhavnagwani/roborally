@@ -127,6 +127,22 @@ public class Board  {
         player.setColour(freeSlot.getColour());
     }
 
+    public void assignPLayerToColour(Player newPlayer, Colour colour) {
+        var slot = colourSlots.stream()
+                .filter(s -> s.getColour() == colour)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No slot exists for colour: " + colour));
+
+        if (!slot.isFree()) {
+            throw new IllegalStateException("Colour " + colour + " is already taken!");
+        }
+
+        slot.setPlayer(newPlayer);
+        newPlayer.setBoard(this);
+        newPlayer.setColour(colour);
+    }
+
+
 
 //    public void addPlayer(Player player, Colour colour)  {
 //
@@ -261,6 +277,7 @@ public class Board  {
     public List<PlayerColourMapping> getColourSlots() {
         return colourSlots;
     }
+
 
     //    public Map<Colour, Player> getPlayerAssignedColours() {
 //        return playerAssignedColours;

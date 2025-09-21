@@ -29,9 +29,6 @@ public class User {
     @Column(nullable = false, unique = false, length = 60)
     private String nickName;
 
-//    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-//    private List<Player> players = new ArrayList<>();
-
     public User(String nickName){
         this.nickName = nickName;
         this.games = new ArrayList<>();
@@ -48,14 +45,6 @@ public class User {
     public void setGames(List<Game> games) {
         this.games = games;
     }
-
-//    public List<Player> getPlayers() {
-//        return players;
-//    }
-//
-//    public void setPlayers(List<Player> players) {
-//        this.players = players;
-//    }
 
     public UUID getId() {
         return Id;
@@ -76,7 +65,4 @@ public class User {
     public void addGame(Game game){
         this.games.add(game);
     }
-//    public void addPlayer(Player player){
-//        this.players.add(player);
-//    }
 }
