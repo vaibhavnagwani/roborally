@@ -60,6 +60,10 @@ public class PlayerPositionServiceTest {
             userService.removeUser(user);
             user = null;
         }
+        if(game != null) {
+            gameService.deleteGame(game);
+            game = null;
+        }
     }
 
 
