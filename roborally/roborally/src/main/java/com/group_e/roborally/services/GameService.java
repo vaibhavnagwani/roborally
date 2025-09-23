@@ -131,4 +131,8 @@ public class GameService {
     public Game getGameById(UUID gameId) {
         return gameRepo.getReferenceById(gameId);
     }
+
+    public void deleteGame(Game game){
+        gameRepo.delete(game);
+    }
 }
