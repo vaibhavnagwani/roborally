@@ -7,11 +7,13 @@ import com.group_e.roborally.model.Colour;
 import com.group_e.roborally.model.Game;
 import com.group_e.roborally.services.GameService;
 import com.group_e.roborally.services.UserService;
+import com.group_e.roborally.services.WSService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -22,6 +24,7 @@ public class GameController {
     private GameService gameService;
     @Autowired
     private UserService userService;
+    @Autowired private WSService wsService;
 
 
     @PostMapping
@@ -38,7 +41,16 @@ public class GameController {
     @PostMapping("/start")
     public Game startGame(@RequestBody StartGameRequest request) {
         try {
-            return gameService.startGame(request.getUserId(), request.getGameId());
+            Game game = gameService.startGame(request.getUserId(), request.getGameId());
+
+            // push: IN_PROGRESS
+            wsService.gameStatusChanged(
+                    game.getId().toString(),
+                    game.getStatus().name() // "IN_PROGRESS"
+            );
+
+            return game;
+
         } catch (Exception e) {
             e.printStackTrace();
             throw e;
@@ -58,6 +70,8 @@ public class GameController {
         }
 
     }
+
+
 
     @GetMapping("/colours")
     public List<Colour> getAvailableColours(@RequestHeader UUID gameId) {
