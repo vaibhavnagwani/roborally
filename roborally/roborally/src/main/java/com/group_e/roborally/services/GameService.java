@@ -46,7 +46,8 @@ public class GameService {
 
             joinGame(user, game, null);
 
-            return gameRepo.save(game);
+            gameRepo.save(game);
+            return game;
         }
         catch(Exception e){
             e.printStackTrace();

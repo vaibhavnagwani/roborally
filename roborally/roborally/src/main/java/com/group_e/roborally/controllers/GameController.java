@@ -28,34 +28,37 @@ public class GameController {
 
 
     @PostMapping
-    public Game createGame(@RequestBody CreateGameRequest request) {
-        return gameService.createGame(
-                request.getUserId(),
-                request.getName(),
-                request.getWidth(),
-                request.getHeight(),
-                request.getNumberOfPlayers()
-        );
+    public ResponseEntity<UUID> createGame(@RequestBody CreateGameRequest request) {
+
+        try {
+            var game =  gameService.createGame(
+                    request.getUserId(),
+                    request.getName(),
+                    request.getWidth(),
+                    request.getHeight(),
+                    request.getNumberOfPlayers()
+            );
+            return ResponseEntity.ok(game.getId());
+        } catch (Exception e) {
+            throw new RuntimeException("User not found with ID: " + request.getUserId());
+        }
+
     }
 
     @PostMapping("/start")
-    public Game startGame(@RequestBody StartGameRequest request) {
+    public ResponseEntity<Game> startGame(@RequestBody StartGameRequest request) {
         try {
             Game game = gameService.startGame(request.getUserId(), request.getGameId());
-
-            // push: IN_PROGRESS
             wsService.gameStatusChanged(
                     game.getId().toString(),
-                    game.getStatus().name() // "IN_PROGRESS"
+                    game.getStatus().name()
             );
-
-            return game;
-
+            return ResponseEntity.ok(game);
         } catch (Exception e) {
-            e.printStackTrace();
-            throw e;
+            return ResponseEntity.badRequest().build();
         }
     }
+
 
     @PostMapping("/join")
     public ResponseEntity<String> joinGame(@RequestBody JoinGameRequest request) {
@@ -74,14 +77,23 @@ public class GameController {
 
 
     @GetMapping("/colours")
-    public List<Colour> getAvailableColours(@RequestHeader UUID gameId) {
-        var game = gameService.getGameById(gameId);
-        return gameService.getAvailableColours(game);
+    public ResponseEntity<List<Colour>> getAvailableColours(@RequestHeader UUID gameId) {
+        try {
+            var game = gameService.getGameById(gameId);
+            return ResponseEntity.ok(gameService.getAvailableColours(game));
+        }
+        catch (Exception e) {
+            throw new RuntimeException("Game not found with ID: " + gameId);
+        }
     }
 
 
     @GetMapping("/getAllGames")
-    public List<Game> getAllGames() {
-        return gameService.getAllGames();
+    public ResponseEntity<List<Game>>getAllGames() {
+        try {
+          return ResponseEntity.ok(gameService.getAllGames());
+        } catch (Exception e) {
+            throw new RuntimeException("No games found");
+        }
     }
 }
