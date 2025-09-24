@@ -22,6 +22,7 @@ package com.group_e.roborally.model;/*
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -31,6 +32,7 @@ import org.hibernate.annotations.OnDeleteAction;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * ...
@@ -55,12 +57,33 @@ public class Player extends BoardElement { // aka teh robot
 
     private Colour colour;
 
+    private Heading heading;
+
     public Player(String name, User user) {
         super();
         this.name = name;
         this.user = user;
+
+        var headingPossibilities = Heading.values();
+        Heading randomHeading = headingPossibilities[
+                ThreadLocalRandom.current().nextInt(headingPossibilities.length)
+                ];
+        this.heading = randomHeading;
+
+
     }
     public Player() {}
+
+//    @JsonProperty("playerId")
+//    public UUID getPLayerId(){
+//        return super.getId();
+//    }
+
+    // Custom JSON field
+    @JsonProperty("userId")
+    public UUID getUserId() {
+        return user != null ? user.getId() : null;
+    }
 
     public String getName() {
         return name;

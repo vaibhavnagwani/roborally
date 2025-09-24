@@ -133,7 +133,7 @@ public class GameService {
         return gameRepo.getReferenceById(gameId);
     }
 
-
-
-
+    public void deleteGame(Game game){
+        gameRepo.delete(game);
+    }
 }

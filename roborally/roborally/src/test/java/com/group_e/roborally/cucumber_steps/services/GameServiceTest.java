@@ -87,6 +87,10 @@ public class GameServiceTest {
             userService.removeUser(user);
             user = null;
         }
+        if(game != null) {
+            gameService.deleteGame(game);
+            game = null;
+        }
     }
 
 
