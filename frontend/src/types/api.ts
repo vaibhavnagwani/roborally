@@ -8,6 +8,12 @@ export type CreateGameInput = {
   numberOfPlayers?: number
 }
 
+export type JoinGameInput = {
+  userId: UUID
+  gameId: UUID
+  colour: string
+}
+
 export type User = {
   id: UUID
   nickName: string
@@ -27,6 +33,14 @@ export type Board = {
   height?: number
   players?: BoardPlayer[]
   current?: BoardPlayer | null
+  elements?: Array<BoardElement>
+}
+
+export type BoardElement = {
+  id: UUID
+  colour?: string
+  name?: string
+  userId?: UUID | null
 }
 
 export type Game = {
