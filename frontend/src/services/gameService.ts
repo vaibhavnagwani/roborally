@@ -1,5 +1,5 @@
 import { http } from './http'
-import type { Game, CreateGameInput } from '@/types/api'
+import type { Game, CreateGameInput, JoinGameInput } from '@/types/api'
 
 export const gameService = {
   list: async (): Promise<Game[]> => {
@@ -13,6 +13,21 @@ export const gameService = {
       width: input.width ?? 10,
       height: input.height ?? 10,
       numberOfPlayers: input.numberOfPlayers ?? 4,
+    })
+    return res.data
+    },
+  join: async (input: JoinGameInput): Promise<{ message: string; status: number }> => {
+  const res = await http.post('/api/game/join', {
+    userId: input.userId,
+    gameId: input.gameId,
+    colour: input.colour,
+  })
+  return { message: res.data.message, status: res.status }
+  },
+  listColours: async (input: { gameId: string }): Promise<string[]> => {
+    const res = await http.get<string[]>('/api/game/colours', {
+      headers: { 'Cache-Control': 'no-cache' },
+      params: { gameId: input.gameId }
     })
     return res.data
   },
