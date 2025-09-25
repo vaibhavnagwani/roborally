@@ -28,17 +28,17 @@ public class GameController {
 
 
     @PostMapping
-    public ResponseEntity<UUID> createGame(@RequestBody CreateGameRequest request) {
+    public ResponseEntity<Game> createGame(@RequestBody CreateGameRequest request) {
 
         try {
-            var game =  gameService.createGame(
+            Game game =  gameService.createGame(
                     request.getUserId(),
                     request.getName(),
                     request.getWidth(),
                     request.getHeight(),
                     request.getNumberOfPlayers()
             );
-            return ResponseEntity.ok(game.getId());
+            return ResponseEntity.ok(game);
         } catch (Exception e) {
             throw new RuntimeException("User not found with ID: " + request.getUserId());
         }
