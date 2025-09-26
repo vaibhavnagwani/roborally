@@ -120,7 +120,7 @@ export const generatePlayerHand = (deck: RoboRallyCard[], handSize: number = 9):
 }
 
 // Get a specific card by type
-export const getCardByType = (type: string): RoboRallyCard | undefined => {
+export const getCardByType = (type: string): Omit<RoboRallyCard, "id"> | undefined => {
   return baseCards.find(card => card.type === type)
 }
 
