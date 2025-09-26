@@ -2,7 +2,10 @@ package com.group_e.roborally.model;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+
+import java.util.UUID;
 
 @Entity
 public class BoardElementPosition {
@@ -35,6 +38,11 @@ public class BoardElementPosition {
     }
 
     public BoardElementPosition() {}
+
+    @JsonProperty("boardElementId")
+    public UUID getBoardElementId(){
+        return boardElement != null ? boardElement.getId() : null;
+    }
 
     public Board getBoard() {
         return board;

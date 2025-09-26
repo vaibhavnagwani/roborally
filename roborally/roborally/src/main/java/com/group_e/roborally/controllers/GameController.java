@@ -7,11 +7,13 @@ import com.group_e.roborally.model.Colour;
 import com.group_e.roborally.model.Game;
 import com.group_e.roborally.services.GameService;
 import com.group_e.roborally.services.UserService;
+import com.group_e.roborally.services.WSService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -22,28 +24,41 @@ public class GameController {
     private GameService gameService;
     @Autowired
     private UserService userService;
+    @Autowired private WSService wsService;
 
 
     @PostMapping
-    public Game createGame(@RequestBody CreateGameRequest request) {
-        return gameService.createGame(
-                request.getUserId(),
-                request.getName(),
-                request.getWidth(),
-                request.getHeight(),
-                request.getNumberOfPlayers()
-        );
+    public ResponseEntity<Game> createGame(@RequestBody CreateGameRequest request) {
+
+        try {
+            Game game =  gameService.createGame(
+                    request.getUserId(),
+                    request.getName(),
+                    request.getWidth(),
+                    request.getHeight(),
+                    request.getNumberOfPlayers()
+            );
+            return ResponseEntity.ok(game);
+        } catch (Exception e) {
+            throw new RuntimeException("User not found with ID: " + request.getUserId());
+        }
+
     }
 
     @PostMapping("/start")
-    public Game startGame(@RequestBody StartGameRequest request) {
+    public ResponseEntity<Game> startGame(@RequestBody StartGameRequest request) {
         try {
-            return gameService.startGame(request.getUserId(), request.getGameId());
+            Game game = gameService.startGame(request.getUserId(), request.getGameId());
+            wsService.gameStatusChanged(
+                    game.getId().toString(),
+                    game.getStatus().name()
+            );
+            return ResponseEntity.ok(game);
         } catch (Exception e) {
-            e.printStackTrace();
-            throw e;
+            return ResponseEntity.badRequest().build();
         }
     }
+
 
     @PostMapping("/join")
     public ResponseEntity<String> joinGame(@RequestBody JoinGameRequest request) {
@@ -59,15 +74,26 @@ public class GameController {
 
     }
 
+
+
     @GetMapping("/colours")
-    public List<Colour> getAvailableColours(@RequestHeader UUID gameId) {
-        var game = gameService.getGameById(gameId);
-        return gameService.getAvailableColours(game);
+    public ResponseEntity<List<Colour>> getAvailableColours(@RequestHeader UUID gameId) {
+        try {
+            var game = gameService.getGameById(gameId);
+            return ResponseEntity.ok(gameService.getAvailableColours(game));
+        }
+        catch (Exception e) {
+            throw new RuntimeException("Game not found with ID: " + gameId);
+        }
     }
 
 
     @GetMapping("/getAllGames")
-    public List<Game> getAllGames() {
-        return gameService.getAllGames();
+    public ResponseEntity<List<Game>>getAllGames() {
+        try {
+          return ResponseEntity.ok(gameService.getAllGames());
+        } catch (Exception e) {
+            throw new RuntimeException("No games found");
+        }
     }
 }

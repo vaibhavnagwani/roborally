@@ -22,6 +22,7 @@ public class Round {
 
     private int roundNumber;
     private Instant startedAt;
+    private boolean active = false;
 
     public Round() {}
 

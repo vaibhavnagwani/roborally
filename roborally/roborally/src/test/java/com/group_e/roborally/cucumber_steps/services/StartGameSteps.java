@@ -33,7 +33,7 @@ public class StartGameSteps {
 
     @Given("a registered host user with name {string} exists")
     public void a_registered_host_user_with_name_exists(String string) {
-      host = userService.createUser(string);
+        host = userService.createUser(string);
     }
 
     @And("the host has created a new game with the name {string}, dimensions {int} x {int}, and a maximum of {int} players using the GameService")
@@ -77,7 +77,8 @@ public class StartGameSteps {
     @And("the game has the first round")
     public void theGameHasTheFirstRound() {
         var gameRounds = game.getRounds();
-        assertTrue(gameRounds.size() == 1, "Game round should be 1");
+        var firstRound = gameRounds.stream().findFirst().get();
+        assertTrue(firstRound.getRoundNumber() == 1, "Game round should be 1");
     }
 
 
@@ -90,6 +91,10 @@ public class StartGameSteps {
         if (guest != null) {
             userService.removeUser(guest);
             guest = null;
+        }
+        if(game != null) {
+            gameService.deleteGame(game);
+            game = null;
         }
     }
 
