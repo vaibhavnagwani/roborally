@@ -74,11 +74,6 @@ public class Player extends BoardElement { // aka teh robot
     }
     public Player() {}
 
-//    @JsonProperty("playerId")
-//    public UUID getPLayerId(){
-//        return super.getId();
-//    }
-
     // Custom JSON field
     @JsonProperty("userId")
     public UUID getUserId() {
