@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { getUser } from '../services/auth'
 import type { UserSession } from '../services/auth'
 import { useRouter } from 'next/navigation'
-import type { Game } from '@/types/api'
+import type { Game, JoinGameInput } from '@/types/api'
 import { gameService } from '@/services/gameService'
 
 export default function GamesPage() {
@@ -12,10 +12,16 @@ export default function GamesPage() {
   const [loading, setLoading] = useState(true)
   const router = useRouter()
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
+  const [remainingColours, setRemainingColours] = useState<Record<string, string[]>>({})
 
   useEffect(() => {
     setUser(getUser())
   }, [])
+
+  const isPlayer = (g: Game, u: UserSession) => {
+    const players = g.board?.elements ?? []
+    return players.some(p => p.userId === u.userId)
+  }
 
   useEffect(() => {
     if (user === undefined) return // still determining
@@ -31,9 +37,17 @@ export default function GamesPage() {
       }
     }
     load()
-    const id = setInterval(load, 5000)
+    const id = setInterval(load, 15000)
     return () => { active = false; clearInterval(id) }
   }, [router, user])
+
+  useEffect(() => {
+    if (!games.length) return
+    games.forEach(async (g) => {
+      const colours = await gameService.listColours({ gameId: g.id })
+      setRemainingColours(prev => ({ ...prev, [g.id]: colours }))
+    })
+  }, [games])
 
   return (
     <div style={{ padding: 24, maxWidth: 900, margin: '24px auto' }}>
@@ -42,7 +56,7 @@ export default function GamesPage() {
         <Link href="/games/create" className="btn btn-primary">Create Game</Link>
       </div>
       <div style={{ marginTop: 8, color: '#666' }}>
-        {user && (<span>Welcome, <strong>{user.displayName}</strong> — {user.userId.slice(0,8)}…</span>)}
+        {user && (<span>Welcome, <strong>{user.displayName}</strong> — {user.userId.slice(0, 8)}…</span>)}
       </div>
       {loading ? <p>Loading…</p> : (
         <table style={{ width: '100%', marginTop: 16, borderCollapse: 'collapse' }}>
@@ -59,18 +73,48 @@ export default function GamesPage() {
             {games.map((g) => {
               const id = g.id
               const b = g.board ?? undefined
-              const players = Array.isArray(b?.players) ? b!.players!.length : (g.numberOfPlayers ?? '-')
+              const coloursLeft = remainingColours[id] ?? []
+              const nbPlayers = Array.isArray(b?.players) ? b!.players!.length : (g.numberOfPlayers ?? 0)
+              const joined = nbPlayers - coloursLeft.length
               const boardName = b?.boardName ?? '-'
+              const isFull = coloursLeft.length === 0
+
               return (
                 <tr key={id} style={{ borderTop: '1px solid #eee' }}>
                   <td style={{ padding: 8, fontFamily: 'monospace' }}>{id}</td>
                   <td style={{ padding: 8 }}>{g.status || '-'}</td>
-                  <td style={{ padding: 8 }}>{players}</td>
+                  <td style={{ padding: 8 }}>
+                    {nbPlayers > 0 ? `${joined}/${nbPlayers}` : '-'}
+                  </td>
                   <td style={{ padding: 8 }}>{boardName}</td>
                   <td style={{ padding: 8 }}>
-                    <Link href={`/games/${id}`}>
-                      <button className="btn btn-secondary">Open</button>
-                    </Link>
+                    {user && isPlayer(g, user) ? (
+                      <Link href={`/games/${id}`}>
+                        <button className="btn btn-secondary">Open</button>
+                      </Link>
+                    ) : (
+                      <button
+                        className="btn btn-primary"
+                        disabled={isFull}
+                        onClick={async () => {
+                          if (isFull) return
+                          const randomColour = coloursLeft[Math.floor(Math.random() * coloursLeft.length)]
+                          const input: JoinGameInput = {
+                            userId: user!.userId,
+                            gameId: id,
+                            colour: randomColour
+                          }
+                          const res = await gameService.join(input)
+                          if (res.status !== 200) {
+                            alert(`Failed to join game: ${res.message || 'unknown error'}`)
+                            return
+                          }
+                          router.push(`/games/${id}`)
+                        }}
+                      >
+                        {isFull ? 'Full' : 'Join'}
+                      </button>
+                    )}
                   </td>
                 </tr>
               )
