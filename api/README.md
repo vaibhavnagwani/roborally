@@ -1,14 +1,14 @@
 # RoboRally API (API-First Spec)
 
-This directory contains the consolidated OpenAPI 3.0 specification (`openapi.yaml`) that unifies:
+This directory contains OpenAPI 3.0 specifications for RoboRally:
 
-- Existing implemented REST endpoints (test, user, game)
-- Planned lobby lifecycle endpoints
-- Newly specified gameplay synchronization & programming phase endpoints
-- Proposed real-time WebSocket event model (`x-websocket` vendor extension)
+- api/openapi.v1.yaml — Version 1 scope for current sprint user stories only (recommended for FE/BE contract) 
+- api/openapi.yaml — Consolidated superset spec for future planning (v0.3.0)
+- api/api-docs.yaml — Auto-generated from the running backend (current implementation)
 
 ## Versioning
-- Spec version: 0.3.0 (increment when contract changes are backward-incompatible or add notable new capabilities)
+- Version 1 spec: 1.0.0 (file: `openapi.v1.yaml`)
+- Consolidated spec: 0.3.0 (file: `openapi.yaml`) — will evolve and may include endpoints not targeted for V1
 - Track changes via git diff; keep commit messages descriptive (e.g. `api: add program sequence endpoint`)
 
 ## Domain Segments
@@ -69,15 +69,20 @@ Server events:
 - Disconnection handling (robot idle/AI removal)
 
 ## Suggested Next Steps
-1. Add auth model (header / token) – placeholder components
+1. Add auth model (header / token) – placeholder components (Chosen for V1 as Option B: keep /api/auth/* in V1 and implement backend with Bearer JWT).
 2. Introduce error code enumeration schema (`ErrorCode`)
 3. Add `sequenceNumber` to `ExecutionResult` & `positionsUpdate`
 4. Generate TypeScript types for frontend from `openapi.yaml` (e.g. openapi-typescript)
 5. Implement WebSocket endpoint & protocol framing (align server events with schemas)
 6. Add contract tests (backend) to ensure response bodies align with definitions
 
+## Backend alignment (V1)
+- Added POST `/api/game/join` to `openapi.v1.yaml` to match current backend implementation.
+- Added GET `/api/board/player_position` (header `boardId`) with schemas `BoardElementPosition`, `BoardElement`, and `Space` to mirror backend `api-docs.yaml`.
+- Note: `/api/games/{gameId}/enter` and `/api/games/{gameId}/state` remain in V1 as planned endpoints and are not implemented in the backend yet.
+
 ## Validation
-Use any OpenAPI validator (e.g. `npx @redocly/cli lint api/openapi.yaml`) before committing contract changes.
+Use any OpenAPI validator (e.g. `npx @redocly/cli lint api/openapi.v1.yaml`) before committing contract changes.
 
 ## Change Workflow
 1. Modify `openapi.yaml` (API-first)
