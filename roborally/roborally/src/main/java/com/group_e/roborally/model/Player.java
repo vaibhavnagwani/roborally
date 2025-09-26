@@ -103,4 +103,12 @@ public class Player extends BoardElement { // aka teh robot
     public void setColour(Colour colour) {
         this.colour = colour;
     }
+
+    public Heading getHeading() {
+        return heading;
+    }
+
+    public void setHeading(Heading heading) {
+        this.heading = heading;
+    }
 }
