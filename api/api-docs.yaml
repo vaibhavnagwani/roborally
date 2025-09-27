@@ -1,4 +1,4 @@
-openapi: 3.0.3
+openapi: 3.1.0
 info:
   title: OpenAPI definition
   version: v0
@@ -21,7 +21,7 @@ paths:
         "200":
           description: OK
           content:
-            'application/json':
+            '*/*':
               schema:
                 $ref: "#/components/schemas/User"
   /api/game:
@@ -39,7 +39,7 @@ paths:
         "200":
           description: OK
           content:
-            'application/json':
+            '*/*':
               schema:
                 $ref: "#/components/schemas/Game"
   /api/game/start:
@@ -57,7 +57,7 @@ paths:
         "200":
           description: OK
           content:
-            'application/json':
+            '*/*':
               schema:
                 $ref: "#/components/schemas/Game"
   /api/game/join:
@@ -75,7 +75,7 @@ paths:
         "200":
           description: OK
           content:
-            'application/json':
+            '*/*':
               schema:
                 type: string
   /api/test:
@@ -87,9 +87,28 @@ paths:
         "200":
           description: OK
           content:
-            'application/json':
+            '*/*':
               schema:
                 type: string
+  /api/movement/commands:
+    get:
+      tags:
+      - movement-controller
+      operationId: getAllPossibleCommands
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: string
+                  enum:
+                  - FORWARD
+                  - RIGHT
+                  - LEFT
+                  - FAST_FORWARD
   /api/game/getAllGames:
     get:
       tags:
@@ -99,7 +118,7 @@ paths:
         "200":
           description: OK
           content:
-            'application/json':
+            '*/*':
               schema:
                 type: array
                 items:
@@ -120,7 +139,7 @@ paths:
         "200":
           description: OK
           content:
-            'application/json':
+            '*/*':
               schema:
                 type: array
                 items:
@@ -148,7 +167,7 @@ paths:
         "200":
           description: OK
           content:
-            'application/json':
+            '*/*':
               schema:
                 type: array
                 items:
@@ -211,12 +230,12 @@ components:
     BoardElement:
       type: object
       properties:
-        Id:
-          type: string
-          format: uuid
         board:
           $ref: "#/components/schemas/Board"
         id:
+          type: string
+          format: uuid
+        boardElementId:
           type: string
           format: uuid
     BoardElementPosition:
@@ -235,6 +254,9 @@ components:
         time:
           type: integer
           format: int32
+        boardElementId:
+          type: string
+          format: uuid
     Game:
       type: object
       properties:
@@ -269,10 +291,7 @@ components:
     Player:
       type: object
       properties:
-        Id:
-          type: string
-          format: uuid
-        # board: {}
+        board: {}
         name:
           type: string
         colour:
@@ -284,7 +303,20 @@ components:
           - YELLOW
           - PURPLE
           - PINK
+        heading:
+          type: string
+          enum:
+          - SOUTH
+          - WEST
+          - NORTH
+          - EAST
         id:
+          type: string
+          format: uuid
+        boardElementId:
+          type: string
+          format: uuid
+        userId:
           type: string
           format: uuid
     PlayerColourMapping:
