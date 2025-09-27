@@ -11,13 +11,21 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         //registerStompEndpoints: Registers the /ws endpoint for WebSocket connections.
         // Clients connect here. setAllowedOriginPatterns("*") allows any origin (for development).
-        registry.addEndpoint("/ws").setAllowedOriginPatterns("*"); // wss://host/ws
-        // .withSockJS(); // optional fallback
+        // So /ws = pipe entrance (WebSocket handshake)
+        registry.addEndpoint("/ws").setAllowedOriginPatterns("*");
+
     }
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
+
+        //enableSimpleBroker() it to enable a simple memory-based message broker to carry the messages back to the client on destinations prefixed with /topic.
+        /*When a client connects to /ws and SUBSCRIBEs to /topic/game/{id}, the broker records:
+        destination -> {session1, session2, ...}.
+        When you call:
+        msg.convertAndSend("/topic/game/" + gameId, event);
+        the broker looks up current subscribers for that exact destination and pushes the frame to them.*/
         registry.enableSimpleBroker("/topic");   // server -> client
-        registry.setApplicationDestinationPrefixes("/app"); // client -> server (if you need it later)
+        registry.setApplicationDestinationPrefixes("/app"); // client -> server
     }
 }

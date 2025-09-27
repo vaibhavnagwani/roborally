@@ -49,10 +49,6 @@ public class GameController {
     public ResponseEntity<Game> startGame(@RequestBody StartGameRequest request) {
         try {
             Game game = gameService.startGame(request.getUserId(), request.getGameId());
-            wsService.gameStatusChanged(
-                    game.getId().toString(),
-                    game.getStatus().name()
-            );
             return ResponseEntity.ok(game);
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();
