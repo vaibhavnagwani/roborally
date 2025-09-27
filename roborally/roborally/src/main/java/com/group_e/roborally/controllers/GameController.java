@@ -3,6 +3,8 @@ package com.group_e.roborally.controllers;
 import com.group_e.roborally.dtos.CreateGameRequest;
 import com.group_e.roborally.dtos.JoinGameRequest;
 import com.group_e.roborally.dtos.StartGameRequest;
+import com.group_e.roborally.dtos.mappers.GameMapper;
+import com.group_e.roborally.dtos.responses.CreateGameResponse;
 import com.group_e.roborally.model.Colour;
 import com.group_e.roborally.model.Game;
 import com.group_e.roborally.services.GameService;
@@ -24,11 +26,12 @@ public class GameController {
     private GameService gameService;
     @Autowired
     private UserService userService;
-    @Autowired private WSService wsService;
+    @Autowired
+    private WSService wsService;
 
 
     @PostMapping
-    public ResponseEntity<Game> createGame(@RequestBody CreateGameRequest request) {
+    public ResponseEntity<CreateGameResponse> createGame(@RequestBody CreateGameRequest request) {
 
         try {
             Game game =  gameService.createGame(
@@ -38,7 +41,8 @@ public class GameController {
                     request.getHeight(),
                     request.getNumberOfPlayers()
             );
-            return ResponseEntity.ok(game);
+            CreateGameResponse dto = GameMapper.INSTANCE.toResponse(game);
+            return ResponseEntity.ok(dto);
         } catch (Exception e) {
             throw new RuntimeException("User not found with ID: " + request.getUserId());
         }
@@ -49,10 +53,10 @@ public class GameController {
     public ResponseEntity<Game> startGame(@RequestBody StartGameRequest request) {
         try {
             Game game = gameService.startGame(request.getUserId(), request.getGameId());
-//            wsService.gameStatusChanged(
-//                    game.getId().toString(),
-//                    game.getStatus().name()
-//            );
+            wsService.gameStatusChanged(
+                    game.getId().toString(),
+                    game.getStatus().name()
+            );
             return ResponseEntity.ok(game);
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();

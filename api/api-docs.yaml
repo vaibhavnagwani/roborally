@@ -41,7 +41,7 @@ paths:
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/Game"
+                $ref: "#/components/schemas/CreateGameResponse"
   /api/game/start:
     post:
       tags:
@@ -273,10 +273,6 @@ components:
         numberOfPlayers:
           type: integer
           format: int32
-        rounds:
-          type: array
-          items:
-            $ref: "#/components/schemas/Round"
         createTime:
           type: string
           format: date-time
@@ -337,14 +333,6 @@ components:
           $ref: "#/components/schemas/Player"
         free:
           type: boolean
-    Round:
-      type: object
-      properties:
-        game:
-          $ref: "#/components/schemas/Game"
-        roundNumber:
-          type: integer
-          format: int32
     Space:
       type: object
       properties:
@@ -386,6 +374,29 @@ components:
         numberOfPlayers:
           type: integer
           format: int32
+    CreateGameResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        owner:
+          $ref: "#/components/schemas/User"
+        numberOfPlayers:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - LOBBY
+          - IN_PROGRESS
+          - FINISHED
+        colourSlots:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlayerColourMapping"
+        id:
+          type: string
+          format: uuid
     StartGameRequest:
       type: object
       properties:
