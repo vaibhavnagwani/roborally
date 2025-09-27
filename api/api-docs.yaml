@@ -59,7 +59,7 @@ paths:
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/Game"
+                $ref: "#/components/schemas/StartGameResponse"
   /api/game/join:
     post:
       tags:
@@ -207,8 +207,6 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/BoardElementPosition"
-        current:
-          $ref: "#/components/schemas/Player"
         phase:
           type: string
           enum:
@@ -219,11 +217,6 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PlayerColourMapping"
-        step:
-          type: integer
-          format: int32
-        stepMode:
-          type: boolean
         id:
           type: string
           format: uuid
@@ -404,6 +397,25 @@ components:
           type: string
           format: uuid
         gameId:
+          type: string
+          format: uuid
+    StartGameResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        ownerId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - LOBBY
+          - IN_PROGRESS
+          - FINISHED
+        board:
+          $ref: "#/components/schemas/Board"
+        id:
           type: string
           format: uuid
     JoinGameRequest:

@@ -54,10 +54,6 @@ public class GameController {
     public ResponseEntity<StartGameResponse> startGame(@RequestBody StartGameRequest request) {
         try {
             Game game = gameService.startGame(request.getUserId(), request.getGameId());
-            wsService.gameStatusChanged(
-                    game.getId().toString(),
-                    game.getStatus().name()
-            );
             StartGameResponse dto = GameMapper.INSTANCE.toGameStartedResponse(game);
             return ResponseEntity.ok(dto);
         } catch (Exception e) {

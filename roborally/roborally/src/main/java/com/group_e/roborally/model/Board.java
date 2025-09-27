@@ -69,11 +69,7 @@ public class Board  {
     @JsonManagedReference
     private List<BoardElementPosition> positions = new ArrayList<>();
 
-    @OneToOne
-    @JsonManagedReference
-    private Player current;
-
-    private Phase phase = Phase.UPGRADE;
+    private Phase phase = Phase.PROGRAMMING;
 
     @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
@@ -185,14 +181,6 @@ public class Board  {
 
     public void setGame(Game game) {
         this.game = game;
-    }
-
-    public Player getCurrent() {
-        return current;
-    }
-
-    public void setCurrent(Player current) {
-        this.current = current;
     }
 
     public Phase getPhase() {
