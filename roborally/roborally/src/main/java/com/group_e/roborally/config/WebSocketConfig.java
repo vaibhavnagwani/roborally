@@ -12,7 +12,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         //registerStompEndpoints: Registers the /ws endpoint for WebSocket connections.
         // Clients connect here. setAllowedOriginPatterns("*") allows any origin (for development).
         // So /ws = pipe entrance (WebSocket handshake)
-        registry.addEndpoint("/ws").setAllowedOriginPatterns("*");
+        registry.addEndpoint("/ws").setAllowedOriginPatterns("*").withSockJS();
 
     }
 
