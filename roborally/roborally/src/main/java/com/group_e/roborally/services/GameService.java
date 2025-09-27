@@ -28,6 +28,8 @@ public class GameService {
     private PlayerPositionService playerPositionService;
     @Autowired
     private UserRepo userRepo;
+    @Autowired
+    private WSService wsService;
 
     public Game createGame(UUID userId, String name, int width, int height, int numberOfPlayers) {
         try{
@@ -82,7 +84,11 @@ public class GameService {
         Round firstRound = new Round(game, 1,now);
         game.addRound(firstRound);
 
-        return gameRepo.save(game);
+        gameRepo.save(game);
+
+        wsService.gameStatusChanged(gameId.toString(), GameStatus.IN_PROGRESS.toString());
+
+        return game;
     }
 
     public List<Game> getAllGames() {

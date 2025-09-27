@@ -1,5 +1,6 @@
 package com.group_e.roborally.webSocketTest;
 
+import com.group_e.roborally.dtos.GameEvent;
 import com.group_e.roborally.services.WSService;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -35,7 +36,6 @@ class WSServiceTest {
     @Test
     void gameStatusChanged_emitsStatusEnvelopeToGameTopic() {
         String gameId = UUID.randomUUID().toString();
-
         ws.gameStatusChanged(gameId, "IN_PROGRESS");
 
         ArgumentCaptor<String> dest = ArgumentCaptor.forClass(String.class);
@@ -44,41 +44,37 @@ class WSServiceTest {
         verify(template, times(1)).convertAndSend(dest.capture(), payload.capture());
         assertEquals("/topic/game/" + gameId, dest.getValue());
 
-        assertInstanceOf(Map.class, payload.getValue());
-        Map<?, ?> evt = (Map<?, ?>) payload.getValue();
+        Object body = payload.getValue();
+        assertInstanceOf(GameEvent.class, body);
+        GameEvent evt = (GameEvent) body;
 
-        assertEquals("GAME_STATUS_CHANGED", evt.get("type"));
-        assertEquals(gameId, evt.get("gameId"));
-        assertTrue(evt.containsKey("ts"));
+        assertEquals("GAME_STATUS_CHANGED", evt.type());   // or evt.type() if it's a record
+        assertEquals(gameId, evt.gameId());
+        assertNotNull(evt.ts());
 
-        assertInstanceOf(Map.class, evt.get("payload"));
-        Map<?, ?> pl = (Map<?, ?>) evt.get("payload");
+        assertInstanceOf(Map.class, evt.payload());
+        Map<?, ?> pl = (Map<?, ?>) evt.payload();
         assertEquals("IN_PROGRESS", pl.get("status"));
     }
 
     @Test
     void sendGameStatus_legacyPublishesPlainStringAndEnvelope() {
         String gameId = UUID.randomUUID().toString();
-
         ws.sendGameStatus(gameId, "IN_PROGRESS");
 
-        // Two publishes: legacy string + new envelope
         ArgumentCaptor<String> dest = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<Object> body = ArgumentCaptor.forClass(Object.class);
         verify(template, times(2)).convertAndSend(dest.capture(), body.capture());
 
-        List<String> topics = dest.getAllValues();
-        List<Object> bodies = body.getAllValues();
+        // 1) legacy string
+        assertEquals("/topic/game-status/" + gameId, dest.getAllValues().get(0));
+        assertEquals("IN_PROGRESS", body.getAllValues().get(0));
 
-        // 1) legacy
-        assertEquals("/topic/game-status/" + gameId, topics.get(0));
-        assertEquals("IN_PROGRESS", bodies.get(0));
-
-        // 2) envelope
-        assertEquals("/topic/game/" + gameId, topics.get(1));
-        assertInstanceOf(Map.class, bodies.get(1));
-        Map<?, ?> evt = (Map<?, ?>) bodies.get(1);
-        Map<?, ?> pl = (Map<?, ?>) evt.get("payload");
+        // 2) DTO envelope
+        assertEquals("/topic/game/" + gameId, dest.getAllValues().get(1));
+        assertInstanceOf(GameEvent.class, body.getAllValues().get(1));
+        GameEvent evt = (GameEvent) body.getAllValues().get(1);
+        Map<?,?> pl = (Map<?,?>) evt.payload();
         assertEquals("IN_PROGRESS", pl.get("status"));
     }
 }
