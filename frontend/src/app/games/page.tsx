@@ -6,6 +6,7 @@ import type { UserSession } from '../services/auth'
 import { useRouter } from 'next/navigation'
 import type { Game, JoinGameInput } from '@/types/api'
 import { gameService } from '@/services/gameService'
+import { wsClient } from '../services/websocket/wsClient'
 
 export default function GamesPage() {
   const [games, setGames] = useState<Game[]>([])
@@ -37,8 +38,7 @@ export default function GamesPage() {
       }
     }
     load()
-    const id = setInterval(load, 15000)
-    return () => { active = false; clearInterval(id) }
+    return () => { active = false }
   }, [router, user])
 
   useEffect(() => {
@@ -47,6 +47,40 @@ export default function GamesPage() {
       const colours = await gameService.listColours({ gameId: g.id })
       setRemainingColours(prev => ({ ...prev, [g.id]: colours }))
     })
+  }, [games])
+
+  // WebSocket connexion (once)
+  useEffect(() => {
+    wsClient.connect()
+
+    return () => {
+      wsClient.disconnect()
+    }
+  }, [])
+
+  useEffect(() => {
+    const unsubscribeCallbacks: (() => void)[] = []
+
+    // Subscribe to each game individually for status changes
+    if (games.length > 0) {
+      games.forEach(game => {
+        const unsubscribeGame = wsClient.subscribeToGame(game.id, (event) => {
+          console.log(`📡 Game Event for ${game.id}:`, event)
+
+          if (event.type === 'GAME_STATUS_CHANGED') {
+            console.log('🎮 Game Status Changed:', {
+              gameId: event.gameId,
+              status: event.payload.status
+            })
+          }
+        })
+        unsubscribeCallbacks.push(unsubscribeGame)
+      })
+    }
+
+    return () => {
+      unsubscribeCallbacks.forEach(unsubscribe => unsubscribe())
+    }
   }, [games])
 
   return (
