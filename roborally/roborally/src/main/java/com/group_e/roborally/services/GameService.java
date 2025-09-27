@@ -82,8 +82,6 @@ public class GameService {
         Round firstRound = new Round(game, 1,now);
         game.addRound(firstRound);
 
-
-
         return gameRepo.save(game);
     }
 

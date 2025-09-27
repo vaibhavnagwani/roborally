@@ -1,5 +1,6 @@
 package com.group_e.roborally.model;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -18,7 +19,8 @@ public class Round {
     private UUID id;
 
     @ManyToOne
-    @JoinColumn(name = "game_id") // Round table will have game_id FK
+    @JoinColumn(name = "game_id")
+    @JsonBackReference
     private Game game;
 
     private int roundNumber;

@@ -55,8 +55,6 @@ public class Board  {
     public String boardName;
 
     @OneToOne(mappedBy = "board")
-//    @JoinColumn(name = "game_id", nullable = false)
-//    @JsonIgnore
     @JsonBackReference
     public Game game;
 

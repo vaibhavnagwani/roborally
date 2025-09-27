@@ -42,6 +42,8 @@ public class Game {
     private static final int MIN_PLAYERS = 2;
 
     @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+//    @JsonManagedReference
+    @JsonIgnore
     private List<Round> rounds = new ArrayList<>();
 
     private Instant createTime;
@@ -131,64 +133,5 @@ public class Game {
     public void setCreateTime(Instant createTime) {
         this.createTime = createTime;
     }
-
-    //    public boolean start(User host) {
-//        if (status != GameStatus.LOBBY) {
-//            return false;
-//        }
-
-//        int current = (board != null) ? board.playerCount() : 0;
-
-//        if (current < 2) {
-//            return false;
-//        }
-//
-//        boolean capacityEnabled = numberOfPlayers > 0;
-//        if (capacityEnabled && current > numberOfPlayers) {
-//            return false;
-//        }
-
-//        status = GameStatus.IN_PROGRESS;
-//        var now = Instant.now();
-//        createTime = now;
-//        Round firstRound = new Round(this, 1, now);
-//        rounds.add(firstRound);
-//        return true;
-//    }
-
-//    @JsonIgnore
-//    public int getCurrentRoundNumber(){
-//        return rounds.get(rounds.size() - 1).getRoundNumber();
-//    }
-
-//    @JsonIgnore
-//    public boolean canJoin() {
-//        if (status == GameStatus.IN_PROGRESS || status == GameStatus.FINISHED) {
-//            return false;
-//        }
-//
-//        if (board == null || owner == null) {
-//            return false;
-//        }
-//
-//        int current = board.playerCount();
-//
-//        if (current >= numberOfPlayers) {
-//            return false;
-//        }
-//        return true;
-//    }
-
-//    public void join(User guest){
-//        if (!canJoin() || board == null || guest == null) return;
-//
-//        // TODO: prevent the same user joining twice
-//        Player newPlayer = new Player( guest.getNickName(), guest);
-//        try {
-//            board.addPlayer(newPlayer, null);
-//        } catch (Exception e) {
-//            throw new RuntimeException(e);
-//        }
-//    }
 
 }
