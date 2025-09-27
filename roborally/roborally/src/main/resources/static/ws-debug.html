@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8">
+
+<title>WS Debug</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7/bundles/stomp.umd.min.js"></script>
+
+<pre id="out">Waiting…</pre>
+
+<script>
+    const log = s => { out.textContent += "\n" + s; console.log(s); };
+
+    const gameId = new URLSearchParams(location.search).get("gameId");
+
+    if(!gameId){ log("Add ?gameId=<UUID> to the URL"); throw new Error(); }
+
+    const url  = (location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws";
+
+    const dest = `/topic/game/${gameId}`;
+
+    const client = new StompJs.Client({ brokerURL: url });
+
+    client.onConnect = () => { log("Connected; subscribing "+dest);
+
+        client.subscribe(dest, m => {
+            try {
+                const evt = JSON.parse(m.body);
+                log("EVENT: " + JSON.stringify(evt, null, 2));
+            } catch {
+                log("EVENT (raw): " + m.body);
+            }
+        });
+
+    client.onStompError = f => log("STOMP error: "+f.headers['message']);
+
+    client.onWebSocketError = e => log("WS error: "+e);
+
+    client.activate();
+
+</script>
