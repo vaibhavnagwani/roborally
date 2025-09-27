@@ -79,9 +79,6 @@ public class Board  {
     @JsonManagedReference
     private List<PlayerColourMapping> colourSlots = new ArrayList<>();
 
-    private int step = 0;
-
-    private boolean stepMode;
 
     public Board(int width, int height,  String boardName) {
         this.boardName = boardName;
@@ -93,7 +90,6 @@ public class Board  {
                 spaces.add(space);
             }
         }
-        this.stepMode = false;
     }
 
     public Board() {}
@@ -142,39 +138,6 @@ public class Board  {
 
 
 
-//    public void addPlayer(Player player, Colour colour)  {
-//
-//        if (colour == null) {
-//            List<Colour> freeColours = new ArrayList<>();
-//            for (Map.Entry<Colour, Player> entry : playerAssignedColours.entrySet()) {
-//                if (entry.getValue() == null) {
-//                    freeColours.add(entry.getKey());
-//                }
-//            }
-//
-//            colour = freeColours.get((int)(Math.random() * freeColours.size()));
-//        }
-//
-//        if(this.playerAssignedColours.containsKey(colour) && this.playerAssignedColours.get(colour) == null) {
-//            this.playerAssignedColours.put(colour, player);
-//            player.setBoard(this);
-//            player.setColour(colour);
-//        }
-//    }
-//
-//    public void addColour(int colourNumber){
-//        Colour[] colours = Colour.values();
-//        if (colourNumber < 0 || colourNumber >= colours.length) {
-//            throw new IllegalArgumentException("Invalid colour number: " + colourNumber);
-//        }
-//        this.playerAssignedColours.put(colours[colourNumber], null);
-//    }
-//
-//    public List<Player> getAllPlayers() {
-//        return this.playerAssignedColours.values().stream()
-//                .filter(Objects::nonNull)
-//                .toList();
-//    }
 
     public UUID getId() {
         return Id;
@@ -224,14 +187,6 @@ public class Board  {
         this.game = game;
     }
 
-//    public List<Player> getPlayers() {
-//        return players;
-//    }
-
-//    public void setPlayers(List<Player> players) {
-//        this.players = players;
-//    }
-
     public Player getCurrent() {
         return current;
     }
@@ -248,22 +203,6 @@ public class Board  {
         this.phase = phase;
     }
 
-    public int getStep() {
-        return step;
-    }
-
-    public void setStep(int step) {
-        this.step = step;
-    }
-
-    public boolean isStepMode() {
-        return stepMode;
-    }
-
-    public void setStepMode(boolean stepMode) {
-        this.stepMode = stepMode;
-    }
-
     public List<Space> getSpaces() {
         return spaces;
     }
@@ -275,20 +214,4 @@ public class Board  {
     public List<PlayerColourMapping> getColourSlots() {
         return colourSlots;
     }
-
-
-    //    public Map<Colour, Player> getPlayerAssignedColours() {
-//        return playerAssignedColours;
-//    }
-//
-//    public void setPlayerAssignedColours(Map<Colour, Player> playerAssignedColours) {
-//        this.playerAssignedColours = playerAssignedColours;
-//    }
-//
-//    public void removePlayer(Player p) {
-//        this.playerAssignedColours.remove(p.getColour());
-//        p.setBoard(null);
-//    }
-//
-//    public int playerCount() { return this.playerAssignedColours.size(); }
 }

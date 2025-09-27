@@ -17,11 +17,6 @@ public class CreateGameResponse {
     private GameStatus status;
     private List<PlayerColourMapping> colourSlots = new ArrayList<>();
 
-//    public CreateGameResponse(Game game) {
-//        this.Id = game.getId();
-//    }
-
-
     public UUID getId() {
         return Id;
     }
@@ -37,6 +32,7 @@ public class CreateGameResponse {
     public void setName(String name) {
         this.name = name;
     }
+
 
     public User getOwner() {
         return owner;

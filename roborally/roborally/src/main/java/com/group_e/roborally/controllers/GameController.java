@@ -5,6 +5,7 @@ import com.group_e.roborally.dtos.JoinGameRequest;
 import com.group_e.roborally.dtos.StartGameRequest;
 import com.group_e.roborally.dtos.mappers.GameMapper;
 import com.group_e.roborally.dtos.responses.CreateGameResponse;
+import com.group_e.roborally.dtos.responses.StartGameResponse;
 import com.group_e.roborally.model.Colour;
 import com.group_e.roborally.model.Game;
 import com.group_e.roborally.services.GameService;
@@ -50,14 +51,15 @@ public class GameController {
     }
 
     @PostMapping("/start")
-    public ResponseEntity<Game> startGame(@RequestBody StartGameRequest request) {
+    public ResponseEntity<StartGameResponse> startGame(@RequestBody StartGameRequest request) {
         try {
             Game game = gameService.startGame(request.getUserId(), request.getGameId());
             wsService.gameStatusChanged(
                     game.getId().toString(),
                     game.getStatus().name()
             );
-            return ResponseEntity.ok(game);
+            StartGameResponse dto = GameMapper.INSTANCE.toGameStartedResponse(game);
+            return ResponseEntity.ok(dto);
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();
         }
