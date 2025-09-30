@@ -8,6 +8,11 @@ import type { Game, JoinGameInput } from '@/types/api'
 import { gameService } from '@/services/gameService'
 import { wsClient } from '../services/websocket/wsClient'
 
+// Narrower helper for WebSocket payloads used on this page
+function hasStatusPayload(p: unknown): p is { status: string } {
+  return typeof p === 'object' && p !== null && typeof (p as Record<string, unknown>).status === 'string'
+}
+
 export default function GamesPage() {
   const [games, setGames] = useState<Game[]>([])
   const [loading, setLoading] = useState(true)
@@ -67,10 +72,10 @@ export default function GamesPage() {
         const unsubscribeGame = wsClient.subscribeToGame(game.id, (event) => {
           console.log(`📡 Game Event for ${game.id}:`, event)
 
-          if (event.type === 'GAME_STATUS_CHANGED') {
+          if (event.type === 'GAME_STATUS_CHANGED' && hasStatusPayload(event.payload)) {
             console.log('🎮 Game Status Changed:', {
               gameId: event.gameId,
-              status: event.payload.status
+              status: event.payload.status,
             })
           }
         })
