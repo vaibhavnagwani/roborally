@@ -24,6 +24,7 @@ variables:
   BACKEND_DIR: "roborally/roborally"
   FRONTEND_IMAGE: "$CI_REGISTRY_IMAGE/frontend"
   BACKEND_IMAGE: "$CI_REGISTRY_IMAGE/backend"
+  DEPLOY_USER: "deploy"
 
 # ---------- Deploy: Staging (dev) ----------
 deploy:staging:
@@ -54,7 +55,7 @@ deploy:staging:
       echo "Staging WEB: $STAGING_WEB_URL"
       echo "Staging API: $STAGING_API_URL"
     - |
-      ansible-playbook -i "$TARGET_HOST," infra/ansible/playbooks/deploy.yml \
+      ansible-playbook -i "$TARGET_HOST," -u "${DEPLOY_USER:-deploy}" infra/ansible/playbooks/deploy.yml \
         --extra-vars "frontend_image=$FRONTEND_IMAGE backend_image=$BACKEND_IMAGE tag=$TAG_BRANCH env=staging registry=$CI_REGISTRY registry_user=$CI_REGISTRY_USER registry_password=$CI_REGISTRY_PASSWORD enable_traefik=false frontend_backend_url=$STAGING_API_URL spring_profiles_active=production frontend_port=8000 backend_port=8081 db_url=$STAGING_DB_URL db_user=$STAGING_DB_USER db_password=$STAGING_DB_PASSWORD"
 
 smoke:staging:
@@ -100,7 +101,7 @@ deploy:production:
       echo "Production WEB: $PRODUCTION_WEB_URL"
       echo "Production API: $PRODUCTION_API_URL"
     - |
-      ansible-playbook -i "$TARGET_HOST," infra/ansible/playbooks/deploy.yml \
+      ansible-playbook -i "$TARGET_HOST," -u "${DEPLOY_USER:-deploy}" infra/ansible/playbooks/deploy.yml \
         --extra-vars "frontend_image=$FRONTEND_IMAGE backend_image=$BACKEND_IMAGE tag=$TAG_BRANCH env=production registry=$CI_REGISTRY registry_user=$CI_REGISTRY_USER registry_password=$CI_REGISTRY_PASSWORD enable_traefik=true frontend_domain=se2-e.compute.dtu.dk tls_email=admin@se2-e.compute.dtu.dk frontend_backend_url=$PRODUCTION_API_URL spring_profiles_active=production"
 
 smoke:production:
