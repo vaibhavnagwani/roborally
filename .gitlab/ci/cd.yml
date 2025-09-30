@@ -2,8 +2,6 @@
 
 # workflow rules are defined at the root; this file only contains jobs
 
-stages: [deploy, smoke]
-
 .ansible_image: &ansible_image
   image: python:3.12-alpine
 

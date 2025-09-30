@@ -12,6 +12,17 @@ workflow:
       when: always
     - when: never
 
+stages:
+  - prepare
+  - lint
+  - typecheck
+  - test
+  - build
+  - security
+  - container_scan
+  - deploy
+  - smoke
+
 include:
   - local: '.gitlab/ci/ci.yml'
   - local: '.gitlab/ci/cd.yml'

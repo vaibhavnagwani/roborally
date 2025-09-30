@@ -2,8 +2,6 @@
 
 # workflow rules moved to root .gitlab-ci.yml
 
-stages: [prepare, lint, typecheck, test, build, security, container_scan]
-
 .default_docker: &default_docker
   image: docker:24
   services:
