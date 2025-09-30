@@ -34,3 +34,35 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+---
+
+# RoboRally Frontend (Monorepo)
+
+- Framework: Next.js 15 (React 19)
+- TypeScript 5, ESLint flat config
+- Dockerized with multi-stage build and Distroless runtime
+
+## Environment variables
+- `NEXT_PUBLIC_API_BASE`: Base URL for the backend API used in the browser and server-side code. Example values:
+  - Local docker compose: `http://backend:8080`
+  - Local dev hitting host: `http://localhost:8080`
+  - Staging/Prod behind a reverse proxy: `https://se2-e.compute.dtu.dk`
+
+The CI/CD injects this via Ansible and Docker Compose templates.
+
+## Docker
+Build locally:
+
+```bash
+docker build -t roborally/frontend:dev -f Dockerfile .
+```
+
+Run (port 3000):
+
+```bash
+docker run --rm -p 3000:3000 -e NEXT_PUBLIC_API_BASE=http://localhost:8080 roborally/frontend:dev
+```
+
+## CI/CD
+See `docs/pipeline.md` and `docs/deployment.md` at the repository root for details about the GitLab pipeline and deployments.
