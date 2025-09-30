@@ -4,13 +4,13 @@ const USE_MOCK = process.env.MOCK_API === 'true'
 
 function mockUser(nickName?: string) {
   const name = (nickName && nickName.trim()) || 'MockUser'
-  const id = (globalThis as any).crypto?.randomUUID?.() || 'mock-user-' + Math.random().toString(36).slice(2, 10)
+  const id = 'mock-user-' + Math.random().toString(36).slice(2, 10)
   return { id, nickName: name }
 }
 
 export async function POST(req: Request) {
   if (USE_MOCK) {
-    const body = await req.json().catch(() => ({} as any))
+    const body = await req.json().catch(() => ({} as { nickName?: string }))
     return NextResponse.json(mockUser(body?.nickName), { headers: { 'X-Mock': 'true' } })
   }
   try {
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     return NextResponse.json(user)
   } catch {
     // Fallback to mock if backend is down
-    const body = await req.json().catch(() => ({} as any))
+    const body = await req.json().catch(() => ({} as { nickName?: string }))
     return NextResponse.json(mockUser(body?.nickName), { headers: { 'X-Mock': 'true' } })
   }
 }

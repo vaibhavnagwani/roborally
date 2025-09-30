@@ -30,8 +30,8 @@ export async function POST(req: Request) {
         'X-Backend-Status': String(res.status)
       }
     })
-  } catch (e) {
-    // Fallback to mock
+  } catch {
+    // Fallback to mock if backend not reachable
     return NextResponse.json(createMockGame({
       name: parsed.name || 'Mock Game',
       userId: parsed.userId || 'mock-user',
