@@ -39,9 +39,6 @@ backend:install:
   script:
     - cd "$BACKEND_DIR"
     - mvn $MAVEN_CLI_OPTS -q dependency:go-offline
-  artifacts:
-    expire_in: 1 day
-    paths: [.m2/repository]
 
 frontend:install:
   stage: prepare
@@ -54,9 +51,6 @@ frontend:install:
   script:
     - cd "$FRONTEND_DIR"
     - npm ci
-  artifacts:
-    expire_in: 1 day
-    paths: [$FRONTEND_DIR/node_modules]
 
 # ---------- Lint ----------
 frontend:lint:
