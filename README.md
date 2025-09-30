@@ -23,9 +23,17 @@ Frontend (Next.js 15, React 19) + Backend (Spring Boot 3, Java 21)
   ./mvnw test
   ```
 
+## Environments
+- Staging (branch `dev`)
+  - Frontend: http://se2-e.compute.dtu.dk:8000
+  - Backend API: http://se2-e.compute.dtu.dk:8081
+- Production (branch `main`)
+  - Frontend: https://se2-e.compute.dtu.dk
+  - Backend API: https://se2-e.compute.dtu.dk:8080
+
 ## CI/CD
 - GitLab pipeline builds, scans, deploys, and smoke-tests.
-- Staging deploys from branch `develop`; Production deploys from tags `vX.Y.Z`.
+- Staging deploys from branch `dev`; Production deploys from branch `main`.
 
 Docs:
 - Pipeline: `docs/pipeline.md`

@@ -20,7 +20,7 @@ assert_status() {
   log "$name: GET $url"
   local code
   code=$(curl -fsS -o /dev/null -w '%{http_code}\n' "$url" || true)
-  if echo "$code" | grep -Eq '^(2|3|4)'; then
+  if echo "$code" | grep -Eq '^(2|3|4)$'; then
     log "OK ($code): $name"
   else
     echo "FAIL ($code): $name" >&2
@@ -47,8 +47,17 @@ assert_contains() {
   fi
 }
 
-# Checks
-assert_contains "$BASE_URL/api/test" "RoboRally is running" "API test endpoint"
-assert_status "$BASE_URL/" "Backend root responds"
+retries=12
+sleep_s=5
+for i in $(seq 1 $retries); do
+  rc=0
+  assert_contains "$BASE_URL/api/test" "RoboRally is running" "API test endpoint" || rc=1
+  assert_status "$BASE_URL/" "Backend root responds" || rc=1
+  if [[ $rc -eq 0 ]]; then
+    exit 0
+  fi
+  echo "[smoke] Attempt $i/$retries failed, retrying in ${sleep_s}s..."
+  sleep "$sleep_s"
+done
 
-exit $rc
+exit 1

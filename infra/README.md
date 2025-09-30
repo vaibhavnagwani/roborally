@@ -8,18 +8,31 @@ Infrastructure assets for RoboRally CI/CD and deployments.
 - `smoke/` — Simple bash smoke tests executed post-deploy in CI
 
 ## Usage (manual)
-You can deploy manually without CI using a one-line inventory:
+You can deploy manually without CI using a one-line inventory.
 
+Staging (dev): direct ports on se2-e.compute.dtu.dk
 ```bash
-ansible-playbook -i "your-host.example.com," infra/ansible/playbooks/deploy.yml \
-  --extra-vars "frontend_image=registry.gitlab.com/org/roborally/frontend \
-                backend_image=registry.gitlab.com/org/roborally/backend \
-                tag=develop env=staging \
-                registry=registry.gitlab.com \
-                registry_user=<USER> registry_password=<PASSWORD> \
-                frontend_backend_url=http://backend:8080 \
+ansible-playbook -i "se2-e.compute.dtu.dk," infra/ansible/playbooks/deploy.yml \
+  --extra-vars "env=staging \
+                frontend_image=REGISTRY/roborally/frontend \
+                backend_image=REGISTRY/roborally/backend \
+                tag=dev registry=REGISTRY registry_user=<USER> registry_password=<PASSWORD> \
+                enable_traefik=false frontend_port=8000 backend_port=8081 \
+                frontend_backend_url=http://se2-e.compute.dtu.dk:8081 \
                 spring_profiles_active=production"
 ```
 
-See `docs/deployment.md` for all variables and scenarios (with/without Traefik, external DB, etc.).
+Production (main): Traefik + HTTPS on se2-e.compute.dtu.dk
+```bash
+ansible-playbook -i "se2-e.compute.dtu.dk," infra/ansible/playbooks/deploy.yml \
+  --extra-vars "env=production \
+                frontend_image=REGISTRY/roborally/frontend \
+                backend_image=REGISTRY/roborally/backend \
+                tag=main registry=REGISTRY registry_user=<USER> registry_password=<PASSWORD> \
+                enable_traefik=true frontend_domain=se2-e.compute.dtu.dk \
+                tls_email=admin@se2-e.compute.dtu.dk \
+                frontend_backend_url=https://se2-e.compute.dtu.dk:8080 \
+                spring_profiles_active=production"
+```
 
+See `docs/deployment.md` for variables and scenarios (ports vs. Traefik, optional external DB, firewall notes).

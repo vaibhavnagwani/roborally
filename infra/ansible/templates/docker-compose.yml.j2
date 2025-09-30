@@ -20,12 +20,14 @@ services:
       - "--providers.docker.exposedbydefault=false"
       - "--entrypoints.web.address=:80"
       - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.api.address=:8080"
       - "--certificatesresolvers.le.acme.tlschallenge=true"
       - "--certificatesresolvers.le.acme.email={{ tls_email | default('admin@example.com') }}"
       - "--certificatesresolvers.le.acme.storage=/letsencrypt/acme.json"
     ports:
       - "80:80"
       - "443:443"
+      - "8080:8080"
     volumes:
       - "/var/run/docker.sock:/var/run/docker.sock:ro"
       - "{{ app_dir }}/letsencrypt:/letsencrypt"
@@ -54,8 +56,9 @@ services:
     {% else %}
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.backend-{{ env }}.rule=Host(`{{ backend_domain }}`)"
-      - "traefik.http.routers.backend-{{ env }}.entrypoints=websecure"
+      - "traefik.http.routers.backend-{{ env }}.rule=Host(`{{ (backend_domain | default(frontend_domain)) }}`)"
+      - "traefik.http.routers.backend-{{ env }}.entrypoints=api"
+      - "traefik.http.routers.backend-{{ env }}.tls=true"
       - "traefik.http.routers.backend-{{ env }}.tls.certresolver=le"
     {% endif %}
     restart: unless-stopped
@@ -80,6 +83,7 @@ services:
       - "traefik.enable=true"
       - "traefik.http.routers.frontend-{{ env }}.rule=Host(`{{ frontend_domain }}`)"
       - "traefik.http.routers.frontend-{{ env }}.entrypoints=websecure"
+      - "traefik.http.routers.frontend-{{ env }}.tls=true"
       - "traefik.http.routers.frontend-{{ env }}.tls.certresolver=le"
     {% endif %}
     restart: unless-stopped

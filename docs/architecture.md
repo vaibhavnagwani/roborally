@@ -42,6 +42,13 @@ RoboRally is a monorepo with a React/Next.js frontend and a Java/Spring Boot bac
 - Backend image: Maven builder -> `gcr.io/distroless/java21-debian12:nonroot` runtime.
 
 ## Environments
-- Staging: deploys from `develop` branch; image tag uses `$CI_COMMIT_REF_SLUG`.
-- Production: deploys from semver tags `vX.Y.Z`.
-
+- Staging (branch `dev`):
+  - Host: `se2-e.compute.dtu.dk`
+  - Frontend: `http://se2-e.compute.dtu.dk:8000`
+  - Backend API: `http://se2-e.compute.dtu.dk:8081`
+  - Traefik disabled; services use host ports
+- Production (branch `main`):
+  - Host: `se2-e.compute.dtu.dk`
+  - Frontend: `https://se2-e.compute.dtu.dk`
+  - Backend API: `https://se2-e.compute.dtu.dk:8080`
+  - Traefik enabled with Let’s Encrypt TLS

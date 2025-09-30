@@ -41,21 +41,21 @@ deploy:staging:
     url: $STAGING_WEB_URL
   before_script:
     - *install_ansible
-    - export TARGET_HOST="${STAGING_HOST:?Set STAGING_HOST in CI variables}"
+    - export TARGET_HOST="${STAGING_HOST:-se2-e.compute.dtu.dk}"
     - export SSH_PRIVATE_KEY="${STAGING_SSH_PRIVATE_KEY:?Set STAGING_SSH_PRIVATE_KEY in CI variables}"
     - *ssh_setup
   script:
     - |
       TAG_BRANCH="$CI_COMMIT_REF_SLUG"
-      WEB_URL_DEFAULT="http://${TARGET_HOST}:8000"
-      API_URL_DEFAULT="http://${TARGET_HOST}:8081"
+      WEB_URL_DEFAULT="http://se2-e.compute.dtu.dk:8000"
+      API_URL_DEFAULT="http://se2-e.compute.dtu.dk:8081"
       export STAGING_WEB_URL="${STAGING_WEB_URL:-$WEB_URL_DEFAULT}"
       export STAGING_API_URL="${STAGING_API_URL:-$API_URL_DEFAULT}"
       echo "Staging WEB: $STAGING_WEB_URL"
       echo "Staging API: $STAGING_API_URL"
     - |
       ansible-playbook -i "$TARGET_HOST," infra/ansible/playbooks/deploy.yml \
-        --extra-vars "frontend_image=$FRONTEND_IMAGE backend_image=$BACKEND_IMAGE tag=$TAG_BRANCH env=staging registry=$CI_REGISTRY registry_user=$CI_REGISTRY_USER registry_password=$CI_REGISTRY_PASSWORD enable_traefik=false frontend_backend_url=http://backend:8080 spring_profiles_active=production frontend_port=8000 backend_port=8081 db_url=$STAGING_DB_URL db_user=$STAGING_DB_USER db_password=$STAGING_DB_PASSWORD"
+        --extra-vars "frontend_image=$FRONTEND_IMAGE backend_image=$BACKEND_IMAGE tag=$TAG_BRANCH env=staging registry=$CI_REGISTRY registry_user=$CI_REGISTRY_USER registry_password=$CI_REGISTRY_PASSWORD enable_traefik=false frontend_backend_url=$STAGING_API_URL spring_profiles_active=production frontend_port=8000 backend_port=8081 db_url=$STAGING_DB_URL db_user=$STAGING_DB_USER db_password=$STAGING_DB_PASSWORD"
 
 smoke:staging:
   stage: smoke
@@ -68,8 +68,8 @@ smoke:staging:
   before_script:
     - apk add --no-cache curl bash
   script:
-    - WEB_URL="${STAGING_WEB_URL:-http://${STAGING_HOST}:8000}" bash infra/smoke/smoke_frontend.sh "${STAGING_WEB_URL:-http://${STAGING_HOST}:8000}"
-    - API_URL="${STAGING_API_URL:-http://${STAGING_HOST}:8081}" bash infra/smoke/smoke_backend.sh "${STAGING_API_URL:-http://${STAGING_HOST}:8081}"
+    - bash infra/smoke/smoke_frontend.sh "${STAGING_WEB_URL:-http://se2-e.compute.dtu.dk:8000}"
+    - bash infra/smoke/smoke_backend.sh "${STAGING_API_URL:-http://se2-e.compute.dtu.dk:8081}"
 
 # ---------- Deploy: Production (main) ----------
 deploy:production:
@@ -93,15 +93,15 @@ deploy:production:
   script:
     - |
       TAG_BRANCH="$CI_COMMIT_REF_SLUG"
-      WEB_URL_DEFAULT="http://se2-e.compute.dtu.dk:3000"
-      API_URL_DEFAULT="http://se2-e.compute.dtu.dk:8080"
+      WEB_URL_DEFAULT="https://se2-e.compute.dtu.dk"
+      API_URL_DEFAULT="https://se2-e.compute.dtu.dk:8080"
       export PRODUCTION_WEB_URL="${PRODUCTION_WEB_URL:-$WEB_URL_DEFAULT}"
       export PRODUCTION_API_URL="${PRODUCTION_API_URL:-$API_URL_DEFAULT}"
       echo "Production WEB: $PRODUCTION_WEB_URL"
       echo "Production API: $PRODUCTION_API_URL"
     - |
       ansible-playbook -i "$TARGET_HOST," infra/ansible/playbooks/deploy.yml \
-        --extra-vars "frontend_image=$FRONTEND_IMAGE backend_image=$BACKEND_IMAGE tag=$TAG_BRANCH env=production registry=$CI_REGISTRY registry_user=$CI_REGISTRY_USER registry_password=$CI_REGISTRY_PASSWORD enable_traefik=false frontend_backend_url=http://backend:8080 spring_profiles_active=production backend_port=8080"
+        --extra-vars "frontend_image=$FRONTEND_IMAGE backend_image=$BACKEND_IMAGE tag=$TAG_BRANCH env=production registry=$CI_REGISTRY registry_user=$CI_REGISTRY_USER registry_password=$CI_REGISTRY_PASSWORD enable_traefik=true frontend_domain=se2-e.compute.dtu.dk tls_email=admin@se2-e.compute.dtu.dk frontend_backend_url=$PRODUCTION_API_URL spring_profiles_active=production"
 
 smoke:production:
   stage: smoke
@@ -114,5 +114,5 @@ smoke:production:
   before_script:
     - apk add --no-cache curl bash
   script:
-    - WEB_URL="${PRODUCTION_WEB_URL:-http://se2-e.compute.dtu.dk:3000}" bash infra/smoke/smoke_frontend.sh "${PRODUCTION_WEB_URL:-http://se2-e.compute.dtu.dk:3000}"
-    - API_URL="${PRODUCTION_API_URL:-http://se2-e.compute.dtu.dk:8080}" bash infra/smoke/smoke_backend.sh "${PRODUCTION_API_URL:-http://se2-e.compute.dtu.dk:8080}"
+    - bash infra/smoke/smoke_frontend.sh "${PRODUCTION_WEB_URL:-https://se2-e.compute.dtu.dk}"
+    - bash infra/smoke/smoke_backend.sh "${PRODUCTION_API_URL:-https://se2-e.compute.dtu.dk:8080}"

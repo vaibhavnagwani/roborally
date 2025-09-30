@@ -36,6 +36,18 @@
         state: directory
         mode: '0755'
 
+    - name: Ensure Let's Encrypt storage directory exists (for Traefik)
+      ansible.builtin.file:
+        path: "{{ app_dir }}/letsencrypt"
+        state: directory
+        mode: '0700'
+
+    - name: Ensure ACME storage file exists with secure perms
+      ansible.builtin.file:
+        path: "{{ app_dir }}/letsencrypt/acme.json"
+        state: touch
+        mode: '0600'
+
     - name: Render docker-compose from template
       ansible.builtin.template:
         src: "../templates/docker-compose.yml.j2"

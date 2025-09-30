@@ -22,6 +22,10 @@ Test endpoint:
 curl -s http://localhost:8080/api/test
 ```
 
+## Environments
+- Staging (dev): `http://se2-e.compute.dtu.dk:8081` (test endpoint at `/api/test`)
+- Production (main): `https://se2-e.compute.dtu.dk:8080` (test endpoint at `/api/test`)
+
 ## Build JAR
 ```bash
 ./mvnw -DskipTests package
@@ -44,4 +48,3 @@ Environment variables commonly used:
 - `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`
 
 See repo-level `docs/deployment.md` for production deployment via Ansible.
-

@@ -12,8 +12,12 @@ Pipeline entrypoint: `.gitlab-ci.yml` (includes two files)
 - Tags: CI runs and builds images tagged `:vX.Y.Z` if the tag follows semver. CD does not deploy on tags.
 
 ## CD behavior
-- Staging deploys from branch `dev`. Frontend is published on port 8000 of the target host by default; backend on port 8081.
-- Production deploys from branch `main` to host `se2-e.compute.dtu.dk` (frontend on 3000, backend on 8080 by default).
+- Staging (branch `dev`): deploys to `se2-e.compute.dtu.dk` with direct ports
+  - Frontend: `http://se2-e.compute.dtu.dk:8000`
+  - Backend API: `http://se2-e.compute.dtu.dk:8081`
+- Production (branch `main`): deploys to `se2-e.compute.dtu.dk` with HTTPS via Traefik
+  - Frontend: `https://se2-e.compute.dtu.dk`
+  - Backend API: `https://se2-e.compute.dtu.dk:8080`
 
 ## Stages (CI)
 1. prepare
@@ -52,20 +56,23 @@ Pipeline entrypoint: `.gitlab-ci.yml` (includes two files)
 ## CI variables to configure (Settings → CI/CD → Variables)
 
 Staging (branch dev):
-- STAGING_HOST: hostname/IP of staging VPS
-- STAGING_SSH_PRIVATE_KEY: private key for SSH to STAGING_HOST
-- STAGING_WEB_URL (optional): default is http://$STAGING_HOST:8000
-- STAGING_API_URL (optional): default is http://$STAGING_HOST:8081
-- STAGING_DB_URL, STAGING_DB_USER, STAGING_DB_PASSWORD (optional)
+- STAGING_SSH_PRIVATE_KEY: private key for SSH to staging host
+- Optional overrides (defaults shown):
+  - STAGING_HOST = se2-e.compute.dtu.dk
+  - STAGING_WEB_URL = http://se2-e.compute.dtu.dk:8000
+  - STAGING_API_URL = http://se2-e.compute.dtu.dk:8081
 
 Production (branch main):
 - PRODUCTION_SSH_PRIVATE_KEY: private key for SSH to production host
-- PRODUCTION_WEB_URL (optional): default is http://se2-e.compute.dtu.dk:3000
-- PRODUCTION_API_URL (optional): default is http://se2-e.compute.dtu.dk:8080
+- Optional overrides (defaults shown):
+  - PRODUCTION_WEB_URL = https://se2-e.compute.dtu.dk
+  - PRODUCTION_API_URL = https://se2-e.compute.dtu.dk:8080
 
 GitLab standard:
 - CI_REGISTRY, CI_REGISTRY_IMAGE, CI_REGISTRY_USER, CI_REGISTRY_PASSWORD (provided by GitLab)
 
 ## Notes
-- Frontend reads `NEXT_PUBLIC_API_BASE`. The CD playbook sets it to `http://backend:8080` for in-network service resolution. External access is via the published port/host.
-- If you enable Traefik later, set `enable_traefik=true` with domains and tls_email; then compose will attach labels instead of publishing host ports.
+- Frontend reads `NEXT_PUBLIC_API_BASE`.
+  - Staging: set to `STAGING_API_URL` (default http://se2-e.compute.dtu.dk:8081)
+  - Production: set to `PRODUCTION_API_URL` (default https://se2-e.compute.dtu.dk:8080)
+- If you later enable Traefik for staging, switch `enable_traefik` to true and remove host port publishing in the compose template.

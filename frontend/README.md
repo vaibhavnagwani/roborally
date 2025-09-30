@@ -47,7 +47,8 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 - `NEXT_PUBLIC_API_BASE`: Base URL for the backend API used in the browser and server-side code. Example values:
   - Local docker compose: `http://backend:8080`
   - Local dev hitting host: `http://localhost:8080`
-  - Staging/Prod behind a reverse proxy: `https://se2-e.compute.dtu.dk`
+  - Staging: `http://se2-e.compute.dtu.dk:8081` (frontend served at `http://se2-e.compute.dtu.dk:8000`)
+  - Production: `https://se2-e.compute.dtu.dk:8080` (frontend served at `https://se2-e.compute.dtu.dk`)
 
 The CI/CD injects this via Ansible and Docker Compose templates.
 
