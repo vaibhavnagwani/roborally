@@ -30,6 +30,7 @@ public class GameService {
     private UserRepo userRepo;
     @Autowired
     private WSService wsService;
+    @Autowired RoundService roundService;
 
     public Game createGame(UUID userId, String name, int width, int height, int numberOfPlayers) {
         try{
@@ -81,7 +82,7 @@ public class GameService {
 
         game.setCreateTime(now);
 
-        Round firstRound = new Round(game, 1,now);
+        var firstRound = roundService.createRound(game, 1);
         game.addRound(firstRound);
 
         gameRepo.save(game);
