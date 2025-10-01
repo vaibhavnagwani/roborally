@@ -25,4 +25,9 @@ public class BoardService {
         var board = boardRepo.findById(boardId).orElseThrow();
         return board.getPositions();
     }
+
+    public Board getBoardForGame(UUID gameId) {
+        var board = boardRepo.findAll().stream().filter(b->b.getGame().getId().equals(gameId)).findFirst().get();
+        return board;
+    }
 }

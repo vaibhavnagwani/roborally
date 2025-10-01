@@ -1,5 +1,8 @@
 package com.group_e.roborally.controllers;
 
+import com.group_e.roborally.dtos.mappers.BoardMapper;
+import com.group_e.roborally.dtos.responses.GetGameBoard;
+import com.group_e.roborally.model.Board;
 import com.group_e.roborally.model.BoardElementPosition;
 import com.group_e.roborally.services.BoardService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,5 +21,12 @@ public class BoardController {
     @GetMapping("/player_position")
     public List<BoardElementPosition> getAllPlayersOnTheBoard(@RequestHeader UUID boardId) {
         return boardService.getPlayerPositionsOnBoard(boardId);
+    }
+
+    @GetMapping("/game_board")
+    public GetGameBoard getGameBoard(@RequestHeader UUID gameId) {
+        var board =  boardService.getBoardForGame(gameId);
+        var dto = BoardMapper.INSTANCE.gameBoardToGetGameBoard(board);
+        return dto;
     }
 }
