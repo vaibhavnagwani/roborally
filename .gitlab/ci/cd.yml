@@ -49,7 +49,7 @@ deploy:staging:
       echo "Staging WEB: $STAGING_WEB_URL"
       echo "Staging API: $STAGING_API_URL"
     - |
-      ansible-playbook -i "$TARGET_HOST," -u "${DEPLOY_USER:-deploy}" infra/ansible/playbooks/deploy.yml \
+      ansible-playbook -i "$TARGET_HOST," -u "${STAGING_DEPLOY_USER:-${DEPLOY_USER:-deploy}}" infra/ansible/playbooks/deploy.yml \
         --extra-vars "env=staging git_repo=$CI_REPOSITORY_URL git_ref=$CI_COMMIT_SHA enable_traefik=false frontend_backend_url=$STAGING_API_URL spring_profiles_active=production frontend_port=8000 backend_port=8081"
 
 smoke:staging:
@@ -96,7 +96,7 @@ deploy:production:
       echo "Production WEB: $PRODUCTION_WEB_URL"
       echo "Production API: $PRODUCTION_API_URL"
     - |
-      ansible-playbook -i "$TARGET_HOST," -u "${DEPLOY_USER:-deploy}" infra/ansible/playbooks/deploy.yml \
+      ansible-playbook -i "$TARGET_HOST," -u "${PRODUCTION_DEPLOY_USER:-${DEPLOY_USER:-deploy}}" infra/ansible/playbooks/deploy.yml \
         --extra-vars "env=production git_repo=$CI_REPOSITORY_URL git_ref=$CI_COMMIT_SHA enable_traefik=false frontend_port=80 backend_port=8080 frontend_backend_url=$PRODUCTION_API_URL spring_profiles_active=production"
 
 smoke:production:
