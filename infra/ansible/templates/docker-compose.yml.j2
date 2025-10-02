@@ -1,0 +1,111 @@
+version: '3.9'
+
+networks:
+  roborally_net:
+    external: false
+    name: {{ network_name | default('roborally_net') }}
+
+volumes:
+  db_data_{{ env }}:
+    driver: local
+
+services:
+  {% if enable_traefik|bool %}
+  traefik:
+    image: {{ traefik_image | default('traefik:v3.1') }}
+    container_name: traefik-{{ env }}
+    command:
+      - "--api.dashboard=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.api.address=:8080"
+      - "--certificatesresolvers.le.acme.tlschallenge=true"
+      - "--certificatesresolvers.le.acme.email={{ tls_email | default('admin@example.com') }}"
+      - "--certificatesresolvers.le.acme.storage=/letsencrypt/acme.json"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8080:8080"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "{{ app_dir }}/letsencrypt:/letsencrypt"
+    restart: unless-stopped
+    networks: [roborally_net]
+  {% endif %}
+
+  backend:
+    image: {{ backend_image }}:{{ tag }}
+    container_name: backend-{{ env }}
+    environment:
+      SPRING_PROFILES_ACTIVE: {{ spring_profiles_active | default('production') }}
+      {% if db_url is defined and db_url %}
+      SPRING_DATASOURCE_URL: {{ db_url }}
+      SPRING_DATASOURCE_USERNAME: {{ db_user | default('postgres') }}
+      SPRING_DATASOURCE_PASSWORD: {{ db_password | default('postgres') }}
+      {% else %}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/roborally
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      {% endif %}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    {% if not enable_traefik|bool %}
+    ports:
+      - "{{ backend_port | default(8080) }}:8080"
+    {% else %}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.backend-{{ env }}.rule=Host(`{{ (backend_domain | default(frontend_domain)) }}`)"
+      - "traefik.http.routers.backend-{{ env }}.entrypoints=api"
+      - "traefik.http.routers.backend-{{ env }}.tls=true"
+      - "traefik.http.routers.backend-{{ env }}.tls.certresolver=le"
+    {% endif %}
+    restart: unless-stopped
+    depends_on:
+      {% if not db_url %}
+      db:
+        condition: service_healthy
+      {% endif %}
+    networks: [roborally_net]
+
+  frontend:
+    image: {{ frontend_image }}:{{ tag }}
+    container_name: frontend-{{ env }}
+    environment:
+      NEXT_PUBLIC_API_BASE: {{ frontend_backend_url }}
+      MOCK_API: "false"
+    {% if not enable_traefik|bool %}
+    ports:
+      - "{{ frontend_port | default(3000) }}:3000"
+    {% else %}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.frontend-{{ env }}.rule=Host(`{{ frontend_domain }}`)"
+      - "traefik.http.routers.frontend-{{ env }}.entrypoints=websecure"
+      - "traefik.http.routers.frontend-{{ env }}.tls=true"
+      - "traefik.http.routers.frontend-{{ env }}.tls.certresolver=le"
+    {% endif %}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks: [roborally_net]
+
+  {% if not db_url %}
+  db:
+    image: postgres:16-alpine
+    container_name: db-{{ env }}
+    environment:
+      POSTGRES_DB: roborally
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - db_data_{{ env }}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d roborally"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks: [roborally_net]
+  {% endif %}

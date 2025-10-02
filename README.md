@@ -1,3 +1,48 @@
+# RoboRally Monorepo
+
+Frontend (Next.js 15, React 19) + Backend (Spring Boot 3, Java 21)
+
+## Quickstart
+- Local compose (frontend+backend+db):
+  ```bash
+  docker compose up --build
+  ```
+  - Frontend: http://localhost:3000
+  - Backend: http://localhost:8080 (test endpoint: /api/test)
+
+- Frontend dev:
+  ```bash
+  cd frontend
+  npm install
+  npm run dev
+  ```
+
+- Backend tests:
+  ```bash
+  cd roborally/roborally
+  ./mvnw test
+  ```
+
+## Environments
+- Staging (branch `dev`)
+  - Frontend: http://se2-e.compute.dtu.dk:8000
+  - Backend API: http://se2-e.compute.dtu.dk:8081
+- Production (branch `main`)
+  - Frontend: https://se2-e.compute.dtu.dk
+  - Backend API: https://se2-e.compute.dtu.dk:8080
+
+## CI/CD
+- GitLab pipeline builds, scans, deploys, and smoke-tests.
+- Staging deploys from branch `dev`; Production deploys from branch `main`.
+
+Docs:
+- Pipeline: `docs/pipeline.md`
+- Deployment (Ansible): `docs/deployment.md`
+- Architecture: `docs/architecture.md`
+- Branching policy: `docs/branching.md`
+
+---
+
 # robo-rally-group-E
 
 
