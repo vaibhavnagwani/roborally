@@ -26,10 +26,14 @@
     image_frontend: "roborally-frontend:{{ env | default('staging') }}"
     image_backend: "roborally-backend:{{ env | default('staging') }}"
     repo_dir: "{{ app_dir }}/repository"
+    db_url: "{{ database_url | default('jdbc:postgresql://db:5432/roborally') }}"
+    db_user: "{{ database_user | default('roborally') }}"
+    db_password: "{{ database_password | default('roborally123') }}"
+
 
   pre_tasks:
     - name: Verify Docker is installed and accessible
-      ansible.builtin.command: docker version --format '{{ .Server.Version }}'
+      ansible.builtin.command: docker version
       changed_when: false
 
     - name: Verify docker compose v2 plugin available
@@ -103,6 +107,25 @@
         dest: "{{ compose_file_path }}"
         mode: '0644'
 
+    - name: Stop any existing compose services to release network
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        files: ["{{ compose_file_path }}"]
+        state: absent
+        project_name: "{{ project_name }}"
+      ignore_errors: true
+
+    - name: Remove existing docker networks forcefully
+      ansible.builtin.shell: |
+        docker network ls --filter name={{ network_name }} --format "{{ '{{' }}.ID{{ '}}' }}" | xargs -r docker network rm
+      ignore_errors: true
+
+    - name: Remove existing docker network if it exists (to avoid label conflicts)
+      community.docker.docker_network:
+        name: "{{ network_name }}"
+        state: absent
+      ignore_errors: true
+
     - name: Ensure docker network exists
       community.docker.docker_network:
         name: "{{ network_name }}"
@@ -121,7 +144,6 @@
       community.docker.docker_compose_v2:
         project_src: "{{ app_dir }}"
         files: ["{{ compose_file_path }}"]
-        state: list
         project_name: "{{ project_name }}"
       register: compose_status
 

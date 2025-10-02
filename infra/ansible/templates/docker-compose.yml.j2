@@ -1,19 +1,19 @@
-version: '3.9'
-
 networks:
-  roborally_net:
+  roborally_net_{{ env | default('staging') }}:
     external: false
-    name: {{ network_name | default('roborally_net') }}
 
 volumes:
-  db_data_{{ env }}:
+  db_data_{{ env | default('staging') }}:
     driver: local
 
+{% set internal_db_url = 'jdbc:postgresql://db:5432/roborally' %}
+{% set network_ref = 'roborally_net_' + (env | default('staging')) %}
+
 services:
-  {% if enable_traefik|bool %}
+{% if enable_traefik|bool %}
   traefik:
-    image: {{ traefik_image | default('traefik:v3.1') }}
-    container_name: traefik-{{ env }}
+    image: "{{ traefik_image | default('traefik:v3.1') }}"
+    container_name: traefik-{{ env | default('staging') }}
     command:
       - "--api.dashboard=true"
       - "--providers.docker=true"
@@ -32,82 +32,72 @@ services:
       - "/var/run/docker.sock:/var/run/docker.sock:ro"
       - "{{ app_dir }}/letsencrypt:/letsencrypt"
     restart: unless-stopped
-    networks: [roborally_net]
-  {% endif %}
+    networks: [{{ network_ref }}]
+{% endif %}
 
   backend:
-    image: {{ image_backend }}
+    image: "{{ image_backend }}"
     pull_policy: never
-    container_name: backend-{{ env }}
+    container_name: backend-{{ env | default('staging') }}
     environment:
-      SPRING_PROFILES_ACTIVE: {{ spring_profiles_active | default('production') }}
-      {% if db_url is defined and db_url %}
-      SPRING_DATASOURCE_URL: {{ db_url }}
-      SPRING_DATASOURCE_USERNAME: {{ db_user | default('postgres') }}
-      SPRING_DATASOURCE_PASSWORD: {{ db_password | default('postgres') }}
-      {% else %}
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/roborally
-      SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: postgres
-      {% endif %}
+      SPRING_PROFILES_ACTIVE: "{{ spring_profiles_active | default('production') }}"
+      SPRING_DATASOURCE_URL: "{{ internal_db_url }}"
+      SPRING_DATASOURCE_USERNAME: "postgres"
+      SPRING_DATASOURCE_PASSWORD: "postgres"
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
-    {% if not enable_traefik|bool %}
-    ports:
-      - "{{ backend_port | default(8080) }}:8080"
-    {% else %}
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.backend-{{ env }}.rule=Host(`{{ (backend_domain | default(frontend_domain)) }}`) && (PathPrefix(`/api`) || PathPrefix(`/actuator`))"
-      - "traefik.http.routers.backend-{{ env }}.entrypoints=api"
-      - "traefik.http.routers.backend-{{ env }}.tls=true"
-      - "traefik.http.routers.backend-{{ env }}.tls.certresolver=le"
-    {% endif %}
-    restart: unless-stopped
     depends_on:
-      {% if not db_url %}
       db:
         condition: service_healthy
-      {% endif %}
-    networks: [roborally_net]
-
-  frontend:
-    image: {{ image_frontend }}
-    pull_policy: never
-    container_name: frontend-{{ env }}
-    environment:
-      NEXT_PUBLIC_API_BASE: {{ frontend_backend_url }}
-      MOCK_API: "false"
-    {% if not enable_traefik|bool %}
+{% if not enable_traefik|bool %}
     ports:
-      - "{{ frontend_port | default(3000) }}:3000"
-    {% else %}
+      - "{{ backend_port | default(8080) }}:8080"
+{% else %}
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.frontend-{{ env }}.rule=Host(`{{ frontend_domain }}`)"
-      - "traefik.http.routers.frontend-{{ env }}.entrypoints=websecure"
-      - "traefik.http.routers.frontend-{{ env }}.tls=true"
-      - "traefik.http.routers.frontend-{{ env }}.tls.certresolver=le"
-    {% endif %}
+      - "traefik.http.routers.backend-{{ env | default('staging') }}.rule=Host(`{{ (backend_domain | default(frontend_domain)) }}`) && (PathPrefix(`/api`) || PathPrefix(`/actuator`))"
+      - "traefik.http.routers.backend-{{ env | default('staging') }}.entrypoints=api"
+      - "traefik.http.routers.backend-{{ env | default('staging') }}.tls=true"
+      - "traefik.http.routers.backend-{{ env | default('staging') }}.tls.certresolver=le"
+{% endif %}
+    restart: unless-stopped
+    networks: [{{ network_ref }}]
+
+  frontend:
+    image: "{{ image_frontend }}"
+    pull_policy: never
+    container_name: frontend-{{ env | default('staging') }}
+    environment:
+      NEXT_PUBLIC_API_BASE: "{{ frontend_backend_url }}"
+      MOCK_API: "false"
+{% if not enable_traefik|bool %}
+    ports:
+      - "{{ frontend_port | default(3000) }}:3000"
+{% else %}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.frontend-{{ env | default('staging') }}.rule=Host(`{{ frontend_domain }}`)"
+      - "traefik.http.routers.frontend-{{ env | default('staging') }}.entrypoints=websecure"
+      - "traefik.http.routers.frontend-{{ env | default('staging') }}.tls=true"
+      - "traefik.http.routers.frontend-{{ env | default('staging') }}.tls.certresolver=le"
+{% endif %}
     restart: unless-stopped
     depends_on:
       - backend
-    networks: [roborally_net]
+    networks: [{{ network_ref }}]
 
-  {% if not db_url %}
   db:
-    image: postgres:16-alpine
-    container_name: db-{{ env }}
+    image: "postgres:16-alpine"
+    container_name: db-{{ env | default('staging') }}
     environment:
       POSTGRES_DB: roborally
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     volumes:
-      - db_data_{{ env }}:/var/lib/postgresql/data
+      - db_data_{{ env | default('staging') }}:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d roborally"]
       interval: 10s
       timeout: 5s
       retries: 5
     restart: unless-stopped
-    networks: [roborally_net]
-  {% endif %}
+    networks: [{{ network_ref }}]
