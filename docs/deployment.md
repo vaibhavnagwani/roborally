@@ -13,7 +13,7 @@ Template: `infra/ansible/templates/docker-compose.yml.j2`
 - SSH key-based authentication configured for the deploy user
 - Open firewall ports:
   - Staging: 8000 (frontend), 8081 (backend)
-  - Production: 80 (LE HTTP challenge), 443 (frontend HTTPS), 8080 (backend HTTPS)
+  - Production: 80 (frontend), 8080 (backend)
 
 The playbook includes preflight checks that will fail fast if any requirements are missing.
 
@@ -25,9 +25,10 @@ The playbook includes preflight checks that will fail fast if any requirements a
   - Traefik: disabled; services are published directly on host ports
 - Production (branch `main`):
   - Host: `se2-e.compute.dtu.dk`
-  - Frontend: `https://se2-e.compute.dtu.dk`
-  - Backend API: `https://se2-e.compute.dtu.dk:8080`
-  - Traefik: enabled with Let's Encrypt TLS; cert email default `admin@se2-e.compute.dtu.dk`
+  - Frontend: `http://se2-e.compute.dtu.dk` (port 80)
+  - Backend API: `http://se2-e.compute.dtu.dk:8080`
+  - Traefik: disabled; services are published directly on host ports
+  - Note: HTTPS/SSL disabled due to VPN-only access (Let's Encrypt requires public internet access)
 
 ## Variables
 The CI populates these via GitLab CI variables and passes them to Ansible. You can also run locally using `--extra-vars`.
@@ -36,12 +37,12 @@ Required by playbook:
 - env: `staging` or `production`
 - git_repo: Git repository URL to clone from (e.g., `$CI_REPOSITORY_URL`)
 - git_ref: Git commit SHA or branch to checkout (e.g., `$CI_COMMIT_SHA`)
-- enable_traefik: `false` for staging; `true` for production
+- enable_traefik: `false` for both staging and production (VPN deployment)
 - frontend_backend_url: URL the frontend uses to reach the backend API
   - Staging: `http://se2-e.compute.dtu.dk:8081`
-  - Production: `https://se2-e.compute.dtu.dk:8080`
+  - Production: `http://se2-e.compute.dtu.dk:8080`
 - spring_profiles_active: usually `production`
-- frontend_port, backend_port: explicit host ports when Traefik is disabled (staging)
+- frontend_port, backend_port: explicit host ports for both environments
 
 Note: No container registry is required. The playbook clones the repository on the target server and builds Docker images directly from the source code using the specified Git reference.
 
@@ -49,25 +50,33 @@ Note: No container registry is required. The playbook clones the repository on t
 
 Staging (dev): direct ports, no Traefik
 ```bash
-ansible-playbook -i "se2-e.compute.dtu.dk," infra/ansible/playbooks/deploy.yml \
+ansible-playbook -i "se2-e.compute.dtu.dk," \
+  --private-key ~/.ssh/id_rsa \
+  -u DTU_USER_ID \
+  infra/ansible/playbooks/deploy.yml \
   --extra-vars "env=staging \
-                git_repo=https://your-git-server.com/path/to/robo-rally.git \
+                git_repo=https://oauth2:GITLAB_TOKEN@gitlab.gbar.dtu.dk/se2-robo-rally-group-e/robo-rally.git \
                 git_ref=main \
                 enable_traefik=false \
-                frontend_port=8000 backend_port=8081 \
+                frontend_port=8000 \
+                backend_port=8081 \
                 frontend_backend_url=http://se2-e.compute.dtu.dk:8081 \
                 spring_profiles_active=production"
 ```
 
-Production (main): Traefik + HTTPS on same domain
+Production (main): direct ports, no Traefik
 ```bash
-ansible-playbook -i "se2-e.compute.dtu.dk," infra/ansible/playbooks/deploy.yml \
+ansible-playbook -i "se2-e.compute.dtu.dk," \
+  --private-key ~/.ssh/id_rsa \
+  -u DTU_USER_ID \
+  infra/ansible/playbooks/deploy.yml \
   --extra-vars "env=production \
-                git_repo=https://your-git-server.com/path/to/robo-rally.git \
+                git_repo=https://oauth2:GITLAB_TOKEN@gitlab.gbar.dtu.dk/se2-robo-rally-group-e/robo-rally.git \
                 git_ref=main \
-                enable_traefik=true frontend_domain=se2-e.compute.dtu.dk \
-                tls_email=admin@se2-e.compute.dtu.dk \
-                frontend_backend_url=https://se2-e.compute.dtu.dk:8080 \
+                enable_traefik=false \
+                frontend_port=80 \
+                backend_port=8080 \
+                frontend_backend_url=http://se2-e.compute.dtu.dk:8080 \
                 spring_profiles_active=production"
 ```
 
@@ -80,11 +89,14 @@ ansible-playbook -i "se2-e.compute.dtu.dk," infra/ansible/playbooks/deploy.yml \
 ## Resulting services
 - Backend (Spring Boot):
   - Staging: published on `http://se2-e.compute.dtu.dk:8081`
-  - Production: via Traefik on `https://se2-e.compute.dtu.dk:8080`
+  - Production: published on `http://se2-e.compute.dtu.dk:8080`
 - Frontend (Next.js):
   - Staging: published on `http://se2-e.compute.dtu.dk:8000`
-  - Production: via Traefik on `https://se2-e.compute.dtu.dk`
-- Optional Postgres DB: only created when `db_url` is not provided
+  - Production: published on `http://se2-e.compute.dtu.dk` (port 80)
+- Postgres DB: local container for each environment with isolated data volumes
+
+## VPN Deployment Notes
+Since the server is only accessible via VPN, SSL/HTTPS certificates cannot be obtained from Let's Encrypt (requires public internet access). Both environments use HTTP-only deployment with direct port publishing instead of Traefik reverse proxy.
 
 ## Smoke tests
 After deployment, the CI runs:
