@@ -3,13 +3,13 @@
 This document describes the monorepo CI/CD implemented for RoboRally (frontend: Next.js 15, backend: Spring Boot 3).
 
 Pipeline entrypoint: `.gitlab-ci.yml` (includes two files)
-- CI: `.gitlab/ci/ci.yml` (build, lint, typecheck, test, build images as artifacts)
+- CI: `.gitlab/ci/ci.yml` (build, lint, typecheck, test, Docker build testing)
 - CD: `.gitlab/ci/cd.yml` (deploy and smoke tests via Ansible)
 
 ## When pipelines run
-- Merge Requests (MRs): CI runs (lint/typecheck/test/security). Image packaging jobs can run but do not deploy.
-- Branches: `dev` and `main` both run CI. Images are built and saved as CI artifacts (no registry required).
-- Tags: CI runs and packages images. CD for production is manual on `main` (or optionally on semver tags).
+- Merge Requests (MRs): CI runs (lint/typecheck/test/security). Docker build testing ensures images can be built successfully.
+- Branches: `dev` and `main` both run CI. Docker builds are tested but no artifacts are saved.
+- Tags: CI runs and tests Docker builds. CD for production is manual on `main` (or optionally on semver tags).
 
 ## CD behavior
 - Staging (branch `dev`): deploys to `se2-e.compute.dtu.dk` with direct ports
@@ -41,15 +41,16 @@ Pipeline entrypoint: `.gitlab-ci.yml` (includes two files)
   - backend:test — temporarily runs with `-DskipTests` (see TODO)
 - build
   - backend:build-jar — Produces JAR artifact
-  - images:build:package — Docker build for frontend and backend; exports `.tar.zst` images as artifacts
+  - docker:build-test — Tests Docker build for frontend and backend (no artifacts saved)
 - security
   - sast, dependency_scanning, secret detection — GitLab-managed templates
 - container_scan
   - container_scanning — disabled (no registry)
 
 ## Docker image handling
-- Images are built in CI and saved as artifacts with `docker save` (compressed via zstd).
-- Ansible deployment loads these images on the VM and runs them via Docker Compose v2 (no registry required).
+- Images are tested for buildability in CI using `docker:build-test` job (no artifacts saved).
+- Ansible deployment clones the Git repository on the target server and builds images directly from source.
+- No container registry or image artifacts are required - everything is built fresh from the repository.
 
 ## Required CI variables (Settings → CI/CD → Variables)
 
@@ -73,3 +74,4 @@ Production (branch main):
   - Staging: `http://se2-e.compute.dtu.dk:8081`
   - Production: `https://se2-e.compute.dtu.dk:8080`
 - If you later enable Traefik for staging, switch `enable_traefik` to true and remove host port publishing in the compose template.
+- The deployment process now clones the repository and builds images on the target server, eliminating the need for image artifacts and reducing CI storage requirements.

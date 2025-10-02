@@ -7,7 +7,7 @@ Template: `infra/ansible/templates/docker-compose.yml.j2`
 
 ## Prerequisites on the VPS
 - Docker Engine 24+ with docker compose v2 plugin installed and running
-- zstd for decompressing `.tar.zst` image archives
+- Git for cloning the repository
 - Python 3 for Ansible modules
 - Deploy user must be in the `docker` group (no sudo required)
 - SSH key-based authentication configured for the deploy user
@@ -27,16 +27,15 @@ The playbook includes preflight checks that will fail fast if any requirements a
   - Host: `se2-e.compute.dtu.dk`
   - Frontend: `https://se2-e.compute.dtu.dk`
   - Backend API: `https://se2-e.compute.dtu.dk:8080`
-  - Traefik: enabled with Let’s Encrypt TLS; cert email default `admin@se2-e.compute.dtu.dk`
+  - Traefik: enabled with Let's Encrypt TLS; cert email default `admin@se2-e.compute.dtu.dk`
 
 ## Variables
 The CI populates these via GitLab CI variables and passes them to Ansible. You can also run locally using `--extra-vars`.
 
 Required by playbook:
 - env: `staging` or `production`
-- tag_sha: short commit SHA used to tag local images
-- frontend_tar: path to compressed frontend image (artifact, `.tar.zst`)
-- backend_tar: path to compressed backend image (artifact, `.tar.zst`)
+- git_repo: Git repository URL to clone from (e.g., `$CI_REPOSITORY_URL`)
+- git_ref: Git commit SHA or branch to checkout (e.g., `$CI_COMMIT_SHA`)
 - enable_traefik: `false` for staging; `true` for production
 - frontend_backend_url: URL the frontend uses to reach the backend API
   - Staging: `http://se2-e.compute.dtu.dk:8081`
@@ -44,17 +43,16 @@ Required by playbook:
 - spring_profiles_active: usually `production`
 - frontend_port, backend_port: explicit host ports when Traefik is disabled (staging)
 
-Note: No container registry is required. Images are built in CI and shipped as artifacts to the deploy job, which uploads them to the VM and loads them with `docker load`.
+Note: No container registry is required. The playbook clones the repository on the target server and builds Docker images directly from the source code using the specified Git reference.
 
-## Example manual runs (no registry)
+## Example manual runs (repository-based)
 
 Staging (dev): direct ports, no Traefik
 ```bash
 ansible-playbook -i "se2-e.compute.dtu.dk," infra/ansible/playbooks/deploy.yml \
   --extra-vars "env=staging \
-                tag_sha=<SHORT_SHA> \
-                frontend_tar=infra/artifacts/frontend-<SHORT_SHA>.tar.zst \
-                backend_tar=infra/artifacts/backend-<SHORT_SHA>.tar.zst \
+                git_repo=https://your-git-server.com/path/to/robo-rally.git \
+                git_ref=main \
                 enable_traefik=false \
                 frontend_port=8000 backend_port=8081 \
                 frontend_backend_url=http://se2-e.compute.dtu.dk:8081 \
@@ -65,14 +63,19 @@ Production (main): Traefik + HTTPS on same domain
 ```bash
 ansible-playbook -i "se2-e.compute.dtu.dk," infra/ansible/playbooks/deploy.yml \
   --extra-vars "env=production \
-                tag_sha=<SHORT_SHA> \
-                frontend_tar=infra/artifacts/frontend-<SHORT_SHA>.tar.zst \
-                backend_tar=infra/artifacts/backend-<SHORT_SHA>.tar.zst \
+                git_repo=https://your-git-server.com/path/to/robo-rally.git \
+                git_ref=main \
                 enable_traefik=true frontend_domain=se2-e.compute.dtu.dk \
                 tls_email=admin@se2-e.compute.dtu.dk \
                 frontend_backend_url=https://se2-e.compute.dtu.dk:8080 \
                 spring_profiles_active=production"
 ```
+
+## Deployment Process
+1. **Repository Clone**: Ansible clones the specified Git repository and checks out the given commit/branch
+2. **Image Building**: Docker images are built directly on the target server from the cloned source code
+3. **Service Deployment**: Docker Compose deploys the services using the freshly built images
+4. **Health Checks**: Post-deployment smoke tests verify the services are running correctly
 
 ## Resulting services
 - Backend (Spring Boot):

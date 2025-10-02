@@ -2,9 +2,8 @@
 # Ansible playbook to deploy RoboRally to a single host via Docker Compose v2
 # Variables expected (passed by CI/CD or CLI --extra-vars):
 # - env: staging|production
-# - tag_sha: short commit SHA used to tag local images
-# - frontend_tar: path to frontend image tar.zst on controller
-# - backend_tar: path to backend image tar.zst on controller
+# - git_repo: Git repository URL to clone from
+# - git_ref: Git commit SHA or branch to checkout
 # - enable_traefik (optional), frontend_domain, tls_email (optional)
 # - frontend_port (optional) published port for the frontend when Traefik disabled
 # - backend_port (optional) published port for the backend when Traefik disabled
@@ -12,7 +11,7 @@
 # - spring_profiles_active (e.g., production)
 # - db_url, db_user, db_password (optional)
 
-- name: Deploy RoboRally with Docker Compose (artifact images, no sudo)
+- name: Deploy RoboRally with Docker Compose (build from repository, no sudo)
   hosts: all
   become: false
   vars:
@@ -23,9 +22,10 @@
     traefik_image: "traefik:v3.1"
     network_name: "roborally_net_{{ env | default('staging') }}"
     spring_profiles_active: "{{ spring_profiles_active | default('production') }}"
-    # Local image tags after docker load
-    image_frontend: "roborally-frontend:{{ tag_sha }}"
-    image_backend: "roborally-backend:{{ tag_sha }}"
+    # Local image tags after docker build
+    image_frontend: "roborally-frontend:{{ env | default('staging') }}"
+    image_backend: "roborally-backend:{{ env | default('staging') }}"
+    repo_dir: "{{ app_dir }}/repository"
 
   pre_tasks:
     - name: Verify Docker is installed and accessible
@@ -36,8 +36,8 @@
       ansible.builtin.command: docker compose version
       changed_when: false
 
-    - name: Verify zstd is installed
-      ansible.builtin.command: zstd --version
+    - name: Verify git is installed
+      ansible.builtin.command: git --version
       changed_when: false
 
     - name: Verify user is in docker group
@@ -69,27 +69,33 @@
         state: touch
         mode: '0600'
 
-    - name: Copy frontend image archive
-      ansible.builtin.copy:
-        src: "{{ frontend_tar }}"
-        dest: "{{ app_dir }}/frontend.tar.zst"
-        mode: '0644'
+    - name: Clone or update repository
+      ansible.builtin.git:
+        repo: "{{ git_repo }}"
+        dest: "{{ repo_dir }}"
+        version: "{{ git_ref }}"
+        force: true
+      register: git_clone
 
-    - name: Copy backend image archive
-      ansible.builtin.copy:
-        src: "{{ backend_tar }}"
-        dest: "{{ app_dir }}/backend.tar.zst"
-        mode: '0644'
+    - name: Build frontend Docker image
+      community.docker.docker_image:
+        name: "{{ image_frontend }}"
+        source: build
+        build:
+          path: "{{ repo_dir }}/frontend"
+          dockerfile: "{{ repo_dir }}/frontend/Dockerfile"
+        force_source: true
+        state: present
 
-    - name: Decompress and load frontend image
-      ansible.builtin.shell: "zstd -d -c {{ app_dir }}/frontend.tar.zst | docker load"
-      args:
-        executable: /bin/bash
-
-    - name: Decompress and load backend image
-      ansible.builtin.shell: "zstd -d -c {{ app_dir }}/backend.tar.zst | docker load"
-      args:
-        executable: /bin/bash
+    - name: Build backend Docker image
+      community.docker.docker_image:
+        name: "{{ image_backend }}"
+        source: build
+        build:
+          path: "{{ repo_dir }}/roborally/roborally"
+          dockerfile: "{{ repo_dir }}/roborally/roborally/Dockerfile"
+        force_source: true
+        state: present
 
     - name: Render docker-compose from template
       ansible.builtin.template:

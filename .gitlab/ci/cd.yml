@@ -5,7 +5,7 @@
   image: python:3.12-alpine
 
 .install_ansible: &install_ansible |
-  apk add --no-cache openssh-client bash git curl zstd \
+  apk add --no-cache openssh-client bash git curl docker-cli \
     && pip install --no-cache-dir ansible-core==2.16.*
 
 .ssh_setup: &ssh_setup |
@@ -24,7 +24,7 @@ variables:
 # ---------- Deploy: Staging (dev) ----------
 deploy:staging:
   stage: deploy
-  needs: ["images:build:package"]
+  needs: ["docker:build-test"]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       when: never
@@ -50,7 +50,7 @@ deploy:staging:
       echo "Staging API: $STAGING_API_URL"
     - |
       ansible-playbook -i "$TARGET_HOST," -u "${DEPLOY_USER:-deploy}" infra/ansible/playbooks/deploy.yml \
-        --extra-vars "env=staging tag_sha=$CI_COMMIT_SHORT_SHA frontend_tar=$CI_PROJECT_DIR/infra/artifacts/frontend-$CI_COMMIT_SHORT_SHA.tar.zst backend_tar=$CI_PROJECT_DIR/infra/artifacts/backend-$CI_COMMIT_SHORT_SHA.tar.zst enable_traefik=false frontend_backend_url=$STAGING_API_URL spring_profiles_active=production frontend_port=8000 backend_port=8081"
+        --extra-vars "env=staging git_repo=$CI_REPOSITORY_URL git_ref=$CI_COMMIT_SHA enable_traefik=false frontend_backend_url=$STAGING_API_URL spring_profiles_active=production frontend_port=8000 backend_port=8081"
 
 smoke:staging:
   stage: smoke
@@ -69,7 +69,7 @@ smoke:staging:
 # ---------- Deploy: Production (main) ----------
 deploy:production:
   stage: deploy
-  needs: ["images:build:package"]
+  needs: ["docker:build-test"]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       when: never
@@ -97,7 +97,7 @@ deploy:production:
       echo "Production API: $PRODUCTION_API_URL"
     - |
       ansible-playbook -i "$TARGET_HOST," -u "${DEPLOY_USER:-deploy}" infra/ansible/playbooks/deploy.yml \
-        --extra-vars "env=production tag_sha=$CI_COMMIT_SHORT_SHA frontend_tar=$CI_PROJECT_DIR/infra/artifacts/frontend-$CI_COMMIT_SHORT_SHA.tar.zst backend_tar=$CI_PROJECT_DIR/infra/artifacts/backend-$CI_COMMIT_SHORT_SHA.tar.zst enable_traefik=true frontend_domain=se2-e.compute.dtu.dk tls_email=admin@se2-e.compute.dtu.dk frontend_backend_url=$PRODUCTION_API_URL spring_profiles_active=production"
+        --extra-vars "env=production git_repo=$CI_REPOSITORY_URL git_ref=$CI_COMMIT_SHA enable_traefik=true frontend_domain=se2-e.compute.dtu.dk tls_email=admin@se2-e.compute.dtu.dk frontend_backend_url=$PRODUCTION_API_URL spring_profiles_active=production"
 
 smoke:production:
   stage: smoke
