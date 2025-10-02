@@ -172,6 +172,25 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/BoardElementPosition"
+  /api/board/game_board:
+    get:
+      tags:
+      - board-controller
+      operationId: getGameBoard
+      parameters:
+      - name: gameId
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/GetGameBoard"
 components:
   schemas:
     CreateUserRequest:
@@ -436,3 +455,38 @@ components:
           - YELLOW
           - PURPLE
           - PINK
+    GetGameBoard:
+      type: object
+      properties:
+        gameId:
+          type: string
+          format: uuid
+        boardId:
+          type: string
+          format: uuid
+        height:
+          type: integer
+          format: int32
+        width:
+          type: integer
+          format: int32
+        boardName:
+          type: string
+        elements:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardElement"
+        spaces:
+          type: array
+          items:
+            $ref: "#/components/schemas/Space"
+        positions:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardElementPosition"
+        phase:
+          type: string
+          enum:
+          - UPGRADE
+          - PROGRAMMING
+          - ACTIVATION
