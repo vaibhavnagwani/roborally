@@ -36,7 +36,8 @@ services:
   {% endif %}
 
   backend:
-    image: {{ backend_image }}:{{ tag }}
+    image: {{ image_backend }}
+    pull_policy: never
     container_name: backend-{{ env }}
     environment:
       SPRING_PROFILES_ACTIVE: {{ spring_profiles_active | default('production') }}
@@ -56,7 +57,7 @@ services:
     {% else %}
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.backend-{{ env }}.rule=Host(`{{ (backend_domain | default(frontend_domain)) }}`)"
+      - "traefik.http.routers.backend-{{ env }}.rule=Host(`{{ (backend_domain | default(frontend_domain)) }}`) && (PathPrefix(`/api`) || PathPrefix(`/actuator`))"
       - "traefik.http.routers.backend-{{ env }}.entrypoints=api"
       - "traefik.http.routers.backend-{{ env }}.tls=true"
       - "traefik.http.routers.backend-{{ env }}.tls.certresolver=le"
@@ -70,7 +71,8 @@ services:
     networks: [roborally_net]
 
   frontend:
-    image: {{ frontend_image }}:{{ tag }}
+    image: {{ image_frontend }}
+    pull_policy: never
     container_name: frontend-{{ env }}
     environment:
       NEXT_PUBLIC_API_BASE: {{ frontend_backend_url }}

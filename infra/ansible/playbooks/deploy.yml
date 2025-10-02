@@ -1,18 +1,20 @@
 ---
 # Ansible playbook to deploy RoboRally to a single host via Docker Compose v2
 # Variables expected (passed by CI/CD or CLI --extra-vars):
-# - frontend_image, backend_image, tag, env
-# - registry, registry_user, registry_password
+# - env: staging|production
+# - tag_sha: short commit SHA used to tag local images
+# - frontend_tar: path to frontend image tar.zst on controller
+# - backend_tar: path to backend image tar.zst on controller
+# - enable_traefik (optional), frontend_domain, tls_email (optional)
+# - frontend_port (optional) published port for the frontend when Traefik disabled
+# - backend_port (optional) published port for the backend when Traefik disabled
 # - frontend_backend_url (URL that frontend uses to reach backend)
 # - spring_profiles_active (e.g., production)
 # - db_url, db_user, db_password (optional)
-# - enable_traefik (optional), frontend_domain, backend_domain, tls_email (optional)
-# - frontend_port (optional) published port for the frontend; default 3000 if not set
-# - backend_port (optional) published port for the backend when Traefik disabled
-# - ensure_packages (optional, default false) to install base packages via apt
 
-- name: Deploy RoboRally with Docker Compose
+- name: Deploy RoboRally with Docker Compose (artifact images, no sudo)
   hosts: all
+  become: false
   vars:
     app_dir: "/opt/roborally/{{ env | default('staging') }}"
     project_name: "roborally_{{ env | default('staging') }}"
@@ -20,19 +22,35 @@
     enable_traefik: "{{ enable_traefik | default(false) }}"
     traefik_image: "traefik:v3.1"
     network_name: "roborally_net_{{ env | default('staging') }}"
-    ensure_packages: "{{ ensure_packages | default(false) }}"
-  tasks:
-    - name: Ensure dependencies (Debian/Ubuntu)
-      become: true
-      ansible.builtin.apt:
-        name:
-          - ca-certificates
-          - curl
-          - gnupg
-        state: present
-        update_cache: yes
-      when: ansible_os_family == 'Debian' and (ensure_packages | bool)
+    spring_profiles_active: "{{ spring_profiles_active | default('production') }}"
+    # Local image tags after docker load
+    image_frontend: "roborally-frontend:{{ tag_sha }}"
+    image_backend: "roborally-backend:{{ tag_sha }}"
 
+  pre_tasks:
+    - name: Verify Docker is installed and accessible
+      ansible.builtin.command: docker version --format '{{ .Server.Version }}'
+      changed_when: false
+
+    - name: Verify docker compose v2 plugin available
+      ansible.builtin.command: docker compose version
+      changed_when: false
+
+    - name: Verify zstd is installed
+      ansible.builtin.command: zstd --version
+      changed_when: false
+
+    - name: Verify user is in docker group
+      ansible.builtin.shell: id -nG | tr ' ' '\n' | grep -x docker
+      register: docker_group_check
+      changed_when: false
+      failed_when: docker_group_check.rc != 0
+
+    - name: Verify Docker daemon is reachable
+      ansible.builtin.command: docker ps
+      changed_when: false
+
+  tasks:
     - name: Ensure application directory exists
       ansible.builtin.file:
         path: "{{ app_dir }}"
@@ -51,29 +69,38 @@
         state: touch
         mode: '0600'
 
+    - name: Copy frontend image archive
+      ansible.builtin.copy:
+        src: "{{ frontend_tar }}"
+        dest: "{{ app_dir }}/frontend.tar.zst"
+        mode: '0644'
+
+    - name: Copy backend image archive
+      ansible.builtin.copy:
+        src: "{{ backend_tar }}"
+        dest: "{{ app_dir }}/backend.tar.zst"
+        mode: '0644'
+
+    - name: Decompress and load frontend image
+      ansible.builtin.shell: "zstd -d -c {{ app_dir }}/frontend.tar.zst | docker load"
+      args:
+        executable: /bin/bash
+
+    - name: Decompress and load backend image
+      ansible.builtin.shell: "zstd -d -c {{ app_dir }}/backend.tar.zst | docker load"
+      args:
+        executable: /bin/bash
+
     - name: Render docker-compose from template
       ansible.builtin.template:
         src: "../templates/docker-compose.yml.j2"
         dest: "{{ compose_file_path }}"
         mode: '0644'
 
-    - name: Log into container registry
-      community.docker.docker_login:
-        registry_url: "{{ registry }}"
-        username: "{{ registry_user }}"
-        password: "{{ registry_password }}"
-
     - name: Ensure docker network exists
       community.docker.docker_network:
         name: "{{ network_name }}"
         state: present
-
-    - name: Pull images (compose pull)
-      community.docker.docker_compose_v2:
-        project_src: "{{ app_dir }}"
-        files: ["{{ compose_file_path }}"]
-        pull: always
-        project_name: "{{ project_name }}"
 
     - name: Bring up services (compose up)
       community.docker.docker_compose_v2:

@@ -1,13 +1,12 @@
-# CD pipeline (deploy + smoke) split from CI
-
-# workflow rules are defined at the root; this file only contains jobs
+# CD jobs (deploy + smoke)
+# This file is included by the root .gitlab-ci.yml
 
 .ansible_image: &ansible_image
   image: python:3.12-alpine
 
 .install_ansible: &install_ansible |
-  apk add --no-cache openssh-client bash git curl \
-    && pip install --no-cache-dir ansible-core==2.16.* community.docker==3.9.0
+  apk add --no-cache openssh-client bash git curl zstd \
+    && pip install --no-cache-dir ansible-core==2.16.*
 
 .ssh_setup: &ssh_setup |
   mkdir -p ~/.ssh
@@ -20,14 +19,12 @@
 variables:
   FRONTEND_DIR: "frontend"
   BACKEND_DIR: "roborally/roborally"
-  FRONTEND_IMAGE: "$CI_REGISTRY_IMAGE/frontend"
-  BACKEND_IMAGE: "$CI_REGISTRY_IMAGE/backend"
   DEPLOY_USER: "deploy"
 
 # ---------- Deploy: Staging (dev) ----------
 deploy:staging:
   stage: deploy
-  needs: ["frontend:docker:build", "backend:docker:build"]
+  needs: ["images:build:package"]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       when: never
@@ -45,7 +42,6 @@ deploy:staging:
     - *ssh_setup
   script:
     - |
-      TAG_BRANCH="$CI_COMMIT_REF_SLUG"
       WEB_URL_DEFAULT="http://se2-e.compute.dtu.dk:8000"
       API_URL_DEFAULT="http://se2-e.compute.dtu.dk:8081"
       export STAGING_WEB_URL="${STAGING_WEB_URL:-$WEB_URL_DEFAULT}"
@@ -54,7 +50,7 @@ deploy:staging:
       echo "Staging API: $STAGING_API_URL"
     - |
       ansible-playbook -i "$TARGET_HOST," -u "${DEPLOY_USER:-deploy}" infra/ansible/playbooks/deploy.yml \
-        --extra-vars "frontend_image=$FRONTEND_IMAGE backend_image=$BACKEND_IMAGE tag=$TAG_BRANCH env=staging registry=$CI_REGISTRY registry_user=$CI_REGISTRY_USER registry_password=$CI_REGISTRY_PASSWORD enable_traefik=false frontend_backend_url=$STAGING_API_URL spring_profiles_active=production frontend_port=8000 backend_port=8081 db_url=$STAGING_DB_URL db_user=$STAGING_DB_USER db_password=$STAGING_DB_PASSWORD"
+        --extra-vars "env=staging tag_sha=$CI_COMMIT_SHORT_SHA frontend_tar=$CI_PROJECT_DIR/infra/artifacts/frontend-$CI_COMMIT_SHORT_SHA.tar.zst backend_tar=$CI_PROJECT_DIR/infra/artifacts/backend-$CI_COMMIT_SHORT_SHA.tar.zst enable_traefik=false frontend_backend_url=$STAGING_API_URL spring_profiles_active=production frontend_port=8000 backend_port=8081"
 
 smoke:staging:
   stage: smoke
@@ -73,11 +69,13 @@ smoke:staging:
 # ---------- Deploy: Production (main) ----------
 deploy:production:
   stage: deploy
-  needs: ["frontend:docker:build", "backend:docker:build"]
+  needs: ["images:build:package"]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       when: never
     - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+      allow_failure: false
   <<: *ansible_image
   variables:
     ANSIBLE_HOST_KEY_CHECKING: "False"
@@ -91,7 +89,6 @@ deploy:production:
     - *ssh_setup
   script:
     - |
-      TAG_BRANCH="$CI_COMMIT_REF_SLUG"
       WEB_URL_DEFAULT="https://se2-e.compute.dtu.dk"
       API_URL_DEFAULT="https://se2-e.compute.dtu.dk:8080"
       export PRODUCTION_WEB_URL="${PRODUCTION_WEB_URL:-$WEB_URL_DEFAULT}"
@@ -100,7 +97,7 @@ deploy:production:
       echo "Production API: $PRODUCTION_API_URL"
     - |
       ansible-playbook -i "$TARGET_HOST," -u "${DEPLOY_USER:-deploy}" infra/ansible/playbooks/deploy.yml \
-        --extra-vars "frontend_image=$FRONTEND_IMAGE backend_image=$BACKEND_IMAGE tag=$TAG_BRANCH env=production registry=$CI_REGISTRY registry_user=$CI_REGISTRY_USER registry_password=$CI_REGISTRY_PASSWORD enable_traefik=true frontend_domain=se2-e.compute.dtu.dk tls_email=admin@se2-e.compute.dtu.dk frontend_backend_url=$PRODUCTION_API_URL spring_profiles_active=production"
+        --extra-vars "env=production tag_sha=$CI_COMMIT_SHORT_SHA frontend_tar=$CI_PROJECT_DIR/infra/artifacts/frontend-$CI_COMMIT_SHORT_SHA.tar.zst backend_tar=$CI_PROJECT_DIR/infra/artifacts/backend-$CI_COMMIT_SHORT_SHA.tar.zst enable_traefik=true frontend_domain=se2-e.compute.dtu.dk tls_email=admin@se2-e.compute.dtu.dk frontend_backend_url=$PRODUCTION_API_URL spring_profiles_active=production"
 
 smoke:production:
   stage: smoke
