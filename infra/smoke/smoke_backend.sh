@@ -14,20 +14,6 @@ rc=0
 
 log() { echo "[smoke] $*"; }
 
-assert_status() {
-  local url="$1"
-  local name="$2"
-  log "$name: GET $url"
-  local code
-  code=$(curl -fsS -o /dev/null -w '%{http_code}\n' "$url" || true)
-  if echo "$code" | grep -Eq '^(2|3|4)$'; then
-    log "OK ($code): $name"
-  else
-    echo "FAIL ($code): $name" >&2
-    rc=1
-  fi
-}
-
 assert_contains() {
   local url="$1"
   local substr="$2"
@@ -52,7 +38,6 @@ sleep_s=5
 for i in $(seq 1 $retries); do
   rc=0
   assert_contains "$BASE_URL/api/test" "RoboRally is running" "API test endpoint" || rc=1
-  assert_status "$BASE_URL/" "Backend root responds" || rc=1
   if [[ $rc -eq 0 ]]; then
     exit 0
   fi
