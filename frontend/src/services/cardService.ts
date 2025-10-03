@@ -1,5 +1,5 @@
 import type { RoboRallyCard, HandCard, ProgrammingCard } from '@/types/cards'
-import { generateMockDeck, generatePlayerHand, mockDeck, mockPlayerHand } from './mockCards'
+import { generateDeck, generatePlayerHand } from './cardData'
 
 export interface CardService {
   getDeck: () => RoboRallyCard[]
@@ -10,9 +10,9 @@ export interface CardService {
   shuffleDeck: (deck: RoboRallyCard[]) => RoboRallyCard[]
 }
 
-class MockCardService implements CardService {
+class CardServiceImplementation implements CardService {
   private playerHands: Map<string, HandCard[]> = new Map()
-  private deck: RoboRallyCard[] = generateMockDeck()
+  private deck: RoboRallyCard[] = generateDeck()
 
   getDeck(): RoboRallyCard[] {
     return [...this.deck]
@@ -91,10 +91,31 @@ class MockCardService implements CardService {
     const hand = this.playerHands.get(playerId) || []
     return hand.filter(card => card.selected)
   }
+
+  // Update player hand in internal storage
+  updatePlayerHand(playerId: string, updatedHand: HandCard[]): void {
+    this.playerHands.set(playerId, updatedHand)
+  }
+
+  // Select card and update internal storage
+  selectCardForPlayer(playerId: string, cardId: string): HandCard[] {
+    const hand = this.playerHands.get(playerId) || []
+    const updatedHand = this.selectCard(hand, cardId)
+    this.playerHands.set(playerId, updatedHand)
+    return updatedHand
+  }
+
+  // Deselect card and update internal storage
+  deselectCardForPlayer(playerId: string, cardId: string): HandCard[] {
+    const hand = this.playerHands.get(playerId) || []
+    const updatedHand = this.deselectCard(hand, cardId)
+    this.playerHands.set(playerId, updatedHand)
+    return updatedHand
+  }
 }
 
 // Export singleton instance
-export const cardService = new MockCardService()
+export const cardService = new CardServiceImplementation()
 
 // Export types for convenience
 export type { RoboRallyCard, HandCard, ProgrammingCard }
