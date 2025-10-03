@@ -1,0 +1,114 @@
+# CD jobs (deploy + smoke)
+# This file is included by the root .gitlab-ci.yml
+
+.ansible_image: &ansible_image
+  image: python:3.12-alpine
+
+.install_ansible: &install_ansible |
+  apk add --no-cache openssh-client bash git curl docker-cli \
+    && pip install --no-cache-dir ansible-core==2.16.*
+
+.ssh_setup: &ssh_setup |
+  mkdir -p ~/.ssh
+  echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-keygen -y -f /dev/stdin >/dev/null 2>&1 || true
+  eval $(ssh-agent -s)
+  echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+  ssh-keyscan -t rsa "$TARGET_HOST" >> ~/.ssh/known_hosts
+  chmod 600 ~/.ssh/*
+
+variables:
+  FRONTEND_DIR: "frontend"
+  BACKEND_DIR: "roborally/roborally"
+  DEPLOY_USER: "deploy"
+
+# ---------- Deploy: Staging (dev) ----------
+deploy:staging:
+  stage: deploy
+  needs: ["docker:build-test"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+  <<: *ansible_image
+  variables:
+    ANSIBLE_HOST_KEY_CHECKING: "False"
+  environment:
+    name: staging
+    url: $STAGING_WEB_URL
+  before_script:
+    - *install_ansible
+    - export TARGET_HOST="${STAGING_HOST:-se2-e.compute.dtu.dk}"
+    - export SSH_PRIVATE_KEY="${STAGING_SSH_PRIVATE_KEY:?Set STAGING_SSH_PRIVATE_KEY in CI variables}"
+    - *ssh_setup
+  script:
+    - |
+      WEB_URL_DEFAULT="http://se2-e.compute.dtu.dk:8000"
+      API_URL_DEFAULT="http://se2-e.compute.dtu.dk:8081"
+      export STAGING_WEB_URL="${STAGING_WEB_URL:-$WEB_URL_DEFAULT}"
+      export STAGING_API_URL="${STAGING_API_URL:-$API_URL_DEFAULT}"
+      echo "Staging WEB: $STAGING_WEB_URL"
+      echo "Staging API: $STAGING_API_URL"
+    - |
+      ansible-playbook -i "$TARGET_HOST," -u "${STAGING_DEPLOY_USER:-${DEPLOY_USER:-deploy}}" infra/ansible/playbooks/deploy.yml \
+        --extra-vars "env=staging git_repo=$CI_REPOSITORY_URL git_ref=$CI_COMMIT_SHA enable_traefik=false frontend_backend_url=$STAGING_API_URL spring_profiles_active=production frontend_port=8000 backend_port=8081"
+
+smoke:staging:
+  stage: smoke
+  needs: [deploy:staging]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache curl bash
+  script:
+    - bash infra/smoke/smoke_frontend.sh "${STAGING_WEB_URL:-http://se2-e.compute.dtu.dk:8000}"
+    - bash infra/smoke/smoke_backend.sh "${STAGING_API_URL:-http://se2-e.compute.dtu.dk:8081}"
+
+# ---------- Deploy: Production (main) ----------
+deploy:production:
+  stage: deploy
+  needs: ["docker:build-test"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+      allow_failure: false
+  <<: *ansible_image
+  variables:
+    ANSIBLE_HOST_KEY_CHECKING: "False"
+  environment:
+    name: production
+    url: $PRODUCTION_WEB_URL
+  before_script:
+    - *install_ansible
+    - export TARGET_HOST="se2-e.compute.dtu.dk"
+    - export SSH_PRIVATE_KEY="${PRODUCTION_SSH_PRIVATE_KEY:?Set PRODUCTION_SSH_PRIVATE_KEY in CI variables}"
+    - *ssh_setup
+  script:
+    - |
+      WEB_URL_DEFAULT="http://se2-e.compute.dtu.dk"
+      API_URL_DEFAULT="http://se2-e.compute.dtu.dk:8080"
+      export PRODUCTION_WEB_URL="${PRODUCTION_WEB_URL:-$WEB_URL_DEFAULT}"
+      export PRODUCTION_API_URL="${PRODUCTION_API_URL:-$API_URL_DEFAULT}"
+      echo "Production WEB: $PRODUCTION_WEB_URL"
+      echo "Production API: $PRODUCTION_API_URL"
+    - |
+      ansible-playbook -i "$TARGET_HOST," -u "${PRODUCTION_DEPLOY_USER:-${DEPLOY_USER:-deploy}}" infra/ansible/playbooks/deploy.yml \
+        --extra-vars "env=production git_repo=$CI_REPOSITORY_URL git_ref=$CI_COMMIT_SHA enable_traefik=false frontend_port=80 backend_port=8080 frontend_backend_url=$PRODUCTION_API_URL spring_profiles_active=production"
+
+smoke:production:
+  stage: smoke
+  needs: [deploy:production]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache curl bash
+  script:
+    - bash infra/smoke/smoke_frontend.sh "${PRODUCTION_WEB_URL:-http://se2-e.compute.dtu.dk}"
+    - bash infra/smoke/smoke_backend.sh "${PRODUCTION_API_URL:-http://se2-e.compute.dtu.dk:8080}"
