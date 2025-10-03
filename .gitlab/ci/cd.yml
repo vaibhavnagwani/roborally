@@ -6,7 +6,8 @@
 
 .install_ansible: &install_ansible |
   apk add --no-cache openssh-client bash git curl docker-cli \
-    && pip install --no-cache-dir ansible-core==2.16.*
+    && pip install --no-cache-dir ansible-core==2.16.* \
+    && ansible-galaxy collection install -r infra/ansible/requirements.yml
 
 .ssh_setup: &ssh_setup |
   mkdir -p ~/.ssh
