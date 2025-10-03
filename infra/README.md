@@ -24,39 +24,37 @@ The playbook runs without sudo privileges. Pre-provision the target host with:
   - Verify: `id -nG | tr ' ' '\n' | grep -x docker`
 - SSH key-based authentication configured for the deploy user
 
-### Network/Firewall
-- **Staging** (dev branch): ports `8000` (frontend) and `8081` (backend)
-- **Production** (main branch): ports `80`, `443` (Traefik HTTPS), and `8080` (backend API)
-
 ### Directory permissions
 - Deploy user can create directories under `/opt/roborally/`
 
 The playbook includes preflight checks that will fail fast if any requirements are missing.
 
 ## Usage (manual)
-You can deploy manually without CI by providing the Git repository URL and commit reference.
 
-Staging (dev): direct ports on se2-e.compute.dtu.dk
+**For detailed deployment scenarios, variables, and complete examples, see [`docs/deployment.md`](../docs/deployment.md).**
+
+Basic usage pattern:
 ```bash
-ansible-playbook -i "se2-e.compute.dtu.dk," infra/ansible/playbooks/deploy.yml \
-  --extra-vars "env=staging \
+ansible-playbook -i "se2-e.compute.dtu.dk," \
+  --private-key ~/.ssh/id_rsa \
+  -u <DEPLOY_USER> \
+  infra/ansible/playbooks/deploy.yml \
+  --extra-vars "env=<staging|production> \
                 git_repo=<GIT_REPOSITORY_URL> \
                 git_ref=<COMMIT_SHA_OR_BRANCH> \
-                enable_traefik=false frontend_port=8000 backend_port=8081 \
-                frontend_backend_url=http://se2-e.compute.dtu.dk:8081 \
-                spring_profiles_active=production"
+                [additional variables...]"
 ```
 
-Production (main): Traefik + HTTPS on se2-e.compute.dtu.dk
-```bash
-ansible-playbook -i "se2-e.compute.dtu.dk," infra/ansible/playbooks/deploy.yml \
-  --extra-vars "env=production \
-                git_repo=<GIT_REPOSITORY_URL> \
-                git_ref=<COMMIT_SHA_OR_BRANCH> \
-                enable_traefik=true frontend_domain=se2-e.compute.dtu.dk \
-                tls_email=admin@se2-e.compute.dtu.dk \
-                frontend_backend_url=https://se2-e.compute.dtu.dk:8080 \
-                spring_profiles_active=production"
-```
+## CI/CD Integration
+- The CI/CD pipeline (see [`docs/pipeline.md`](../docs/pipeline.md)) automates deployment using this playbook.
+- The deploy user (`-u <DEPLOY_USER>`) can be set via a GitLab CI/CD environment variable (e.g., `DEPLOY_USER`).
+- If you set `DEPLOY_USER` in the GitLab environment, it will be used by the pipeline. You can override it by passing `-u` manually when running Ansible yourself.
+- For full pipeline logic and environment variable usage, see [`docs/pipeline.md`](../docs/pipeline.md).
 
-See `docs/deployment.md` for variables and scenarios (ports vs. Traefik, optional external DB, firewall notes).
+## Documentation
+
+- **Infrastructure setup and basic usage**: This document
+- **Detailed deployment scenarios and variables**: [`docs/deployment.md`](../docs/deployment.md)
+- **CI/CD pipeline logic and automation**: [`docs/pipeline.md`](../docs/pipeline.md)
+
+> **Note:** This README focuses on infrastructure setup and basic playbook usage. Avoid duplicating deployment scenarios or variable details here - refer to the deployment documentation instead.
