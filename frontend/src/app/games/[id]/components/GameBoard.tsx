@@ -12,6 +12,21 @@ export default function GameBoard({ board, players }: GameBoardProps) {
   const rows = board.boardSpace[1]
   const cols = board.boardSpace[0]
 
+  // Unique colors for each player from styleguide
+  const playerColors = [
+    "var(--color-accent-blue)",
+    "var(--color-accent-green)",
+    "var(--color-accent-yellow)",
+    "var(--color-accent-teal)",
+  ]
+
+  function getTextColor(bg: string) {
+    // Use white for dark backgrounds, black for light backgrounds
+    if (bg.includes("blue") || bg.includes("green") || bg.includes("purple")) return "white"
+    if (bg.includes("yellow") || bg.includes("orange") || bg.includes("teal")) return "black"
+    return "white"
+  }
+
   const getRotation = (orientation: number) => {
     const rotationMap = ["rotate(180deg)", "rotate(90deg)", "rotate(0deg)", "rotate(-90deg)"]
     return rotationMap[orientation] || "rotate(0deg)"
@@ -38,6 +53,10 @@ export default function GameBoard({ board, players }: GameBoardProps) {
               p => p.pion.position[0] === x && p.pion.position[1] === y
             )
 
+            const colorIdx = playerHere ? parseInt(playerHere.id, 10) - 1 : 0
+            const robotColor = playerHere ? playerColors[colorIdx % playerColors.length] : "var(--color-bg-secondary)"
+            const robotBorder = playerHere ? `2px solid ${robotColor}` : "1px solid var(--color-border)"
+
             return (
               <div
                 key={index}
@@ -46,12 +65,8 @@ export default function GameBoard({ board, players }: GameBoardProps) {
                   width: 65,
                   height: 65,
                   padding: "var(--space-1)",
-                  backgroundColor: playerHere
-                    ? "var(--color-robot-purple-light)"
-                    : "var(--color-bg-secondary)",
-                  border: playerHere
-                    ? "2px solid var(--color-robot-purple)"
-                    : "1px solid var(--color-border)",
+                  backgroundColor: playerHere ? robotColor : "var(--color-bg-secondary)",
+                  border: robotBorder,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -60,17 +75,9 @@ export default function GameBoard({ board, players }: GameBoardProps) {
                 }}
               >
                 {playerHere && (
-                  <div
-                    style={{
-                      width: 0,
-                      height: 0,
-                      borderLeft: "10px solid transparent",
-                      borderRight: "10px solid transparent",
-                      borderBottom: "15px solid var(--color-robot-purple)",
-                      transform: getRotation(playerHere.pion.orientation),
-                      filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.3))",
-                    }}
-                  />
+                  <svg width="32" height="32" style={{ transform: getRotation(playerHere.pion.orientation) }}>
+                    <polygon points="16,4 28,28 4,28" fill={robotColor} stroke={getTextColor(robotColor)} strokeWidth="4" />
+                  </svg>
                 )}
               </div>
             )

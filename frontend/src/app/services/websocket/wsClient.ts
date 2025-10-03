@@ -1,6 +1,7 @@
 import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import type { WSConnection, WSEvent } from './wsTypes'
+import type { StompSubscription } from '@stomp/stompjs'
 
 class WebSocketClient implements WSConnection {
   private client: Client
@@ -65,7 +66,7 @@ class WebSocketClient implements WSConnection {
 
   subscribeToGame(gameId: string, callback: (event: WSEvent) => void): () => void {
     const topic = `/topic/game/${gameId}`
-    let subscription: any = null
+    let subscription: StompSubscription | null = null
 
     const doSubscribe = () => {
       subscription = this.client.subscribe(topic, (message) => {
