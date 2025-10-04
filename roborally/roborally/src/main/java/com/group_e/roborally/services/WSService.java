@@ -1,12 +1,14 @@
 package com.group_e.roborally.services;
 
 import com.group_e.roborally.dtos.GameEvent;
+import com.group_e.roborally.dtos.RoundEvent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class WSService {
@@ -19,19 +21,10 @@ public class WSService {
 
     // ---- generic helpers ----
     public void gameEvent(String gameId, String type, Map<String, Object> payload) {
-        // in service:
         msg.convertAndSend("/topic/game/" + gameId, new GameEvent(type, gameId, payload, Instant.now()));
     }
-/*
-    public void lobbyEvent(String type, Map<String, Object> payload) {
-        var evt = Map.of(
-                "type", type,
-                "payload", payload,
-                "ts", Instant.now().toString()
-        );
-        msg.convertAndSend("/topic/lobby", evt);
-    }
-*/
+
+
     // ---- convenience for your case ----
     public void gameStatusChanged(String gameId, String status) {
         gameEvent(gameId, "GAME_STATUS_CHANGED", Map.of("status", status));
@@ -41,5 +34,18 @@ public class WSService {
     public void sendGameStatus(String gameId, String status) {
         msg.convertAndSend("/topic/game-status/" + gameId, status); // legacy
         gameStatusChanged(gameId, status);                           // new envelope
+    }
+
+    public void roundPhaseChanged(UUID gameId, UUID roundId, String phase) {
+        RoundEvent event = new RoundEvent(
+                "ROUND_PHASE_CHANGED",
+                gameId.toString(),
+                roundId.toString(),
+                phase,
+                Instant.now()
+        );
+
+        msg.convertAndSend("/topic/round-phase/" + roundId, event);
+
     }
 }
