@@ -35,7 +35,7 @@ public class GameService {
         try{
             var user = userService.getUserById(userId);
             Game game = new Game(user, name, width, height, numberOfPlayers);
-
+            game.setCreateTime(Instant.now());
             gameRepo.save(game);
 
             var board = boardService.createBoardForTheGame(game, width, height);

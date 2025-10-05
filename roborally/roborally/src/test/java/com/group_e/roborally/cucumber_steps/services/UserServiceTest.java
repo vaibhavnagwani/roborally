@@ -3,6 +3,7 @@ package com.group_e.roborally.cucumber_steps.services;
 import com.group_e.roborally.model.User;
 import com.group_e.roborally.services.UserService;
 import io.cucumber.java.After;
+import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
