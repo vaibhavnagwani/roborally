@@ -26,6 +26,7 @@ package com.group_e.roborally.model;/*
  * @author Ekkart Kindler, ekki@dtu.dk
  *
  */
+
 public enum Command {
 
     // This is a very simplistic way of realizing different commands.

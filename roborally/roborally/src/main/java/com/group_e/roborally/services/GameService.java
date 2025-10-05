@@ -7,9 +7,11 @@ import java.util.List;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.GameRepo;
 import com.group_e.roborally.repositories.UserRepo;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -30,6 +32,11 @@ public class GameService {
     private UserRepo userRepo;
     @Autowired
     private WSService wsService;
+    @Autowired
+    private RoundService roundService;
+    @Autowired
+    private PlayerMatService playerMatService;
+
 
     public Game createGame(UUID userId, String name, int width, int height, int numberOfPlayers) {
         try{
@@ -81,15 +88,29 @@ public class GameService {
 
         game.setCreateTime(now);
 
-        Round firstRound = new Round(game, 1,now);
+        Round firstRound = roundService.startRound(game, now);
         game.addRound(firstRound);
 
-        gameRepo.save(game);
+        /*
+        // Create a mat for each player for this round
+        for (Player p : getAllPlayersInGame(gameId)) {
+            playerMatService.ensureMatForRound(p.getId(), firstRound);
+        }
 
+         */
+
+        gameRepo.save(game);
         wsService.gameStatusChanged(gameId.toString(), GameStatus.IN_PROGRESS.toString());
 
         return game;
     }
+
+
+    public List<Command> getCardDeckForAPlayer(){
+        return playerMatService.getRandomCardsForAPlayer();
+    }
+
+
 
     public List<Game> getAllGames() {
         return gameRepo.findAll();
@@ -99,6 +120,10 @@ public class GameService {
         var game = gameRepo.findById(gameId).get();
         var allPlayers = playerService.getAllPlayersInGame(game.getBoard());
         return allPlayers;
+    }
+
+    public Player getPlayerById(UUID playerId) {
+        return playerService.getPlayerById(playerId);
     }
 
 
@@ -121,6 +146,7 @@ public class GameService {
         else{
             board.assignPLayerToColour(newPlayer, colour);
         }
+        // Save the player and get the managed entity with an id
         playerService.createPlayer(newPlayer);
 
         var freeSpace = playerPositionService.getFreeSpaceOnBoard(board);
@@ -143,4 +169,28 @@ public class GameService {
     public void deleteGame(Game game){
         gameRepo.delete(game);
     }
+
+    public Game getStatus(UUID gameId) {
+        return gameRepo.findById(gameId)
+                .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));
+    }
+
+    @Transactional
+    public void submitSelectedCards(UUID gameId, UUID playerId, List<Command> selectedCards) {
+        Game game = gameRepo.findById(gameId)
+                .orElseThrow(() -> new RuntimeException("Game not found"));
+        Player player = playerService.getPlayerById(playerId);
+
+        if (!player.getBoard().getGame().getId().equals(gameId))
+            throw new RuntimeException("Player not part of this game");
+
+
+        Round activeRound = roundService.getActiveRound(gameId);
+        if (activeRound == null)
+            throw new RuntimeException("No active round for this game");
+
+        playerMatService.setSelectedCards(playerId, activeRound, selectedCards);
+    }
+
+
 }

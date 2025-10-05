@@ -45,15 +45,15 @@ import java.util.concurrent.ThreadLocalRandom;
 @Setter
 public class Player extends BoardElement { // aka teh robot
 
-    final public static int NO_REGISTERS = 5;
-    final public static int NO_CARDS = 8;
-
     private String name;
 
     @ManyToOne(optional = true, fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id", nullable = true)
     @JsonIgnore
     private User user;
+
+    @OneToOne(mappedBy = "player", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    private PlayerMat mat;
 
     private Colour colour;
 

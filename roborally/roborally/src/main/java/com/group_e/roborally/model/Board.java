@@ -69,7 +69,7 @@ public class Board  {
     @JsonManagedReference
     private List<BoardElementPosition> positions = new ArrayList<>();
 
-    private Phase phase = Phase.PROGRAMMING;
+    // I have deleted from here ---> private Phase phase = Phase.PROGRAMMING;   this is moved to round object since the round has the phases
 
     @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
@@ -183,13 +183,6 @@ public class Board  {
         this.game = game;
     }
 
-    public Phase getPhase() {
-        return phase;
-    }
-
-    public void setPhase(Phase phase) {
-        this.phase = phase;
-    }
 
     public List<Space> getSpaces() {
         return spaces;
