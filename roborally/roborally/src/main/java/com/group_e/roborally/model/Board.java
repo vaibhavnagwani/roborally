@@ -78,10 +78,10 @@ public class Board  {
 
     public Board(int width, int height,  String boardName) {
         this.boardName = boardName;
-        this.width = width;
+        this.width = width + 2;
         this.height = height;
-        for (int x = 0; x < width; x++) {
-            for(int y = 0; y < height; y++) {
+        for (int x = 0; x < this.width; x++) {
+            for(int y = 0; y < this.height; y++) {
                 Space space = new Space(this, x, y);
                 spaces.add(space);
             }

@@ -127,7 +127,7 @@ public class GameService {
         }
         playerService.createPlayer(newPlayer);
 
-        var freeSpace = playerPositionService.getFreeSpaceOnBoard(board);
+        var freeSpace = playerPositionService.getFreeSpaceInTheStartingArea(board);
         playerPositionService.addPlayerToPosition(newPlayer, freeSpace, 1, 1, board);
 
     }
