@@ -1,15 +1,14 @@
 package com.group_e.roborally.services;
 
-import com.group_e.roborally.model.Game;
 import com.group_e.roborally.model.Phase;
 import com.group_e.roborally.model.Round;
+import com.group_e.roborally.repositories.GameRepo;
 import com.group_e.roborally.repositories.RoundRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.UUID;
-
 @Service
 public class RoundService {
 
@@ -17,6 +16,12 @@ public class RoundService {
     private PlayerMatService playerMatService;
     @Autowired
     private RoundRepo roundRepo;
+    @Autowired
+    private GameRepo gameRepo;
+
+    @Autowired
+    private WSService wsService;
+
 
     public Round createRound(UUID gameId) {
         var now = Instant.now();
@@ -37,17 +42,22 @@ public class RoundService {
         var round = roundRepo.findById(roundId).get();
 
         round.setPhase(phase);
+        roundRepo.save(round);
+        wsService.roundPhaseChanged(gameId, round.getId(), phase.toString());
+
+    }
+
+
     public void endRound(Round round) {
         round.setActive(false);
         roundRepo.save(round);
-        wsService.roundPhaseChanged(gameId, round.getId(), phase.toString());
     }
 
-    }
+
     public Round getActiveRound(UUID gameId) {
         return roundRepo.findByGame_IdAndActiveTrue(gameId)
                 .orElseThrow(() -> new IllegalStateException("No active round for game " + gameId));
-
+    }
     public Round getRoundById(UUID roundId) {
         return roundRepo.findById(roundId).get();
     }
