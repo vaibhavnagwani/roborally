@@ -45,13 +45,24 @@ public class PlayerPositionServiceTest {
         board = game.getBoard();
         assertEquals(board.getBoardName(), arg0);
     }
+
+    @And("the Board has {int} columns appended to the original {int}")
+    public void theBoardHasColumnsAppendedToTheOriginal(int additionalColumns, int originalColumns) {
+        assertEquals(board.getWidth() - originalColumns, additionalColumns);
+    }
+
     @Then("the player is placed on a an empty Space on the Board")
     public void thePlayerIsPlacedOnAnEmptySpaceOnTheBoard() {
         assertFalse(board.getPositions().isEmpty(), "Board should have player positions");
 
-        BoardElementPosition pp = board.getPositions().get(0);
-        assertNotNull(pp.getBoardElement(), "Player should be assigned");
-        assertNotNull(pp.getSpace(), "Space should be assigned");
+        boardElementPosition = board.getPositions().get(0);
+        assertNotNull(boardElementPosition.getBoardElement(), "Player should be assigned");
+        assertNotNull(boardElementPosition.getSpace(), "Space should be assigned");
+    }
+
+    @And("the player's position is in the extra columns")
+    public void thePlayerSPositionIsInTheExtraColumns() {
+        assertTrue(boardElementPosition.getSpace().getX() == board.getWidth() - 1 || boardElementPosition.getSpace().getX() == board.getWidth() - 2);
     }
 
     @After
