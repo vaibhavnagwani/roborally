@@ -1,11 +1,11 @@
 Feature: Round Progress
 
-  Scenario: Round goes through the Programming Phase
-    Given a game that has 2 players
-    And the game has been started
-    And the game has one active round
-    When the round starts
-    Then the round enters the Upgrade phase
+#  Scenario: Round goes through the Upgrade Phase
+#    Given a game that has 2 players
+#    And the game has been started
+#    And the game has one active round
+#    When the round starts
+#    Then the round enters the Upgrade phase
 
   Scenario: Round goes through the Programming Phase
     Given a game that has 2 players

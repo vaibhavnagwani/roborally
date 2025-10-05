@@ -77,7 +77,7 @@ const baseCards: Omit<RoboRallyCard, 'id'>[] = [
 ]
 
 // Generate a full deck with proper distribution
-export const generateMockDeck = (): RoboRallyCard[] => {
+export const generateDeck = (): RoboRallyCard[] => {
   const deck: RoboRallyCard[] = []
   
   // Standard Robo Rally card distribution
@@ -124,6 +124,5 @@ export const getCardByType = (type: string): Omit<RoboRallyCard, "id"> | undefin
   return baseCards.find(card => card.type === type)
 }
 
-// Mock deck for immediate use
-export const mockDeck = generateMockDeck()
-export const mockPlayerHand = generatePlayerHand(mockDeck, 9)
+// Export base cards for reference
+export { baseCards }

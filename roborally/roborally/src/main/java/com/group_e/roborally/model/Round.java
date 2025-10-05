@@ -47,6 +47,29 @@ public class Round {
         return roundNumber;
     }
 
+    public void setGame(Game game) {
+        this.game = game;
+    }
+
+    public void setRoundNumber(int roundNumber) {
+        this.roundNumber = roundNumber;
+    }
+
+    public Instant getStartedAt() {
+        return startedAt;
+    }
+
+    public void setStartedAt(Instant startedAt) {
+        this.startedAt = startedAt;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
 
     public Phase getPhase() {
         return phase;
@@ -56,4 +79,11 @@ public class Round {
         this.phase = phase;
     }
 
+    public List<Movement> getMovements() {
+        return movements;
+    }
+
+    public void setMovements(List<Movement> movements) {
+        this.movements = movements;
+    }
 }

@@ -18,32 +18,37 @@ public class RoundService {
     @Autowired
     private RoundRepo roundRepo;
 
-    public Round startRound(Game game, Instant now) {
-        // Next round number (1 if none yet)
-        int nextNo = roundRepo.findTopByGame_IdOrderByRoundNumberDesc(game.getId())
-                .map(r -> r.getRoundNumber() + 1)
-                .orElse(1);
+    public Round createRound(UUID gameId) {
+        var now = Instant.now();
 
-        // Mark any existing round inactive (optional; safe to skip if you only ever create one)
-        roundRepo.findByGame_IdAndActiveTrue(game.getId())
-                .ifPresent(r -> r.setActive(false));
+        var game = gameRepo.findById(gameId).get();
+        int numberOfExistentRounds = game.getRounds().size();
 
-        Round round = new Round(game, nextNo, now);
+        int newRoundNumber = numberOfExistentRounds + 1;
+
+        // the round is automatically created in the Programming phase
+        Round round = new Round(game, newRoundNumber, now);
         round.setActive(true);
-        round.setPhase(Phase.PROGRAMMING);
-        return roundRepo.save(round);   // persist and get an id
+
+        return roundRepo.save(round);
     }
 
+    public void setRoundPhase(UUID gameId, UUID  roundId, Phase phase) {
+        var round = roundRepo.findById(roundId).get();
 
-
+        round.setPhase(phase);
     public void endRound(Round round) {
         round.setActive(false);
         roundRepo.save(round);
+        wsService.roundPhaseChanged(gameId, round.getId(), phase.toString());
     }
 
+    }
     public Round getActiveRound(UUID gameId) {
         return roundRepo.findByGame_IdAndActiveTrue(gameId)
                 .orElseThrow(() -> new IllegalStateException("No active round for game " + gameId));
 
+    public Round getRoundById(UUID roundId) {
+        return roundRepo.findById(roundId).get();
     }
 }

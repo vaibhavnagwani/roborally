@@ -7,11 +7,9 @@ import java.util.List;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.GameRepo;
 import com.group_e.roborally.repositories.UserRepo;
-import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -89,18 +87,15 @@ public class GameService {
         game.setCreateTime(now);
 
         Round firstRound = roundService.startRound(game, now);
+        var firstRound = roundService.createRound(game.getId());
         game.addRound(firstRound);
 
-        /*
-        // Create a mat for each player for this round
-        for (Player p : getAllPlayersInGame(gameId)) {
-            playerMatService.ensureMatForRound(p.getId(), firstRound);
-        }
-
-         */
-
         gameRepo.save(game);
+
         wsService.gameStatusChanged(gameId.toString(), GameStatus.IN_PROGRESS.toString());
+
+        // Doinf this to fire the event that a round changed its phase
+        roundService.setRoundPhase(game.getId(), firstRound.getId(), Phase.PROGRAMMING);
 
         return game;
     }
@@ -146,10 +141,9 @@ public class GameService {
         else{
             board.assignPLayerToColour(newPlayer, colour);
         }
-        // Save the player and get the managed entity with an id
         playerService.createPlayer(newPlayer);
 
-        var freeSpace = playerPositionService.getFreeSpaceOnBoard(board);
+        var freeSpace = playerPositionService.getFreeSpaceInTheStartingArea(board);
         playerPositionService.addPlayerToPosition(newPlayer, freeSpace, 1, 1, board);
 
     }
