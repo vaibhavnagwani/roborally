@@ -23,6 +23,24 @@ const http: AxiosInstance = axios.create({
   headers: { Accept: 'application/json' },
 })
 
+// Request interceptor to add JWT token to requests
+http.interceptors.request.use(
+  (config) => {
+    // Only add token if we're in browser environment
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('rr_jwt_token')
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`
+      }
+    }
+    return config
+  },
+  (error) => {
+    return Promise.reject(error)
+  }
+)
+
+// Response interceptor for error handling and token validation
 http.interceptors.response.use(
   (res) => res,
   (error: AxiosError) => {
@@ -32,6 +50,18 @@ http.interceptors.response.use(
       message: extractErrorMessage(data, error.message || 'Request failed'),
       details: data,
     }
+    
+    // Handle authentication errors
+    if (error.response?.status === 401) {
+      // Token is invalid or expired, clear session
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('rr_jwt_token')
+        localStorage.removeItem('rr_user_session')
+        // Dispatch event for components to react to logout
+        window.dispatchEvent(new CustomEvent('auth:unauthorized'))
+      }
+    }
+    
     return Promise.reject(apiErr)
   }
 )

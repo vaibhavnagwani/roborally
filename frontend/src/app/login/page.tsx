@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { getUser, setUser } from '../services/auth'
 import { useRouter } from 'next/navigation'
 import { userService } from '@/services/userService'
+import Link from 'next/link'
 
 export default function LoginPage() {
   const [name, setName] = useState('')
@@ -48,6 +49,13 @@ export default function LoginPage() {
           {loading ? 'Creating...' : 'Continue'}
         </button>
       </form>
+      
+      <div style={{ textAlign: 'center', marginTop: 24, fontSize: 14, color: 'var(--color-text-secondary)' }}>
+        Don't have an account?{' '}
+        <Link href="/signup" style={{ color: 'var(--color-accent-blue)', textDecoration: 'none' }}>
+          Sign up here
+        </Link>
+      </div>
     </div>
   )
 }

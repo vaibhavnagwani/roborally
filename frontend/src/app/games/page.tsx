@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getUser } from '../services/auth'
-import type { UserSession } from '../services/auth'
+import type { User } from '@/types/api'
 import { useRouter } from 'next/navigation'
 import type { Game, JoinGameInput } from '@/types/api'
 import { gameService } from '@/services/gameService'
@@ -17,16 +17,16 @@ export default function GamesPage() {
   const [games, setGames] = useState<Game[]>([])
   const [loading, setLoading] = useState(true)
   const router = useRouter()
-  const [user, setUser] = useState<UserSession | null | undefined>(undefined)
+  const [user, setUser] = useState<User | null | undefined>(undefined)
   const [remainingColours, setRemainingColours] = useState<Record<string, string[]>>({})
 
   useEffect(() => {
     setUser(getUser())
   }, [])
 
-  const isPlayer = (g: Game, u: UserSession) => {
+  const isPlayer = (g: Game, u: User) => {
     const players = g.board?.elements ?? []
-    return players.some(p => p.userId === u.userId)
+    return players.some(p => p.userId === u.id)
   }
 
   useEffect(() => {
@@ -95,7 +95,7 @@ export default function GamesPage() {
         <Link href="/games/create" className="btn btn-primary">Create Game</Link>
       </div>
       <div style={{ marginTop: 8, color: '#666' }}>
-        {user && (<span>Welcome, <strong>{user.displayName}</strong> — {user.userId.slice(0, 8)}…</span>)}
+        {user && (<span>Welcome, <strong>{user.nickName}</strong> — {user.id.slice(0, 8)}…</span>)}
       </div>
       {loading ? <p>Loading…</p> : (
         <table style={{ width: '100%', marginTop: 16, borderCollapse: 'collapse' }}>
@@ -139,7 +139,7 @@ export default function GamesPage() {
                           if (isFull) return
                           const randomColour = coloursLeft[Math.floor(Math.random() * coloursLeft.length)]
                           const input: JoinGameInput = {
-                            userId: user!.userId,
+                            userId: user!.id,
                             gameId: id,
                             colour: randomColour
                           }
