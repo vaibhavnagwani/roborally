@@ -37,4 +37,38 @@ public class UserService {
 
         userRepo.delete(managed);
     }
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    // Register a new user with password
+    public User registerUser(String nickName, String rawPassword) {
+        if (userRepo.existsByNickName(nickName)) {
+            throw new IllegalArgumentException("User already exists");
+        }
+        String encodedPassword = passwordEncoder.encode(rawPassword);
+        User user = new User(nickName);
+        user.setPassword(encodedPassword);
+        user.setRole("ROLE_USER");
+        return userRepo.save(user);
+    }
+
+    // Check login credentials
+    public boolean checkCredentials(String nickName, String rawPassword) {
+        var userOpt = userRepo.findByNickName(nickName);
+        if (userOpt.isEmpty()) return false;
+        User user = userOpt.get();
+        return passwordEncoder.matches(rawPassword, user.getPassword());
+    }
+
+    // Load user for Spring Security
+    public UserDetails loadUserByUsername(String nickName) throws UsernameNotFoundException {
+        User user = userRepo.findByNickName(nickName)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        return new org.springframework.security.core.userdetails.User(
+                user.getNickName(),
+                user.getPassword(),
+                List.of(new SimpleGrantedAuthority(user.getRole()))
+        );
+    }
 }
