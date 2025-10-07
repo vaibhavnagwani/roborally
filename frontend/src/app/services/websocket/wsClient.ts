@@ -17,6 +17,7 @@ class WebSocketClient implements WSConnection {
       debug: (str) => {
         console.log('[WebSocket Debug]', str)
       },
+      connectHeaders: this.getAuthHeaders(),
       onConnect: () => {
         console.log('WebSocket connected')
         this.connected = true
@@ -30,6 +31,13 @@ class WebSocketClient implements WSConnection {
       },
       onStompError: (frame) => {
         console.error('STOMP error:', frame)
+        // Handle authentication errors
+        if (frame.headers?.message?.includes('Unauthorized') || frame.headers?.message?.includes('401')) {
+          console.error('WebSocket authentication failed')
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('auth:websocket-unauthorized'))
+          }
+        }
       },
       reconnectDelay: 5000,
       heartbeatIncoming: 4000,
@@ -37,10 +45,34 @@ class WebSocketClient implements WSConnection {
     })
   }
 
+  private getAuthHeaders(): Record<string, string> {
+    const headers: Record<string, string> = {}
+    
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('rr_jwt_token')
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`
+      }
+    }
+    
+    return headers
+  }
+
   connect(): void {
     if (!this.client.active) {
+      // Update auth headers before connecting
+      this.client.connectHeaders = this.getAuthHeaders()
       this.client.activate()
     }
+  }
+
+  reconnectWithAuth(): void {
+    if (this.client.active) {
+      this.disconnect()
+    }
+    // Update auth headers and reconnect
+    this.client.connectHeaders = this.getAuthHeaders()
+    this.connect()
   }
 
   disconnect(): void {

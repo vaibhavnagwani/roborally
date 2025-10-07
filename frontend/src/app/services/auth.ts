@@ -110,7 +110,7 @@ export function isAuthenticated(): boolean {
  * @param token JWT token string
  * @returns Decoded payload object or null if invalid
  */
-function parseJwtPayload(token: string): any {
+function parseJwtPayload(token: string): Record<string, unknown> | null {
   try {
     const parts = token.split('.')
     if (parts.length !== 3) {
@@ -132,7 +132,7 @@ function parseJwtPayload(token: string): any {
  */
 export function isTokenExpired(token: string): boolean {
   const payload = parseJwtPayload(token)
-  if (!payload || !payload.exp) {
+  if (!payload || typeof payload.exp !== 'number') {
     return true
   }
   
@@ -147,7 +147,7 @@ export function isTokenExpired(token: string): boolean {
  */
 export function getTokenExpiration(token: string): Date | null {
   const payload = parseJwtPayload(token)
-  if (!payload || !payload.exp) {
+  if (!payload || typeof payload.exp !== 'number') {
     return null
   }
   
@@ -165,7 +165,13 @@ export function getUsernameFromToken(token: string): string | null {
     return null
   }
   
-  return payload.sub || payload.username || null
+  const sub = payload.sub
+  const username = payload.username
+  
+  if (typeof sub === 'string') return sub
+  if (typeof username === 'string') return username
+  
+  return null
 }
 
 /**

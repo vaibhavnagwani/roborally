@@ -18,7 +18,7 @@ export default function CreateGamePage() {
     if (!user) { router.replace('/login'); return }
     setLoading(true)
     try {
-      await gameService.create({ userId: user.userId, name, width, height, numberOfPlayers: players })
+      await gameService.create({ userId: user.id, name, width, height, numberOfPlayers: players })
       router.replace('/games')
     } finally { setLoading(false) }
   }

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { RegisterUserInput } from '@/types/api'
 import { registerUser, AuthError } from '@/services/authService'
 import { useRouter } from 'next/navigation'
-import { isAuthenticated } from '@/app/services/auth'
+import { useAuth } from '@/app/contexts/AuthContext'
 import Link from 'next/link'
 import styles from './SignUpForm.module.css'
 
@@ -31,6 +31,7 @@ interface PasswordStrength {
 
 export default function SignUpForm() {
   const router = useRouter()
+  const { isLoggedIn, login } = useAuth()
   
   const [formData, setFormData] = useState<SignUpFormData>({
     username: '',
@@ -50,10 +51,10 @@ export default function SignUpForm() {
 
   // Redirect if already authenticated
   useEffect(() => {
-    if (isAuthenticated()) {
+    if (isLoggedIn) {
       router.replace('/games')
     }
-  }, [router])
+  }, [isLoggedIn, router])
 
   // Password strength validation
   const validatePasswordStrength = (password: string): PasswordStrength => {
@@ -174,10 +175,16 @@ export default function SignUpForm() {
 
     try {
       const { confirmPassword, ...registrationData } = formData
-      await registerUser(registrationData)
+      const response = await registerUser(registrationData)
       
-      // Redirect to login page with success message
-      router.push('/login?registered=true')
+      // Log the user in automatically after successful registration
+      login({
+        token: response.token,
+        user: response.user
+      })
+      
+      // Redirect to games page
+      router.push('/games')
     } catch (error) {
       const authError = error as AuthError
       
