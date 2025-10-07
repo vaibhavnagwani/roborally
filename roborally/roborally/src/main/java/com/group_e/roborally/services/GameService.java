@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import java.util.Objects;
 import java.util.UUID;
 
+import static com.group_e.roborally.model.Command.*;
+
 @Service
 public class GameService {
 
@@ -127,6 +129,19 @@ public class GameService {
         playerPositionService.addPlayerToPosition(newPlayer, freeSpace, 1, 1, board);
 
     }
+
+    public void startActivationPhase(){}
+
+    public void executeCommandOnBoard(Player player, Command cmd, Board board){
+        switch (cmd) {
+            case FORWARD -> movePlayerSteps(player, board, 1);
+            case FAST_FORWARD -> movePlayerSteps(player, board, 2);
+            case LEFT -> player.setHeading(player.getHeading().prev());
+            case RIGHT -> player.setHeading(player.getHeading().next());
+        }
+    }
+
+    public void movePlayerSteps(Player player, Board board, int steps){}
 
     public List<Colour> getAvailableColours(Game game) {
         var board = game.getBoard();
