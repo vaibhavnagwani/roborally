@@ -1,9 +1,9 @@
 "use client"
 
-import { Player } from "../../manipulate_"
+import { BoardPlayer } from "@/types/api"
 
 interface RobotControlsProps {
-  activePlayer: Player | null
+  activePlayer: BoardPlayer | null
   onMove: (playerId: string) => void
   onRotate: (playerId: string) => void
 }
@@ -14,7 +14,7 @@ export default function RobotControls({ activePlayer, onMove, onRotate }: RobotC
   // Unique colors for each player from styleguide
   const playerColors = [
     "var(--color-accent-blue)",
-    "var(--color-accent-green)", 
+    "var(--color-accent-green)",
     "var(--color-accent-yellow)",
     "var(--color-accent-teal)",
   ]
@@ -22,7 +22,7 @@ export default function RobotControls({ activePlayer, onMove, onRotate }: RobotC
   const playerBtnClasses = [
     "btn btn-primary",
     "btn btn-success",
-    "btn btn-warning", 
+    "btn btn-warning",
     "btn btn-error",
     "btn btn-secondary"
   ]
