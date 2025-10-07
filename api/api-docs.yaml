@@ -6,6 +6,38 @@ servers:
 - url: http://localhost:8080
   description: Generated server url
 paths:
+  /api/round:
+    put:
+      tags:
+      - round-controller
+      operationId: setRoundPhase
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetRoundPhaseRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+    post:
+      tags:
+      - round-controller
+      operationId: createRound
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: string
+              format: uuid
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Round"
   /api/user:
     post:
       tags:
@@ -24,6 +56,41 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/User"
+  /api/playermat/{gameId}/players/{playerId}/register-cards:
+    post:
+      tags:
+      - player-mat-controller
+      operationId: registerCards
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: playerId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: string
+                enum:
+                - FORWARD
+                - RIGHT
+                - LEFT
+                - FAST_FORWARD
+                - MOVE_BACKWARD
+        required: true
+      responses:
+        "200":
+          description: OK
   /api/game:
     post:
       tags:
@@ -90,6 +157,26 @@ paths:
             '*/*':
               schema:
                 type: string
+  /api/playermat/random-cards:
+    get:
+      tags:
+      - player-mat-controller
+      operationId: getRandomCardsForAPlayer
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: string
+                  enum:
+                  - FORWARD
+                  - RIGHT
+                  - LEFT
+                  - FAST_FORWARD
+                  - MOVE_BACKWARD
   /api/movement/commands:
     get:
       tags:
@@ -109,6 +196,7 @@ paths:
                   - RIGHT
                   - LEFT
                   - FAST_FORWARD
+                  - MOVE_BACKWARD
   /api/game/getAllGames:
     get:
       tags:
@@ -193,6 +281,21 @@ paths:
                 $ref: "#/components/schemas/GetGameBoard"
 components:
   schemas:
+    SetRoundPhaseRequest:
+      type: object
+      properties:
+        gameId:
+          type: string
+          format: uuid
+        roundId:
+          type: string
+          format: uuid
+        phase:
+          type: string
+          enum:
+          - UPGRADE
+          - PROGRAMMING
+          - ACTIVATION
     CreateUserRequest:
       type: object
       properties:
@@ -226,12 +329,6 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/BoardElementPosition"
-        phase:
-          type: string
-          enum:
-          - UPGRADE
-          - PROGRAMMING
-          - ACTIVATION
         colourSlots:
           type: array
           items:
@@ -369,6 +466,55 @@ components:
         id:
           type: string
           format: uuid
+    Movement:
+      type: object
+      properties:
+        round:
+          $ref: "#/components/schemas/Round"
+        command:
+          type: string
+          enum:
+          - FORWARD
+          - RIGHT
+          - LEFT
+          - FAST_FORWARD
+          - MOVE_BACKWARD
+        from:
+          $ref: "#/components/schemas/BoardElementPosition"
+        to:
+          $ref: "#/components/schemas/BoardElementPosition"
+        orderInRound:
+          type: integer
+          format: int32
+        id:
+          type: string
+          format: uuid
+    Round:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        game:
+          $ref: "#/components/schemas/Game"
+        phase:
+          type: string
+          enum:
+          - UPGRADE
+          - PROGRAMMING
+          - ACTIVATION
+        roundNumber:
+          type: integer
+          format: int32
+        startedAt:
+          type: string
+          format: date-time
+        active:
+          type: boolean
+        movements:
+          type: array
+          items:
+            $ref: "#/components/schemas/Movement"
     CreateGameRequest:
       type: object
       properties:
