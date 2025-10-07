@@ -10,10 +10,17 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         //registerStompEndpoints: Registers the /ws endpoint for WebSocket connections.
-        // Clients connect here. setAllowedOriginPatterns("*") allows any origin (for development).
+        // Clients connect here. Specific origins for security
         // So /ws = pipe entrance (WebSocket handshake)
-        registry.addEndpoint("/ws").setAllowedOriginPatterns("*").withSockJS();
-
+        registry.addEndpoint("/ws")
+                .setAllowedOriginPatterns(
+                    "http://localhost:3000",
+                    "http://127.0.0.1:3000",
+                    "http://frontend:3000",
+                    "http://se2-e.compute.dtu.dk",
+                    "http://se2-e.compute.dtu.dk:8000"
+                )
+                .withSockJS();
     }
 
     @Override
