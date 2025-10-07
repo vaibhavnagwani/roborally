@@ -12,5 +12,7 @@ public interface BoardMapper {
 
     @Mapping(source = "game.id", target = "gameId")
     @Mapping(source = "Id", target = "boardId")
+    @Mapping(source = "game.owner.id", target = "ownerId")
+    @Mapping(source = "game.status", target = "status")
     GetGameBoard gameBoardToGetGameBoard(Board board);
 }
