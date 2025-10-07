@@ -18,6 +18,7 @@ export default function Gamify() {
   const [activePlayerId, setActivePlayerId] = useState<string | null>(null)
   const [playerHands, setPlayerHands] = useState<Record<string, HandCard[]>>({})
   const [programmingCards, setProgrammingCards] = useState<ProgrammingCard[]>([])
+  const [isProgrammingLocked, setProgrammingLocked] = useState(false)
 
   // Initialize player hands when component mounts
   useEffect(() => {
@@ -151,29 +152,31 @@ export default function Gamify() {
       refreshedHands[player.id] = cardService.getPlayerHand(player.id)
     })
     setPlayerHands(refreshedHands)
+    setProgrammingLocked(false)
   }
 
   const handleCardSelect = (cardId: string) => {
-    if (!activePlayerId) return
-    
+    if (!activePlayerId || isProgrammingLocked) return
     const selectedCount = currentPlayerHand.filter((card: HandCard) => card.selected).length
     const isSelected = currentPlayerHand.find((card: HandCard) => card.id === cardId)?.selected
-    
-    // Only allow selection if card is not selected and we have less than 5 selected cards
-    // No deselection allowed - once selected, it stays selected
     if (!isSelected && selectedCount < 5) {
       const updatedHand = cardService.selectCardForPlayer(activePlayerId, cardId)
       setPlayerHands(prev => ({
         ...prev,
         [activePlayerId]: updatedHand
       }))
+    } else if (isSelected) {
+      const updatedHand = cardService.deselectCardForPlayer(activePlayerId, cardId)
+      setPlayerHands(prev => ({
+        ...prev,
+        [activePlayerId]: updatedHand
+      }))
     }
-    // Remove deselection logic - cards cannot be deselected once chosen
   }
 
   const handleExecuteCards = () => {
-    if (!activePlayerId) return
-    
+    if (!activePlayerId || isProgrammingLocked) return
+    setProgrammingLocked(true)
     const selectedCards = cardService.getSelectedCards(activePlayerId)
     const programming = cardService.getProgrammingCards(selectedCards)
     setProgrammingCards(programming)
