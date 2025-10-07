@@ -33,12 +33,12 @@ public class User {
     private String password;
 
     @Column(nullable = false)
-    private String role = "ROLE_USER";
+    private String role;
 
     public User(String nickName){
         this.nickName = nickName;
         this.password = password;
-        this.role = "ROLE_USER";
+        this.role = role;
         this.games = new ArrayList<>();
     };
 
@@ -76,4 +76,7 @@ public class User {
 
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
+
+    public String getRole() { return role; }
+    public void setRole(String role) { this.role = role; }
 }
