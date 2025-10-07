@@ -95,7 +95,7 @@ public class GameService {
 
         wsService.gameStatusChanged(gameId.toString(), GameStatus.IN_PROGRESS.toString());
 
-        // Doinf this to fire the event that a round changed its phase
+        // Doing this to fire the event that a round changed its phase
         roundService.setRoundPhase(game.getId(), firstRound.getId(), Phase.PROGRAMMING);
 
         return game;

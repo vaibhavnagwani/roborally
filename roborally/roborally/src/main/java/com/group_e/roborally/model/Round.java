@@ -86,4 +86,12 @@ public class Round {
     public void setMovements(List<Movement> movements) {
         this.movements = movements;
     }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
+    }
 }
