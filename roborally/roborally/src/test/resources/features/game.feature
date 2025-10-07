@@ -8,7 +8,7 @@ Feature: Successful Game Creation
     And I am assigned a colour from the colours on the Board
     And the game has a new Board with the name "NewGame"
     And the board has 5 available colours
-    And the board has 25 spaces
+    And the board has 35 spaces
     And the game has the status "LOBBY"
 
   Scenario: End game

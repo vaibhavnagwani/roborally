@@ -1,16 +1,32 @@
 "use client"
 
 import { useState } from "react"
-import { type HandCard } from "../../mocks/cards"
+import { type HandCard } from "@/types/cards"
 
 interface PlayerHandProps {
   playerId: string
   playerHand: HandCard[]
   onCardSelect: (cardId: string) => void
-  onExecuteCards: () => void
 }
 
-export default function PlayerHand({ playerId, playerHand, onCardSelect, onExecuteCards }: PlayerHandProps) {
+export default function PlayerHand({ playerId, playerHand, onCardSelect }: PlayerHandProps) {
+  // Unique colors for each player from styleguide
+  const playerColors = [
+    "var(--color-accent-blue)",
+    "var(--color-accent-green)",
+    "var(--color-accent-yellow)", 
+    "var(--color-accent-teal)",
+  ]
+
+  function getTextColor(bg: string) {
+    // Use white for dark backgrounds, black for light backgrounds
+    if (bg.includes("blue") || bg.includes("green") || bg.includes("purple")) return "white"
+    if (bg.includes("yellow") || bg.includes("orange") || bg.includes("teal")) return "black"
+    return "white"
+  }
+
+  const playerIdx = parseInt(playerId, 10) - 1
+  const playerColor = playerColors[playerIdx % playerColors.length]
   const [flippedCards, setFlippedCards] = useState<Set<string>>(new Set())
 
   // Get the register number for a selected card based on selection order
@@ -38,7 +54,7 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect, onExecu
 
   return (
     <div className="card" style={{ marginBottom: "var(--space-6)" }}>
-      <h3 className="text-semibold text-primary" style={{ marginBottom: "var(--space-4)" }}>
+      <h3 className="text-semibold" style={{ marginBottom: "var(--space-4)", color: playerColor }}>
         Your Hand (Player {playerId})
       </h3>
       <div style={{ 
@@ -61,21 +77,23 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect, onExecu
                 minWidth: "140px",
                 position: "relative",
                 backgroundColor: card.selected 
-                  ? "var(--color-accent-blue-light)" 
+                  ? `${playerColor}20` 
                   : "var(--color-bg-card)",
                 border: card.selected 
-                  ? "2px solid var(--color-accent-blue)" 
+                  ? `2px solid ${playerColor}` 
                   : "1px solid var(--color-border)",
                 transition: "all var(--transition-base)",
                 transform: card.selected ? "scale(1.02)" : "scale(1)",
+                opacity: card.selected ? 0.9 : 1,
                 overflow: "hidden",
                 perspective: "1000px",
               }}
             >
               {/* Card Front */}
               <div
-                onClick={() => onCardSelect(card.id)}
+                onClick={() => !card.selected && onCardSelect(card.id)}
                 style={{
+                  cursor: card.selected ? "not-allowed" : "pointer",
                   height: "100%",
                   width: "100%",
                   display: "flex",
@@ -115,7 +133,7 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect, onExecu
                     left: "var(--space-1)",
                     width: "18px",
                     height: "18px",
-                    backgroundColor: "var(--color-accent-blue)",
+                    backgroundColor: playerColor,
                     borderRadius: "50%",
                     display: "flex",
                     alignItems: "center",
@@ -181,7 +199,7 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect, onExecu
                   width: "16px",
                   height: "16px",
                   borderRadius: "50%",
-                  backgroundColor: "var(--color-accent-blue)",
+                  backgroundColor: playerColor,
                   border: "none",
                   color: "var(--color-text-inverse)",
                   fontSize: "12px",
@@ -206,6 +224,16 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect, onExecu
         color: "var(--color-text-secondary)"
       }}>
         Selected: {selectedCount}/5 cards
+        {selectedCount < 5 && (
+          <div style={{ 
+            marginTop: "var(--space-1)",
+            fontSize: "12px",
+            color: "var(--color-text-secondary)",
+            fontStyle: "italic"
+          }}>
+            Missing cards will be auto-selected at execution
+          </div>
+        )}
         {selectedCount > 0 && (
           <div style={{ 
             marginTop: "var(--space-2)",
@@ -217,6 +245,16 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect, onExecu
               .map((card, index) => `${index + 1}. ${card.name}`)
               .join(', ')
             }
+          </div>
+        )}
+        {selectedCount > 0 && (
+          <div style={{ 
+            marginTop: "var(--space-1)",
+            fontSize: "12px",
+            color: "var(--color-text-secondary)",
+            fontStyle: "italic"
+          }}>
+            Selected cards cannot be deselected
           </div>
         )}
       </div>

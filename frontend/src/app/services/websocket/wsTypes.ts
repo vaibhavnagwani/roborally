@@ -1,7 +1,7 @@
 export interface WSEvent {
   type: string
   gameId?: string
-  payload: any
+  payload: unknown
   ts: string
 }
 

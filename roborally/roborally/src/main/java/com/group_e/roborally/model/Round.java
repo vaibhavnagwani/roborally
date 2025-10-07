@@ -22,10 +22,11 @@ public class Round {
     @JoinColumn(name = "game_id")
     @JsonBackReference
     private Game game;
-
+    private Phase phase = Phase.PROGRAMMING;
     private int roundNumber;
     private Instant startedAt;
     private boolean active = false;
+
 
     @OneToMany(mappedBy = "round", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<Movement> movements;
@@ -44,5 +45,53 @@ public class Round {
 
     public int getRoundNumber() {
         return roundNumber;
+    }
+
+    public void setGame(Game game) {
+        this.game = game;
+    }
+
+    public void setRoundNumber(int roundNumber) {
+        this.roundNumber = roundNumber;
+    }
+
+    public Instant getStartedAt() {
+        return startedAt;
+    }
+
+    public void setStartedAt(Instant startedAt) {
+        this.startedAt = startedAt;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public Phase getPhase() {
+        return phase;
+    }
+
+    public void setPhase(Phase phase) {
+        this.phase = phase;
+    }
+
+    public List<Movement> getMovements() {
+        return movements;
+    }
+
+    public void setMovements(List<Movement> movements) {
+        this.movements = movements;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
     }
 }

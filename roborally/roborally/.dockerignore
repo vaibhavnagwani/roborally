@@ -1,0 +1,24 @@
+# Maven
+.mvn/
+.mvnw
+.mvnw.cmd
+target/
+
+# IDE
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+
+# VCS/OS
+.git
+.gitignore
+.DS_Store
+
+# Logs
+*.log
+
+# Misc
+**/*.swp
+**/*.swo
