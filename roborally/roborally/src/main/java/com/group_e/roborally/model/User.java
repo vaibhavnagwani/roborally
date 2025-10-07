@@ -29,8 +29,16 @@ public class User {
     @Column(nullable = false, unique = false, length = 60)
     private String nickName;
 
+    @Column(nullable = false)
+    private String password;
+
+    @Column(nullable = false)
+    private String role = "ROLE_USER";
+
     public User(String nickName){
         this.nickName = nickName;
+        this.password = password;
+        this.role = "ROLE_USER";
         this.games = new ArrayList<>();
     };
 
@@ -65,4 +73,7 @@ public class User {
     public void addGame(Game game){
         this.games.add(game);
     }
+
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
 }
