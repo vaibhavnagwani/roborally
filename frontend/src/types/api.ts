@@ -38,6 +38,8 @@ export type Board = {
   current?: BoardPlayer | null
   elements?: Array<BoardElement>
   positions?: Position[]
+  status?: string
+  ownerId?: UUID
 }
 
 export type BoardElement = {
@@ -76,4 +78,6 @@ export type GameBoardResponse = {
   spaces: Space[]
   positions: Position[]
   phase: unknown | null
+  ownerId: string
+  status: string
 }
