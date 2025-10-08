@@ -4,8 +4,7 @@ import type { GameBoardResponse, Board, BoardElement, BoardPlayer, User } from '
 export const boardService = {
   getBoard: async (input: { gameId: string }): Promise<Board> => {
     const res = await http.get<GameBoardResponse>('/api/board/game_board', {
-      headers: { 'Cache-Control': 'no-cache' },
-      params: { gameId: input.gameId },
+      headers: { 'Cache-Control': 'no-cache', gameId: input.gameId }
     })
     const resp = res.data
 
@@ -34,7 +33,9 @@ export const boardService = {
       players: players.length ? players : undefined,
       elements: elements.length ? elements : undefined,
       current: null,
-      positions: resp.positions ? resp.positions : undefined,
+      positions: resp.positions ?? undefined,
+      ownerId: resp.ownerId ?? undefined,
+      status: resp.status ?? undefined,
     }
 
     return board

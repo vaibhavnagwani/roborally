@@ -10,6 +10,8 @@ import { getUser, UserSession } from "@/app/services/auth"
 import { useRouter, useParams } from "next/navigation"
 import { boardService } from "@/services/boardService"
 import { Board, BoardPlayer } from "@/types/api"
+import { wsClient } from "@/app/services/websocket/wsClient"
+import { gameService } from "@/services/gameService"
 
 export default function Gamify() {
   const params = useParams()
@@ -23,6 +25,39 @@ export default function Gamify() {
   const [isProgrammingLocked, setProgrammingLocked] = useState(false)
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
   const router = useRouter()
+
+  // Narrower helper for WebSocket payloads used on this page
+  function hasStatusPayload(p: unknown): p is { status: string } {
+    return typeof p === 'object' && p !== null && typeof (p as Record<string, unknown>).status === 'string'
+  }
+
+  // WebSocket connexion (once)
+  useEffect(() => {
+    wsClient.connect()
+
+    return () => {
+      wsClient.disconnect()
+    }
+  }, [])
+
+  useEffect(() => {
+    const unsubscribeCallbacks: (() => void)[] = []
+    const unsubscribeGame = wsClient.subscribeToGame(routeGameId, (event) => {
+      console.log(`📡 Game Event for ${routeGameId}:`, event)
+
+      if (event.type === 'GAME_STATUS_CHANGED' && hasStatusPayload(event.payload)) {
+        console.log('🎮 Game Status Changed:', {
+          gameId: event.gameId,
+          status: event.payload.status,
+        })
+      }
+    })
+    unsubscribeCallbacks.push(unsubscribeGame)
+
+    return () => {
+      unsubscribeCallbacks.forEach(unsubscribe => unsubscribe())
+    }
+  }, [routeGameId])
 
   useEffect(() => {
     setUser(getUser())
@@ -39,7 +74,6 @@ export default function Gamify() {
         const data = await boardService.getBoard({ gameId: routeGameId })
         if (active) {
           setBoard(data)
-          console.log('zfzefzfze', data)
 
           const gamePlayers: BoardPlayer[] = data.players ?? []
 
@@ -224,6 +258,21 @@ export default function Gamify() {
     handleExecute()
   }
 
+  async function startGame(gameId: string) {
+
+    try {
+      const res = await gameService.start({ userId: user!.userId, gameId })
+      if (res.status !== 200) {
+        alert(`Failed to start game`)
+        return
+      }
+      router.push(`/games/${gameId}`)
+    } catch (e) {
+      console.error('Start failed', e)
+      alert('Failed to start game')
+    }
+  }
+
   const activePlayer = players.find(p => p.id === activePlayerId) || null
 
   if (loading) {
@@ -249,6 +298,18 @@ export default function Gamify() {
       {/* Game Board */}
       <GameBoard board={board!} players={players} />
 
+      {user && board && user.userId === board.ownerId && board.status === 'LOBBY' && players.length >= 2 && (
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
+          <button
+            className="btn btn-primary"
+            onClick={() => { startGame(routeGameId) }}
+          >
+            Start Game
+          </button>
+        </div>
+      )
+      }
+
       {/* Player Selector */}
       <PlayerSelector
         players={players}
@@ -264,13 +325,15 @@ export default function Gamify() {
       />
 
       {/* Player Hand */}
-      {activePlayerId && (
-        <PlayerHand
-          playerId={activePlayerId}
-          playerHand={currentPlayerHand}
-          onCardSelect={handleCardSelect}
-        />
-      )}
+      {
+        activePlayerId && (
+          <PlayerHand
+            playerId={activePlayerId}
+            playerHand={currentPlayerHand}
+            onCardSelect={handleCardSelect}
+          />
+        )
+      }
 
       {/* Execute Button */}
       <ExecuteButton
@@ -278,6 +341,6 @@ export default function Gamify() {
         playerHands={playerHands}
         onExecute={handleExecute}
       />
-    </div>
+    </div >
   )
 }

@@ -36,6 +36,8 @@ const MOCK_RESPONSE: GameBoardResponse = {
     },
   ],
   phase: null,
+  ownerId: randomUUID(),
+  status: 'LOBBY'
 }
 
 export async function GET(req: Request) {
