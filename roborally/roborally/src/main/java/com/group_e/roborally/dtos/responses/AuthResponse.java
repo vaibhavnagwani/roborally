@@ -16,7 +16,6 @@ public class AuthResponse {
     public UserData getUser() { return user; }
     public void setUser(UserData user) { this.user = user; }
 
-    // Nested DTO to avoid exposing the password
     public static class UserData {
         private String id;
         private String username;
