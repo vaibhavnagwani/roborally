@@ -131,6 +131,10 @@ public class GameService {
             throw new RuntimeException("Player count exceeded maximum of " + game.getNumberOfPlayers());
         }
 
+        if(game.getStatus() != GameStatus.LOBBY){
+            throw new RuntimeException("Game no longer in LOBBY state!");
+        }
+
         var board = game.getBoard();
 
         Player newPlayer = new Player(user.getNickName(), user);
