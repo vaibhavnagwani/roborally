@@ -19,8 +19,11 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable()) // disable CSRF for testing / Swagger
+                .formLogin(form -> form.disable()) // disable form login
+                .httpBasic(basic -> basic.disable()) // disable basic auth
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()  // allow register/login
+                        .requestMatchers("/api/health").permitAll()   // allow health check
                         .anyRequest().authenticated()                 // secure everything else
                 );
 

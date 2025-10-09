@@ -46,6 +46,11 @@ public class UserService {
     private PasswordEncoder passwordEncoder;
 
     public User registerUser(String username, String nickname, String rawPassword) {
+        // Check if username already exists
+        if (userRepo.existsByUsername(username)) {
+            throw new IllegalArgumentException("Username already exists");
+        }
+
         // Encode password
         String hashedPassword = passwordEncoder.encode(rawPassword);
 
@@ -53,5 +58,16 @@ public class UserService {
         User user = new User(username, nickname, hashedPassword);
 
         return userRepo.save(user);
+    }
+
+    public User authenticateUser(String username, String password) {
+        User user = userRepo.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid username or password"));
+
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new IllegalArgumentException("Invalid username or password");
+        }
+
+        return user;
     }
 }
