@@ -15,12 +15,12 @@ public class PlayerMat {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID matId;
 
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name = "player_id", referencedColumnName = "id")
     private Player player;
 
-    @OneToOne
-    @JoinColumn(name = "round_id", nullable = true) // or set it before save
+    @ManyToOne
+    @JoinColumn(name = "round_id", nullable = false)
     private Round round;
 
     @ElementCollection
@@ -28,6 +28,10 @@ public class PlayerMat {
             joinColumns = @JoinColumn(name = "player_mat_id"))
     @Enumerated(EnumType.STRING)
     private List<Command> programRegisters = new ArrayList<>();
+
+    private boolean submitted = false;       // this player has finalized their 5
+    private boolean locked = false;          // becomes true when phase flips
+
 
     public PlayerMat() {}
 
@@ -62,7 +66,21 @@ public class PlayerMat {
         this.round = round;
     }
 
+    public boolean isSubmitted() {
+        return submitted;
+    }
 
+    public void setSubmitted(boolean submitted) {
+        this.submitted = submitted;
+    }
+
+    public boolean isLocked() {
+        return locked;
+    }
+
+    public void setLocked(boolean locked) {
+        this.locked = locked;
+    }
 }
 
 

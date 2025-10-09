@@ -52,8 +52,8 @@ public class Player extends BoardElement { // aka teh robot
     @JsonIgnore
     private User user;
 
-    @OneToOne(mappedBy = "player", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-    private PlayerMat mat;
+    @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    private List<PlayerMat> mats = new ArrayList<>();
 
     private Colour colour;
 
