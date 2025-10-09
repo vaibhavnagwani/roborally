@@ -37,6 +37,11 @@ public class User {
     @Pattern(regexp = "^[a-zA-Z0-9_]+$")
     private String username;
 
+    public User(String nickName) {
+        this.nickname = nickName;
+        this.games = new ArrayList<>();
+    }
+
     public User(String username, String nickname, String password){
         this.username = username;
         this.nickname = nickname;

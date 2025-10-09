@@ -1,6 +1,5 @@
 package com.group_e.roborally.services;
 
-import com.group_e.roborally.model.Player;
 import com.group_e.roborally.model.User;
 import com.group_e.roborally.repositories.UserRepo;
 import jakarta.persistence.EntityNotFoundException;
@@ -20,8 +19,8 @@ public class UserService {
     @Autowired
     private UserRepo userRepo;
 
-    public User createUser(String nickName){
-        var user = new User(nickName);
+    public User createUser(String nickname){
+        var user = new User(nickname);
         return userRepo.save(user);
     }
 
@@ -46,34 +45,13 @@ public class UserService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    // Register a new user with password
-    public User registerUser(String nickName, String rawPassword) {
-        if (userRepo.existsByNickName(nickName)) {
-            throw new IllegalArgumentException("User already exists");
-        }
-        String encodedPassword = passwordEncoder.encode(rawPassword);
-        User user = new User(nickName);
-        user.setPassword(encodedPassword);
-        user.setRole("ROLE_USER");
+    public User registerUser(String username, String nickname, String rawPassword) {
+        // Encode password
+        String hashedPassword = passwordEncoder.encode(rawPassword);
+
+        // Create user
+        User user = new User(username, nickname, hashedPassword);
+
         return userRepo.save(user);
-    }
-
-    // Check login credentials
-    public boolean checkCredentials(String nickName, String rawPassword) {
-        var userOpt = userRepo.findByNickName(nickName);
-        if (userOpt.isEmpty()) return false;
-        User user = userOpt.get();
-        return passwordEncoder.matches(rawPassword, user.getPassword());
-    }
-
-    // Load user for Spring Security
-    public UserDetails loadUserByUsername(String nickName) throws UsernameNotFoundException {
-        User user = userRepo.findByNickName(nickName)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-        return new org.springframework.security.core.userdetails.User(
-                user.getNickName(),
-                user.getPassword(),
-                List.of(new SimpleGrantedAuthority(user.getRole()))
-        );
     }
 }
