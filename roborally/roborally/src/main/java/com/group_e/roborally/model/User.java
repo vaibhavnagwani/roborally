@@ -2,11 +2,9 @@ package com.group_e.roborally.model;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.annotations.OnDelete;
-import org.hibernate.annotations.OnDeleteAction;
 import org.hibernate.type.SqlTypes;
 
 import java.util.ArrayList;
@@ -27,10 +25,27 @@ public class User {
     private List<Game> games;
 
     @Column(nullable = false, unique = false, length = 60)
-    private String nickName;
+    @Size(min = 2, max = 60)
+    private String nickname;
 
-    public User(String nickName){
-        this.nickName = nickName;
+    @Column(nullable = false)
+    @Size(min = 8, max = 128) //add password validation at dto level
+    private String password;
+
+    @Column(nullable = false, unique = true, length = 50)
+    @Size(min = 3, max = 50)
+    @Pattern(regexp = "^[a-zA-Z0-9_]+$")
+    private String username;
+
+    public User(String nickName) {
+        this.nickname = nickName;
+        this.games = new ArrayList<>();
+    }
+
+    public User(String username, String nickname, String password){
+        this.username = username;
+        this.nickname = nickname;
+        this.password = password;
         this.games = new ArrayList<>();
     };
 
@@ -55,14 +70,20 @@ public class User {
     }
 
     public String getNickName() {
-        return nickName;
+        return nickname;
     }
 
-    public void setNickName(String nickName) {
-        this.nickName = nickName;
+    public void setNickname(String nickname) {
+        this.nickname = nickname;
     }
 
     public void addGame(Game game){
         this.games.add(game);
     }
+
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
 }

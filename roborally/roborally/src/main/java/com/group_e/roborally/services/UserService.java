@@ -1,12 +1,16 @@
 package com.group_e.roborally.services;
 
-import com.group_e.roborally.model.Player;
 import com.group_e.roborally.model.User;
 import com.group_e.roborally.repositories.UserRepo;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -15,8 +19,8 @@ public class UserService {
     @Autowired
     private UserRepo userRepo;
 
-    public User createUser(String nickName){
-        var user = new User(nickName);
+    public User createUser(String nickname){
+        var user = new User(nickname);
         return userRepo.save(user);
     }
 
@@ -36,5 +40,18 @@ public class UserService {
 //        managed.getPlayers().clear();
 
         userRepo.delete(managed);
+    }
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    public User registerUser(String username, String nickname, String rawPassword) {
+        // Encode password
+        String hashedPassword = passwordEncoder.encode(rawPassword);
+
+        // Create user
+        User user = new User(username, nickname, hashedPassword);
+
+        return userRepo.save(user);
     }
 }
