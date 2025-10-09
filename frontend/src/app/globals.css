@@ -37,6 +37,10 @@
   --color-accent-yellow-hover: hsl(50, 90%, 60%);
   --color-accent-yellow-light: hsl(50, 90%, 40%);
   
+  --color-accent-red: hsl(0, 80%, 55%);
+  --color-accent-red-hover: hsl(0, 80%, 65%);
+  --color-accent-red-light: hsl(0, 80%, 45%);
+  
   --color-accent-teal: hsl(180, 50%, 45%);
   --color-accent-teal-hover: hsl(180, 50%, 55%);
   --color-accent-teal-light: hsl(180, 50%, 35%);

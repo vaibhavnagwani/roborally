@@ -53,6 +53,13 @@ export const gameService = {
       throw error
     }
   },
+  start: async (input: { userId: string; gameId: string }): Promise<{ data: Game; status: number }> => {
+    const res = await http.post<Game>('/api/game/start', {
+      userId: input.userId,
+      gameId: input.gameId,
+    })
+    return { data: res.data, status: res.status }
+  },
 
   /**
    * Join an existing game

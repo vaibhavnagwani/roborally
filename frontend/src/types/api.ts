@@ -1,3 +1,5 @@
+import Figure from "@/app/games/pion"
+
 export type UUID = string
 
 export type CreateGameInput = {
@@ -48,6 +50,7 @@ export type BoardPlayer = {
   name: string
   color: string
   user?: User | null
+  pion?: Figure
 }
 
 export type Board = {
@@ -58,6 +61,9 @@ export type Board = {
   players?: BoardPlayer[]
   current?: BoardPlayer | null
   elements?: Array<BoardElement>
+  positions?: Position[]
+  status?: string
+  ownerId?: UUID
 }
 
 export type BoardElement = {
@@ -76,3 +82,26 @@ export type Game = {
   rounds?: Array<{ id: UUID; roundNumber: number; startedAt: string }>
 }
 
+export type Space = { x: number; y: number; id: number }
+
+export type Position = {
+  id: number
+  space: Space
+  roundNo: number
+  time: number
+  boardElementId: string
+}
+
+export type GameBoardResponse = {
+  gameId: string
+  boardId: string
+  height: number
+  width: number
+  boardName: string
+  elements: Array<BoardElement & { heading?: string; boardElementId?: string }>
+  spaces: Space[]
+  positions: Position[]
+  phase: unknown | null
+  ownerId: string
+  status: string
+}

@@ -88,6 +88,33 @@ export default function GamesPage() {
     }
   }, [games])
 
+  async function joinGame(gameId: string) {
+    const coloursLeft = remainingColours[gameId] ?? []
+    if (coloursLeft.length === 0) {
+      alert('Game is full')
+      return
+    }
+
+    const randomColour = coloursLeft[Math.floor(Math.random() * coloursLeft.length)]
+    const input: JoinGameInput = {
+      userId: user!.userId,
+      gameId,
+      colour: randomColour
+    }
+
+    try {
+      const res = await gameService.join(input)
+      if (res.status !== 200) {
+        alert(`Failed to join game: ${res.message || 'unknown error'}`)
+        return
+      }
+      router.push(`/games/${gameId}`)
+    } catch (e) {
+      console.error('Join failed', e)
+      alert('Failed to join game')
+    }
+  }
+
   return (
     <div style={{ padding: 24, maxWidth: 900, margin: '24px auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -135,21 +162,7 @@ export default function GamesPage() {
                       <button
                         className="btn btn-primary"
                         disabled={isFull}
-                        onClick={async () => {
-                          if (isFull) return
-                          const randomColour = coloursLeft[Math.floor(Math.random() * coloursLeft.length)]
-                          const input: JoinGameInput = {
-                            userId: user!.id,
-                            gameId: id,
-                            colour: randomColour
-                          }
-                          const res = await gameService.join(input)
-                          if (res.status !== 200) {
-                            alert(`Failed to join game: ${res.message || 'unknown error'}`)
-                            return
-                          }
-                          router.push(`/games/${id}`)
-                        }}
+                        onClick={async () => { joinGame(id) }}
                       >
                         {isFull ? 'Full' : 'Join'}
                       </button>

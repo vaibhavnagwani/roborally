@@ -40,7 +40,6 @@ public class RoundService {
 
     public void setRoundPhase(UUID gameId, UUID  roundId, Phase phase) {
         var round = roundRepo.findById(roundId).get();
-
         round.setPhase(phase);
         roundRepo.save(round);
         wsService.roundPhaseChanged(gameId, round.getId(), phase.toString());

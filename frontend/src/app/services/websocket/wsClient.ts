@@ -10,7 +10,9 @@ class WebSocketClient implements WSConnection {
   private pendingSubscriptions: Array<() => void> = []
 
   constructor() {
-    const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:8080/ws'
+    // Use the same base URL as HTTP client but with /ws endpoint
+    const apiBase = process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:8080'
+    const wsUrl = process.env.NEXT_PUBLIC_WS_URL || `${apiBase}/ws`
     
     this.client = new Client({
       webSocketFactory: () => new SockJS(wsUrl),
