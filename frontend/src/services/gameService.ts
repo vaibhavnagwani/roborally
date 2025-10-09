@@ -16,6 +16,13 @@ export const gameService = {
     })
     return res.data
     },
+  start: async (input: { userId: string; gameId: string }): Promise<{ data: Game; status: number }> => {
+    const res = await http.post<Game>('/api/game/start', {
+      userId: input.userId,
+      gameId: input.gameId,
+    })
+    return { data: res.data, status: res.status }
+  },
   join: async (input: JoinGameInput): Promise<{ message: string; status: number }> => {
   const res = await http.post('/api/game/join', {
     userId: input.userId,
@@ -26,8 +33,7 @@ export const gameService = {
   },
   listColours: async (input: { gameId: string }): Promise<string[]> => {
     const res = await http.get<string[]>('/api/game/colours', {
-      headers: { 'Cache-Control': 'no-cache' },
-      params: { gameId: input.gameId }
+      headers: { 'Cache-Control': 'no-cache', gameId: input.gameId }
     })
     return res.data
   },
