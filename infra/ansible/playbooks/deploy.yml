@@ -88,6 +88,8 @@
         build:
           path: "{{ repo_dir }}/frontend"
           dockerfile: "{{ repo_dir }}/frontend/Dockerfile"
+          args:
+            NEXT_PUBLIC_API_BASE: "{{ frontend_backend_url }}"
         force_source: true
         state: present
 
