@@ -37,6 +37,10 @@ public class UserService {
         if (userRepo.existsByUsername(username)) {
             throw new IllegalArgumentException("Username already exists");
         }
+        //check if username is right length
+        if (username == null || username.length() < 3 || username.length() > 50) {
+            throw new IllegalArgumentException("Username must be between 3 and 50 characters");
+        }
 
         // Encode password
         String hashedPassword = passwordEncoder.encode(rawPassword);
