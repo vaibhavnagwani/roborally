@@ -3,9 +3,8 @@ package com.group_e.roborally.controllers;
 import com.group_e.roborally.dtos.LoginRequest;
 import com.group_e.roborally.dtos.RegisterUserRequest;
 import com.group_e.roborally.dtos.responses.AuthResponse;
-import com.group_e.roborally.model.User;
-import com.group_e.roborally.security.JwtUtil;
-import com.group_e.roborally.services.UserService;
+import com.group_e.roborally.services.AuthService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,58 +17,33 @@ import java.util.Map;
 public class AuthController {
 
     @Autowired
-    private UserService userService;
-
-    @Autowired
-    private JwtUtil jwtUtil;
+    private AuthService authService;
 
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> registerUser(@RequestBody RegisterUserRequest request) {
+    public ResponseEntity<?> registerUser(@Valid @RequestBody RegisterUserRequest request) {
         try {
-            // Create user
-            User user = userService.registerUser(
-                    request.getUsername(),
-                    request.getNickname(),
-                    request.getPassword()
-            );
-
-            // Temporarily disable JWT token generation for testing
-            String token = "temporary-token-" + user.getUsername();
-
-            // Build UserData for response (exclude password)
-            AuthResponse.UserData userData = new AuthResponse.UserData(
-                    user.getId().toString(),
-                    user.getUsername(),
-                    user.getNickName()
-            );
-
-            // Return AuthResponse
-            return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(new AuthResponse(token, userData));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+            AuthResponse response = authService.registerUser(request);
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        } catch (AuthService.UserRegistrationException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", e.getMessage(), "code", e.getErrorType().name()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("message", "Registration failed", "code", "SERVER_ERROR"));
         }
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> loginUser(@RequestBody LoginRequest request) {
+    public ResponseEntity<?> loginUser(@Valid @RequestBody LoginRequest request) {
         try {
-            // Authenticate user
-            User user = userService.authenticateUser(request.getUsername(), request.getPassword());
-
-            // Temporarily disable JWT token generation for testing
-            String token = "temporary-token-" + user.getUsername();
-
-            // Build UserData for response (exclude password)
-            AuthResponse.UserData userData = new AuthResponse.UserData(
-                    user.getId().toString(),
-                    user.getUsername(),
-                    user.getNickName()
-            );
-
-            return ResponseEntity.ok(new AuthResponse(token, userData));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            AuthResponse response = authService.authenticateUser(request);
+            return ResponseEntity.ok(response);
+        } catch (AuthService.AuthenticationException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", e.getMessage(), "code", "INVALID_CREDENTIALS"));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("message", "Login failed", "code", "SERVER_ERROR"));
         }
     }
 

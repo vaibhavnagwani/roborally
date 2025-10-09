@@ -33,8 +33,8 @@ public class RoundServiceSteps {
 
     @Given("a game that has {int} players")
     public void aGameThatHas2Players(int numberOfPlayers) {
-        host = userService.createUser("Host");
-        guest = userService.createUser("Guest");
+        host = userService.createUser("hostuser", "hashedPassword123", "Host");
+        guest = userService.createUser("guestuser", "hashedPassword123", "Guest");
         game = gameService.createGame(host.getId(), "New Game", 5, 5, numberOfPlayers);
 
         gameService.joinGame(guest, game, null);
