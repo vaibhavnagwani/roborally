@@ -38,6 +38,7 @@ export type Board = {
   current?: BoardPlayer | null
   elements?: Array<BoardElement>
   positions?: Position[]
+  checkpoints?: Checkpoint[]
   status?: string
   ownerId?: UUID
 }
@@ -66,6 +67,18 @@ export type Position = {
   roundNo: number
   time: number
   boardElementId: string
+}
+
+export type Checkpoint = {
+  id: string
+  number: number
+  position: [number, number]
+}
+
+export type CheckpointProgress = {
+  playerId: string
+  checkpointNumber: number
+  visitedAt: string
 }
 
 export type GameBoardResponse = {
