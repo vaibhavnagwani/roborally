@@ -75,8 +75,8 @@ public class AuthController {
 
         } catch (Exception e) {
             ErrorResponse error = new ErrorResponse(
-                    "Username already exists",
-                    "username",
+                    "Invalid server error",
+                    "server",
                     "USERNAME_TAKEN",
                     System.currentTimeMillis()
             );
@@ -85,7 +85,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> loginUser(@RequestBody LoginRequest request) {
+    public ResponseEntity<?> loginUser(@RequestBody LoginRequest request) {
         try {
             // Authenticate user
             User user = userService.authenticateUser(request.getUsername(), request.getPassword());
@@ -102,7 +102,23 @@ public class AuthController {
 
             return ResponseEntity.ok(new AuthResponse(token, userData));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            // Catch invalid username or password
+            ErrorResponse error = new ErrorResponse(
+                    "Invalid username or password",
+                    "credentials",
+                    "INVALID_CREDENTIALS",
+                    System.currentTimeMillis()
+            );
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+        } catch (Exception e) {
+            // Catch unexpected errors
+            ErrorResponse error = new ErrorResponse(
+                    "Internal Server Error",
+                    "server",
+                    "INTERNAL_ERROR",
+                    System.currentTimeMillis()
+            );
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
         }
     }
 
