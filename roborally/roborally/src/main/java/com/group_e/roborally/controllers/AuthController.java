@@ -3,9 +3,14 @@ package com.group_e.roborally.controllers;
 import com.group_e.roborally.dtos.LoginRequest;
 import com.group_e.roborally.dtos.RegisterUserRequest;
 import com.group_e.roborally.dtos.responses.AuthResponse;
+import com.group_e.roborally.dtos.responses.ErrorResponse;
 import com.group_e.roborally.model.User;
 import com.group_e.roborally.security.JwtUtil;
 import com.group_e.roborally.services.UserService;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,7 +29,7 @@ public class AuthController {
     private JwtUtil jwtUtil;
 
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> registerUser(@RequestBody RegisterUserRequest request) {
+    public ResponseEntity<?> registerUser(@RequestBody RegisterUserRequest request) {
         try {
             // Create user
             User user = userService.registerUser(
@@ -47,7 +52,35 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(new AuthResponse(token, userData));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+            //Error handling for invalid inputs
+            String message = e.getMessage() != null ? e.getMessage() : "Invalid input";
+
+            if (message.toLowerCase().contains("exists")) {
+                ErrorResponse error = new ErrorResponse(
+                        "Username already exists",
+                        "username",
+                        "USERNAME_TAKEN",
+                        System.currentTimeMillis()
+                );
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+            } else {
+                ErrorResponse error = new ErrorResponse(
+                        message,
+                        "username",
+                        "INVALID_USERNAME",
+                        System.currentTimeMillis()
+                );
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+
+        } catch (Exception e) {
+            ErrorResponse error = new ErrorResponse(
+                    "Username already exists",
+                    "username",
+                    "USERNAME_TAKEN",
+                    System.currentTimeMillis()
+            );
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
         }
     }
 
