@@ -97,7 +97,7 @@ export default function GamesPage() {
 
     const randomColour = coloursLeft[Math.floor(Math.random() * coloursLeft.length)]
     const input: JoinGameInput = {
-      userId: user!.userId,
+      userId: user!.id,
       gameId,
       colour: randomColour
     }
