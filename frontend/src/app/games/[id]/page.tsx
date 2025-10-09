@@ -6,7 +6,8 @@ import { defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard, type ProgrammingCard } from "@/services/cardService"
 import { GameExecutionService } from "./services/gameExecutionService"
 import { GameBoard, PlayerSelector, RobotControls, PlayerHand, ExecuteButton } from "./components"
-import { getUser, UserSession } from "@/app/services/auth"
+import { getSession } from "@/app/services/auth"
+import type { UserSession } from "@/types/api"
 import { useRouter, useParams } from "next/navigation"
 import { boardService } from "@/services/boardService"
 import { Board, BoardPlayer } from "@/types/api"
@@ -60,7 +61,7 @@ export default function Gamify() {
   }, [routeGameId])
 
   useEffect(() => {
-    setUser(getUser())
+    setUser(getSession())
   }, [])
 
   // Initialize player hands when component mounts
@@ -261,7 +262,7 @@ export default function Gamify() {
   async function startGame(gameId: string) {
 
     try {
-      const res = await gameService.start({ userId: user!.userId, gameId })
+      const res = await gameService.start({ userId: user!.user.id, gameId })
       if (res.status !== 200) {
         alert(`Failed to start game`)
         return
@@ -298,7 +299,7 @@ export default function Gamify() {
       {/* Game Board */}
       <GameBoard board={board!} players={players} />
 
-      {user && board && user.userId === board.ownerId && board.status === 'LOBBY' && players.length >= 2 && (
+      {user && board && user.user.id === board.ownerId && board.status === 'LOBBY' && players.length >= 2 && (
         <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
           <button
             className="btn btn-primary"
