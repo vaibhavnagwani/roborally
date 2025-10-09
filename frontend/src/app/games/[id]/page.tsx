@@ -3,10 +3,13 @@
 import { useState, useEffect } from "react"
 import Board from "../board"
 import Figure from "../pion"
+import Antenna from "../antenna"
+
 import { Player, createPlayers, defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard, type ProgrammingCard } from "@/services/cardService"
 import { GameExecutionService } from "./services/gameExecutionService"
 import { GameBoard, PlayerSelector, RobotControls, PlayerHand, ExecuteButton } from "./components"
+import { CalibrateButton } from "../antenna"
 
 export default function Gamify() {
   const { gameID, boardSpace, playerNumber } = defaultGameVariable
@@ -15,6 +18,10 @@ export default function Gamify() {
   const [players, setPlayers] = useState<Player[]>(() =>
     createPlayers(playerNumber, boardSpace)
   )
+  const [antenna, setAntenna] = useState<Antenna | null>(null)
+  useEffect(() => {
+    setAntenna(new Antenna("antenna-1"))
+  }, [])
   const [activePlayerId, setActivePlayerId] = useState<string | null>(null)
   const [playerHands, setPlayerHands] = useState<Record<string, HandCard[]>>({})
   const [programmingCards, setProgrammingCards] = useState<ProgrammingCard[]>([])
@@ -191,7 +198,18 @@ export default function Gamify() {
       maxWidth: "1400px",
     }}>
       {/* Game Board */}
-      <GameBoard board={board} players={players} />
+      {antenna && (
+        <GameBoard board={board} players={players} antenna={antenna} />
+      )}
+
+      {/* Calibrate Sequence */}
+      {antenna && (
+        <CalibrateButton
+          antenna={antenna}
+          players={players}
+          activePlayerId={activePlayerId}
+        />
+      )}
 
       {/* Player Selector */}
       <PlayerSelector 

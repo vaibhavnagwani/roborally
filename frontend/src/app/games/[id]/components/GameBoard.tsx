@@ -1,14 +1,17 @@
 "use client"
 
 import Board from "../../board"
+import Antenna from "../../antenna"
+
 import { Player } from "../../manipulate_"
 
 interface GameBoardProps {
   board: Board
   players: Player[]
+  antenna: Antenna
 }
 
-export default function GameBoard({ board, players }: GameBoardProps) {
+export default function GameBoard({ board, players, antenna }: GameBoardProps) {
   const rows = board.boardSpace[1]
   const cols = board.boardSpace[0]
 
@@ -31,6 +34,7 @@ export default function GameBoard({ board, players }: GameBoardProps) {
     const rotationMap = ["rotate(180deg)", "rotate(90deg)", "rotate(0deg)", "rotate(-90deg)"]
     return rotationMap[orientation] || "rotate(0deg)"
   }
+  const [antennaX, antennaY] = antenna.getPosition()
 
   return (
     <div className="flex flex-center" style={{ marginBottom: "var(--space-8)" }}>
@@ -52,6 +56,8 @@ export default function GameBoard({ board, players }: GameBoardProps) {
             const playerHere = players.find(
               p => p.pion.position[0] === x && p.pion.position[1] === y
             )
+
+            const isAntennaHere = x === antennaX && y === antennaY
 
             const colorIdx = playerHere ? parseInt(playerHere.id, 10) - 1 : 0
             const robotColor = playerHere ? playerColors[colorIdx % playerColors.length] : "var(--color-bg-secondary)"
@@ -78,6 +84,12 @@ export default function GameBoard({ board, players }: GameBoardProps) {
                   <svg width="32" height="32" style={{ transform: getRotation(playerHere.pion.orientation) }}>
                     <polygon points="16,4 28,28 4,28" fill={robotColor} stroke={getTextColor(robotColor)} strokeWidth="4" />
                   </svg>
+                )}
+
+                {isAntennaHere && (
+                    <svg width="24" height="24">
+                      <circle cx="12" cy="12" r="8" fill="red" stroke="white" strokeWidth="3" />
+                    </svg>
                 )}
               </div>
             )
