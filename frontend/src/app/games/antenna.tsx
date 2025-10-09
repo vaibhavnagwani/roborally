@@ -1,5 +1,5 @@
 "use client"
-
+import { useState } from "react"
 import { defaultGameVariable } from "./manipulate_"
 import type { Player } from "./players"
 
@@ -25,10 +25,19 @@ export default class Antenna {
     return this.position
   }
 
-  // placeholder for future distance logic
-  calibrateSequence(players: Player[]): void {
-    console.log("🛰️ Calibrate sequence triggered for antenna:", this.id)
-    console.log("Players available:", players.length)
+  private getDistanceToPlayer(player: Player): number {
+    const [ax, ay] = this.position
+    const [px, py] = player.pion.position
+    const dx = ax - px
+    const dy = ay - py
+    return Math.sqrt(dx * dx + dy * dy)
+  }
+
+  calibrateSequence(players: Player[]): { id: string; distance: number }[] {
+    return players.map((player) => ({
+      id: player.id,
+      distance: this.getDistanceToPlayer(player),
+    }))
   }
 }
 export function CalibrateButton({
@@ -41,6 +50,7 @@ export function CalibrateButton({
   activePlayerId: string | null
 }) {
   if (!activePlayerId) return null
+  const [results, setResults] = useState<{ id: string; distance: number }[]>([])
 
   const playerIdx = parseInt(activePlayerId, 10) - 1
 
@@ -66,14 +76,46 @@ export function CalibrateButton({
       : "white"
 
   const handleClick = () => {
-    antenna.calibrateSequence(players)
+    const distances = antenna.calibrateSequence(players)
+    setResults(distances)
   }
 
   return (
     <div className="card" style={{ marginBottom: "var(--space-6)" }}>
-      <h3 className="text-semibold" style={{ marginBottom: "var(--space-4)", color }}>
-        Antenna Calibration (Player {activePlayerId})
+      <h3
+        className="text-semibold"
+        style={{ marginBottom: "var(--space-4)", color }}
+      >
+        Sequence:
       </h3>
+  
+      {results.length > 0 ? (
+        <p
+            className="text-semibold"
+            style={{
+            marginBottom: "var(--space-4)",
+            color: "white",
+            textAlign: "center",
+            fontSize: "1.5rem",
+            fontWeight: 600,
+            }}
+        >
+        {[...results]
+          .sort((a, b) => a.distance - b.distance)
+          .map(
+            (r, i, arr) =>
+              `Player ${r.id} ${
+                i < arr.length - 1 ? " → " : ""
+              }`
+          )
+          .join("")}
+        </p>
+        ) : (
+            <p style={{ opacity: 0.7, marginBottom: "var(--space-4)" }}>
+            No calibration yet.
+            </p>
+        )}
+  
       <div className="grid grid-1 gap-medium">
         <button
           onClick={handleClick}
@@ -84,5 +126,5 @@ export function CalibrateButton({
         </button>
       </div>
     </div>
-  )
+  )  
 }

@@ -87,8 +87,8 @@ export default function GameBoard({ board, players, antenna }: GameBoardProps) {
                 )}
 
                 {isAntennaHere && (
-                    <svg width="24" height="24">
-                      <circle cx="12" cy="12" r="8" fill="red" stroke="white" strokeWidth="3" />
+                    <svg width="28" height="28">
+                      <circle cx="14" cy="14" r="12" fill="red" stroke="white" strokeWidth="3" />
                     </svg>
                 )}
               </div>
