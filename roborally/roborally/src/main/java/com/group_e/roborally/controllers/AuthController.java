@@ -1,6 +1,7 @@
 package com.group_e.roborally.controllers;
 
 import com.group_e.roborally.dtos.RegisterUserRequest;
+import com.group_e.roborally.dtos.responses.AuthResponse;
 import com.group_e.roborally.model.User;
 import com.group_e.roborally.services.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,11 +15,25 @@ public class AuthController {
     private UserService userService;
 
     @PostMapping("/register")
-    public User registerUser(@RequestBody RegisterUserRequest request) {
-        return userService.registerUser(
+    public AuthResponse registerUser(@RequestBody RegisterUserRequest request) {
+        // Create user
+        User user = userService.registerUser(
                 request.getUsername(),
                 request.getNickname(),
                 request.getPassword()
         );
+
+        // For now, JWT token is empty
+        String token = "";
+
+        // Build UserData for response (exclude password)
+        AuthResponse.UserData userData = new AuthResponse.UserData(
+                user.getId().toString(),
+                user.getUsername(),
+                user.getNickName()
+        );
+
+        // Return AuthResponse
+        return new AuthResponse(token, userData);
     }
 }
