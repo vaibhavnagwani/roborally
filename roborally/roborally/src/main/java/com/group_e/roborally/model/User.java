@@ -69,7 +69,7 @@ public class User {
         Id = id;
     }
 
-    public String getNickname() {
+    public String getNickName() {
         return nickname;
     }
 
