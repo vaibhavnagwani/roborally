@@ -18,13 +18,12 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf.disable()) // disable CSRF for testing POST from Swagger/Postman
+                .csrf(csrf -> csrf.disable()) // disable CSRF for testing / Swagger
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**").permitAll() // registration & login allowed
-                        .anyRequest().authenticated()               // protect all other endpoints
+                        .requestMatchers("/api/auth/**").permitAll()  // allow register/login
+                        .anyRequest().authenticated()                 // secure everything else
                 );
 
         return http.build();
-
     }
 }
