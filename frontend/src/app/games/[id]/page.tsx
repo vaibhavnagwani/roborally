@@ -9,7 +9,8 @@ import { GameBoard, PlayerSelector, RobotControls, PlayerHand, ExecuteButton } f
 import { getUser, UserSession } from "@/app/services/auth"
 import { useRouter, useParams } from "next/navigation"
 import { boardService } from "@/services/boardService"
-import { Board, BoardPlayer } from "@/types/api"
+import { checkpointService } from "@/services/checkpointService"
+import { Board, BoardPlayer, Checkpoint } from "@/types/api"
 import { wsClient } from "@/app/services/websocket/wsClient"
 import { gameService } from "@/services/gameService"
 
@@ -19,6 +20,8 @@ export default function Gamify() {
   const [loading, setLoading] = useState(true)
   const [board, setBoard] = useState<Board | null>(null)
   const [players, setPlayers] = useState<BoardPlayer[]>([])
+  const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([])
+  const [visitedCheckpoints, setVisitedCheckpoints] = useState<Record<string, number[]>>({})
   const [activePlayerId, setActivePlayerId] = useState<string | null>(null)
   const [playerHands, setPlayerHands] = useState<Record<string, HandCard[]>>({})
   const [programmingCards, setProgrammingCards] = useState<ProgrammingCard[]>([])
@@ -39,6 +42,14 @@ export default function Gamify() {
       wsClient.disconnect()
     }
   }, [])
+
+  // Cleanup checkpoint progress when leaving the game
+  useEffect(() => {
+    return () => {
+      // Clear checkpoint progress when component unmounts (leaving the game)
+      checkpointService.clearCheckpointProgress(routeGameId)
+    }
+  }, [routeGameId])
 
   useEffect(() => {
     const unsubscribeCallbacks: (() => void)[] = []
@@ -87,6 +98,14 @@ export default function Gamify() {
 
           setPlayers(playersFromBoard)
 
+          // Load checkpoints
+          const checkpointData = await checkpointService.getCheckpoints()
+          setCheckpoints(checkpointData)
+
+          // Load visited checkpoints from localStorage
+          const visitedData = checkpointService.getVisitedCheckpoints(routeGameId)
+          setVisitedCheckpoints(visitedData)
+
           // initialize hands for those players immediately
           const initialHands: Record<string, HandCard[]> = {}
           playersFromBoard.forEach(player => {
@@ -122,14 +141,67 @@ export default function Gamify() {
     )
   }
 
+  // Check if any player has visited a checkpoint (enforcing sequential order)
+  const checkCheckpointVisits = (updatedPlayers: BoardPlayer[]) => {
+    updatedPlayers.forEach(player => {
+      if (!player.pion) return
+      
+      const playerPosition = player.pion.position
+      const checkpointAtPosition = checkpoints.find(
+        cp => cp.position[0] === playerPosition[0] && cp.position[1] === playerPosition[1]
+      )
+      
+      if (checkpointAtPosition) {
+        const playerVisitedCheckpoints = visitedCheckpoints[player.id] || []
+        
+        // Check if this checkpoint can be visited in sequence
+        const canVisitCheckpoint = (checkpointNumber: number, visited: number[]) => {
+          // Checkpoint 1 can always be visited
+          if (checkpointNumber === 1) return true
+          
+          // For checkpoint 2, player must have visited checkpoint 1
+          if (checkpointNumber === 2) return visited.includes(1)
+          
+          // For checkpoint 3, player must have visited checkpoints 1 and 2
+          if (checkpointNumber === 3) return visited.includes(1) && visited.includes(2)
+          
+          return false
+        }
+        
+        // Only mark as visited if not already visited AND in correct sequence
+        if (!playerVisitedCheckpoints.includes(checkpointAtPosition.number) && 
+            canVisitCheckpoint(checkpointAtPosition.number, playerVisitedCheckpoints)) {
+          
+          // Mark in localStorage
+          checkpointService.markCheckpointVisited(routeGameId, player.id, checkpointAtPosition.number)
+          
+          // Update local state
+          setVisitedCheckpoints(prev => ({
+            ...prev,
+            [player.id]: [...(prev[player.id] || []), checkpointAtPosition.number]
+          }))
+          
+          // TODO: Post to server when API is ready
+          checkpointService.postCheckpointProgress(routeGameId, player.id, checkpointAtPosition.number)
+          
+          console.log(`Player ${player.id} visited checkpoint ${checkpointAtPosition.number} (sequence: ${playerVisitedCheckpoints.length + 1})`)
+        } else if (!playerVisitedCheckpoints.includes(checkpointAtPosition.number)) {
+          console.log(`Player ${player.id} cannot visit checkpoint ${checkpointAtPosition.number} - must complete sequence first`)
+        }
+      }
+    })
+  }
+
   const handleMove = (id: string) => {
     const player = players.find(p => p.id === id)
     if (!player || !player.pion) return
     player.pion.move_button()
-    updatePlayer(
-      player.id,
-      Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion)
-    )
+    const updatedPlayer = Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion)
+    updatePlayer(player.id, updatedPlayer)
+    
+    // Check for checkpoint visits after move
+    const updatedPlayers = players.map(p => p.id === id ? { ...p, pion: updatedPlayer } : p)
+    checkCheckpointVisits(updatedPlayers)
   }
 
   const handleOrientation = (id: string) => {
@@ -209,6 +281,9 @@ export default function Gamify() {
         updatePlayer(player.id, currentPlayer.pion)
         // small delay so animation can be perceived
         await new Promise(r => setTimeout(r, 300))
+        
+        // Check for checkpoint visits after each card execution
+        checkCheckpointVisits(playersCopy)
       }
     }
 
@@ -296,7 +371,7 @@ export default function Gamify() {
       maxWidth: "1400px",
     }}>
       {/* Game Board */}
-      <GameBoard board={board!} players={players} />
+      <GameBoard board={board!} players={players} checkpoints={checkpoints} visitedCheckpoints={visitedCheckpoints} />
 
       {user && board && user.userId === board.ownerId && board.status === 'LOBBY' && players.length >= 2 && (
         <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
