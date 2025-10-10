@@ -198,15 +198,13 @@ public class GameService {
         // Set selected cards and mark as submitted
         PlayerMat playerMat = playerMatService.setSelectedCards(playerId, activeRound, selectedCards);
 
-
         var allPlayers = getAllPlayersInGame(gameId);
         var allMats = playerMatService.getAllMatsForRound(activeRound);
-        // when a player submits, there we create a playerMat and then set the cards and submitted=true
+        // when a player submits, there we create a playerMat and then set
+        // the cards and submitted=true
         // allMats.size() == allPlayers.size(); we make sure each player has a mat
         boolean sameCount = allMats.size() == allPlayers.size();
         boolean everyoneSubmitted = allMats.stream().allMatch(PlayerMat::isSubmitted);
-
-
 
         if (sameCount && everyoneSubmitted) {
             roundService.setRoundPhase(gameId, activeRound.getId(), Phase.ACTIVATION);
@@ -214,11 +212,6 @@ public class GameService {
             // Save changes if needed
         }
 
-
-        // get all other players in the game
-        // get all the mats from the active round
-        // check if nr of mats ´´ players in the game && all mats have 5 commands
-        // if yes -- start Activation
     }
 
     @Transactional
