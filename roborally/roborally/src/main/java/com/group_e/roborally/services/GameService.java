@@ -101,12 +101,9 @@ public class GameService {
         return game;
     }
 
-
     public List<Command> getCardDeckForAPlayer(){
         return playerMatService.getRandomCardsForAPlayer();
     }
-
-
 
     public List<Game> getAllGames() {
         return gameRepo.findAll();
@@ -122,9 +119,7 @@ public class GameService {
         return playerService.getPlayerById(playerId);
     }
 
-
     public void joinGame(User user, Game game, Colour colour) {
-
         var playersInGame = getAllPlayersInGame(game.getId());
 
         if(playersInGame.size() >= game.getNumberOfPlayers()){
@@ -146,7 +141,6 @@ public class GameService {
 
         var freeSpace = playerPositionService.getFreeSpaceInTheStartingArea(board);
         playerPositionService.addPlayerToPosition(newPlayer, freeSpace, 1, 1, board);
-
     }
 
     public List<Colour> getAvailableColours(Game game) {
@@ -186,6 +180,4 @@ public class GameService {
 
         playerMatService.setSelectedCards(playerId, activeRound, selectedCards);
     }
-
-
 }

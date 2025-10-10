@@ -132,9 +132,6 @@ public class Board  {
         newPlayer.setColour(colour);
     }
 
-
-
-
     public UUID getId() {
         return Id;
     }
