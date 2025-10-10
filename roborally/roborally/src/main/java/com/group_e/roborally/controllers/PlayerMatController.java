@@ -65,7 +65,7 @@ public class PlayerMatController {
         try {
             gameService.submitSelectedCards(gameId, playerId, selectedCards);
             // After registration, trigger the next phase
-            //gameService.startActivationPhase(gameId);
+            gameService.startActivationPhase(gameId);
             return ResponseEntity.ok().build();
 
         } catch (IllegalArgumentException e) {

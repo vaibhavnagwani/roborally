@@ -65,5 +65,9 @@ public class PlayerMatService {
                 .orElse(List.of());
     }
 
+    public List<PlayerMat> getPlayerMatsForRound(UUID roundId) {
+        return playerMatRepo.findByRound_Id(roundId);
+    }
+
 
 }

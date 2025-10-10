@@ -5,6 +5,7 @@ import com.group_e.roborally.model.PlayerMat;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 @Repository
@@ -14,4 +15,5 @@ public interface PlayerMatRepo extends JpaRepository<PlayerMat, UUID> {
 
     Optional<PlayerMat> findFirstByPlayer_IdOrderByRound_StartedAtDesc(UUID playerId);
 
+    List<PlayerMat> findByRound_Id(UUID roundId);
 }
