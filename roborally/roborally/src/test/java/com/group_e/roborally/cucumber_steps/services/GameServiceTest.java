@@ -11,8 +11,7 @@ import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 
 @SpringBootTest
@@ -40,6 +39,7 @@ public class GameServiceTest {
     public void iCreateANewGameWithTheNameWithTheDimensionsXAndWithPlayersUsingTheGameService(String arg0, int arg1, int arg2, int arg3) {
         gameName = arg0;
         game = gameService.createGame(user.getId(), gameName, arg1, arg2, arg3);
+        board = game.getBoard();
     }
 
     @Then("I am the owner of the game")
@@ -62,6 +62,16 @@ public class GameServiceTest {
     @And("the game has a new Board with the name {string}")
     public void theGameHasANewBoardWithTheName(String arg0) {
         assertEquals(game.getBoard().getBoardName(), arg0);
+    }
+
+    @And("the Board has at least one checkpoint on it")
+    public void theBoardHasAtLeastOneCheckpointOnIt() {
+        var boardElements = board.getElements();
+        long checkpointCount = boardElements.stream()
+                .filter(be -> be instanceof Checkpoint)
+                .count();
+
+        assertTrue(checkpointCount > 0, "Expected at least one checkpoint on the board");
     }
 
     @And("the board has {int} spaces")
@@ -92,6 +102,7 @@ public class GameServiceTest {
             game = null;
         }
     }
+
 
 
 }

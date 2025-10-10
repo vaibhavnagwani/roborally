@@ -102,6 +102,10 @@ public class Board  {
         return elements;
     }
 
+    public void addElement(BoardElement element) {
+        this.elements.add(element);
+    }
+
     public void setElements(List<BoardElement> elements) {
         this.elements = elements;
     }
@@ -131,9 +135,6 @@ public class Board  {
         newPlayer.setBoard(this);
         newPlayer.setColour(colour);
     }
-
-
-
 
     public UUID getId() {
         return Id;
