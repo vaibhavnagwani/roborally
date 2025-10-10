@@ -22,9 +22,6 @@ public class PlayerService {
         playerRepo.save(player);
     }
 
-
-
-
     public List<Player> getAllPlayersInGame(Board board) {
         var players = playerRepo.findByBoard_Id(board.getId());
         return players;
