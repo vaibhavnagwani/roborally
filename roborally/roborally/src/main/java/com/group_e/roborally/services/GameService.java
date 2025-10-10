@@ -45,6 +45,10 @@ public class GameService {
             gameRepo.save(game);
 
             var board = boardService.createBoardForTheGame(game, width, height);
+
+            boardService.addCheckpointsToBoard(board, 2);
+
+
             board.initColourSlots(numberOfPlayers);
             board.setGame(game);
             game.setBoard(board);
