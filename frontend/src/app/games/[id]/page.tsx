@@ -1,32 +1,117 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import Board from "../board"
 import Figure from "../pion"
-import { Player, createPlayers, defaultGameVariable } from "../manipulate_"
+import { defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard, type ProgrammingCard } from "@/services/cardService"
 import { GameExecutionService } from "./services/gameExecutionService"
-import { GameBoard, PlayerSelector, RobotControls, PlayerHand, ExecuteButton } from "./components"
+import { GameBoard, PlayerSelector, RobotControls, PlayerHand, ExecuteButton, EndGameButton, GameEndedModal } from "./components"
+import { getUser, UserSession } from "@/app/services/auth"
+import { useRouter, useParams } from "next/navigation"
+import { boardService } from "@/services/boardService"
+import { Board, BoardPlayer } from "@/types/api"
+import { wsClient } from "@/app/services/websocket/wsClient"
+import { gameService } from "@/services/gameService"
 
 export default function Gamify() {
-  const { gameID, boardSpace, playerNumber } = defaultGameVariable
-
-  const [board] = useState<Board>(new Board(boardSpace, [1, 1]))
-  const [players, setPlayers] = useState<Player[]>(() =>
-    createPlayers(playerNumber, boardSpace)
-  )
+  const params = useParams()
+  const routeGameId = (params?.id as string) ?? defaultGameVariable.gameId
+  const [loading, setLoading] = useState(true)
+  const [board, setBoard] = useState<Board | null>(null)
+  const [players, setPlayers] = useState<BoardPlayer[]>([])
   const [activePlayerId, setActivePlayerId] = useState<string | null>(null)
   const [playerHands, setPlayerHands] = useState<Record<string, HandCard[]>>({})
   const [programmingCards, setProgrammingCards] = useState<ProgrammingCard[]>([])
+  const [isProgrammingLocked, setProgrammingLocked] = useState(false)
+  const [user, setUser] = useState<UserSession | null | undefined>(undefined)
+  const [gameEnded, setGameEnded] = useState(false)
+  const router = useRouter()
+
+  // Narrower helper for WebSocket payloads used on this page
+  function hasStatusPayload(p: unknown): p is { status: string } {
+    return typeof p === 'object' && p !== null && typeof (p as Record<string, unknown>).status === 'string'
+  }
+
+  // WebSocket connexion (once)
+  useEffect(() => {
+    wsClient.connect()
+
+    return () => {
+      wsClient.disconnect()
+    }
+  }, [])
+
+  useEffect(() => {
+    const unsubscribeCallbacks: (() => void)[] = []
+    const unsubscribeGame = wsClient.subscribeToGame(routeGameId, (event) => {
+      console.log(`📡 Game Event for ${routeGameId}:`, event)
+
+      if (event.type === 'GAME_STATUS_CHANGED' && hasStatusPayload(event.payload)) {
+        console.log('🎮 Game Status Changed:', {
+          gameId: event.gameId,
+          status: event.payload.status,
+        })
+        
+        // Check if game was ended and current user is not the host
+        if (event.payload.status === 'FINISHED' && user && board && user.userId !== board.ownerId) {
+          setGameEnded(true)
+        }
+      }
+      
+      // Handle explicit game ended event
+      if (event.type === 'GAME_ENDED' && user && board && user.userId !== board.ownerId) {
+        setGameEnded(true)
+      }
+    })
+    unsubscribeCallbacks.push(unsubscribeGame)
+
+    return () => {
+      unsubscribeCallbacks.forEach(unsubscribe => unsubscribe())
+    }
+  }, [routeGameId])
+
+  useEffect(() => {
+    setUser(getUser())
+  }, [])
 
   // Initialize player hands when component mounts
   useEffect(() => {
-    const initialHands: Record<string, HandCard[]> = {}
-    players.forEach(player => {
-      initialHands[player.id] = cardService.getPlayerHand(player.id)
-    })
-    setPlayerHands(initialHands)
-  }, [players])
+    if (user === undefined) return // still determining
+    if (!user) { router.replace('/login'); return }
+
+    let active = true
+    const load = async () => {
+      try {
+        const data = await boardService.getBoard({ gameId: routeGameId })
+        if (active) {
+          setBoard(data)
+
+          const gamePlayers: BoardPlayer[] = data.players ?? []
+
+          // map players from backend to local Player[] with Figure placed from positions
+          const playersFromBoard: BoardPlayer[] = gamePlayers.map((gp, idx) => {
+            const pos = (data.positions ?? []).find(p => p.boardElementId === gp.id)
+            const startPos: [number, number] = pos ? [pos.space.x, pos.space.y] : [idx, idx]
+            const fig = new Figure(0, startPos, [data.width ?? 20, data.height ?? 8])
+            return { id: (idx + 1).toString(), name: gp.name, color: gp.color, pion: fig }
+          })
+
+          setPlayers(playersFromBoard)
+
+          // initialize hands for those players immediately
+          const initialHands: Record<string, HandCard[]> = {}
+          playersFromBoard.forEach(player => {
+            initialHands[player.id] = cardService.getPlayerHand(player.id)
+          })
+          setPlayerHands(initialHands)
+        }
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    load()
+    return () => { active = false }
+  }, [routeGameId, router, user])
 
   // Get current player's hand and sync with cardService
   const currentPlayerHand = activePlayerId ? cardService.getPlayerHand(activePlayerId) : []
@@ -50,7 +135,7 @@ export default function Gamify() {
 
   const handleMove = (id: string) => {
     const player = players.find(p => p.id === id)
-    if (!player) return
+    if (!player || !player.pion) return
     player.pion.move_button()
     updatePlayer(
       player.id,
@@ -60,7 +145,7 @@ export default function Gamify() {
 
   const handleOrientation = (id: string) => {
     const player = players.find(p => p.id === id)
-    if (!player) return
+    if (!player || !player.pion) return
     player.pion.rotateRight()
     updatePlayer(
       player.id,
@@ -87,19 +172,19 @@ export default function Gamify() {
     for (const player of players) {
       const playerHand = cardService.getPlayerHand(player.id)
       let selectedCards = playerHand.filter((card: HandCard) => card.selected)
-      
+
       // Auto-fill remaining cards if less than 5 selected
       if (selectedCards.length < 5) {
         const unselectedCards = playerHand.filter((card: HandCard) => !card.selected)
         const neededCards = 5 - selectedCards.length
-        
+
         // Randomly select from unselected cards
         const shuffledUnselected = [...unselectedCards].sort(() => Math.random() - 0.5)
         const autoSelected = shuffledUnselected.slice(0, neededCards).map((card: HandCard) => ({ ...card, selected: true }))
-        
+
         // Combine manually selected + auto-selected cards
         selectedCards = [...selectedCards, ...autoSelected]
-        
+
         // Update the player's hand with auto-selections
         const updatedHand = playerHand.map((card: HandCard) => {
           const isAutoSelected = autoSelected.some(autoCard => autoCard.id === card.id)
@@ -109,9 +194,9 @@ export default function Gamify() {
       }
 
       const programming = cardService.getProgrammingCards(selectedCards)
-      
+
       console.log(`Executing ${programming.length} cards for Player ${player.id}:`, programming)
-      
+
       // Execute all 5 cards for this player
       for (let round = 0; round < programming.length; round++) {
         const card = programming[round]
@@ -124,7 +209,7 @@ export default function Gamify() {
 
         // Execute the card using the GameExecutionService
         GameExecutionService.executeCard(card, currentPlayer, occupiedBefore)
-        
+
         // Handle AGAIN card logic
         if (card.type === 'AGAIN' && round > 0) {
           const prevCard = programming[round - 1]
@@ -144,45 +229,82 @@ export default function Gamify() {
       const clearedHand = playerHand.map((card: HandCard) => ({ ...card, selected: false }))
       cardService.updatePlayerHand(player.id, clearedHand)
     }
-    
+
     // Refresh local state
     const refreshedHands: Record<string, HandCard[]> = {}
     players.forEach(player => {
       refreshedHands[player.id] = cardService.getPlayerHand(player.id)
     })
     setPlayerHands(refreshedHands)
+    setProgrammingLocked(false)
   }
 
   const handleCardSelect = (cardId: string) => {
-    if (!activePlayerId) return
-    
+    if (!activePlayerId || isProgrammingLocked) return
     const selectedCount = currentPlayerHand.filter((card: HandCard) => card.selected).length
     const isSelected = currentPlayerHand.find((card: HandCard) => card.id === cardId)?.selected
-    
-    // Only allow selection if card is not selected and we have less than 5 selected cards
-    // No deselection allowed - once selected, it stays selected
     if (!isSelected && selectedCount < 5) {
       const updatedHand = cardService.selectCardForPlayer(activePlayerId, cardId)
       setPlayerHands(prev => ({
         ...prev,
         [activePlayerId]: updatedHand
       }))
+    } else if (isSelected) {
+      const updatedHand = cardService.deselectCardForPlayer(activePlayerId, cardId)
+      setPlayerHands(prev => ({
+        ...prev,
+        [activePlayerId]: updatedHand
+      }))
     }
-    // Remove deselection logic - cards cannot be deselected once chosen
   }
 
   const handleExecuteCards = () => {
-    if (!activePlayerId) return
-    
+    if (!activePlayerId || isProgrammingLocked) return
+    setProgrammingLocked(true)
     const selectedCards = cardService.getSelectedCards(activePlayerId)
     const programming = cardService.getProgrammingCards(selectedCards)
     setProgrammingCards(programming)
-    
+
     // Execute the programming cards
     handleExecute()
   }
 
+  async function startGame(gameId: string) {
+
+    try {
+      const res = await gameService.start({ userId: user!.userId, gameId })
+      if (res.status !== 200) {
+        alert(`Failed to start game`)
+        return
+      }
+      router.push(`/games/${gameId}`)
+    } catch (e) {
+      console.error('Start failed', e)
+      alert('Failed to start game')
+    }
+  }
+
+  const handleEndGame = () => {
+    // TODO: Call backend endpoint when implemented
+    // For now, just redirect the host to games list
+    router.push('/games')
+  }
+
   const activePlayer = players.find(p => p.id === activePlayerId) || null
+
+  if (loading) {
+    return (
+      <div style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: "2rem"
+      }}>
+        Loading...
+      </div>
+    )
+  }
 
   return (
     <div className="container" style={{
@@ -191,37 +313,63 @@ export default function Gamify() {
       maxWidth: "1400px",
     }}>
       {/* Game Board */}
-      <GameBoard board={board} players={players} />
+      <GameBoard board={board!} players={players} />
 
-      {/* Player Selector */}
-      <PlayerSelector 
-        players={players} 
-        activePlayerId={activePlayerId} 
-        onPlayerSelect={setActivePlayerId} 
-      />
+      {user && board && user.userId === board.ownerId && board.status === 'LOBBY' && players.length >= 2 && (
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
+          <button
+            className="btn btn-primary"
+            onClick={() => { startGame(routeGameId) }}
+          >
+            Start Game
+          </button>
+        </div>
+      )
+      }
 
-      {/* Controls for active player */}
-      <RobotControls 
-        activePlayer={activePlayer} 
-        onMove={handleMove} 
-        onRotate={handleOrientation} 
-      />
-
-      {/* Player Hand */}
-      {activePlayerId && (
-        <PlayerHand 
-          playerId={activePlayerId}
-          playerHand={currentPlayerHand}
-          onCardSelect={handleCardSelect}
+      {/* End Game Button - visible to host only */}
+      {user && board && user.userId === board.ownerId && (
+        <EndGameButton
+          isHost={true}
+          gameId={routeGameId}
+          onEndGame={handleEndGame}
         />
       )}
 
+      {/* Player Selector */}
+      <PlayerSelector
+        players={players}
+        activePlayerId={activePlayerId}
+        onPlayerSelect={setActivePlayerId}
+      />
+
+      {/* Controls for active player */}
+      <RobotControls
+        activePlayer={activePlayer}
+        onMove={handleMove}
+        onRotate={handleOrientation}
+      />
+
+      {/* Player Hand */}
+      {
+        activePlayerId && (
+          <PlayerHand
+            playerId={activePlayerId}
+            playerHand={currentPlayerHand}
+            onCardSelect={handleCardSelect}
+          />
+        )
+      }
+
       {/* Execute Button */}
-      <ExecuteButton 
+      <ExecuteButton
         players={players}
         playerHands={playerHands}
         onExecute={handleExecute}
       />
-    </div>
+
+      {/* Game Ended Modal */}
+      <GameEndedModal isVisible={gameEnded} />
+    </div >
   )
 }

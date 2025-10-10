@@ -12,7 +12,7 @@ import java.util.UUID;
 public interface PlayerMatRepo extends JpaRepository<PlayerMat, UUID> {
 
     Optional<PlayerMat> findByPlayer_IdAndRound_Id(UUID playerId, UUID roundId);
-
+    List<PlayerMat> findAllByRound_Id(UUID roundId);
     Optional<PlayerMat> findFirstByPlayer_IdOrderByRound_StartedAtDesc(UUID playerId);
 
     List<PlayerMat> findByRound_Id(UUID roundId);

@@ -37,7 +37,7 @@ public class PlayerMatService {
         return dealtCards;
     }
 
-    public PlayerMat ensureMatForRound(UUID playerId, Round round) {
+    public PlayerMat CreateMatForRound(UUID playerId, Round round) {
         PlayerMat existing = playerMatRepo.findByPlayer_IdAndRound_Id(playerId, round.getId()).orElse(null);
         if (existing != null) {
             return existing;
@@ -48,13 +48,15 @@ public class PlayerMatService {
         mat.setRound(round);
         return playerMatRepo.save(mat);
     }
-
+    // no explicit save needed in a @Transactional method
     @Transactional
-    public void setSelectedCards(UUID playerId, Round round, List<Command> selected) {
-        PlayerMat mat = ensureMatForRound(playerId, round);
-        mat.getProgramRegisters().clear();       // safer with ElementCollection
-        mat.getProgramRegisters().addAll(selected);
-        // no explicit save needed in a @Transactional method
+    public PlayerMat setSelectedCards(UUID playerId, Round round, List<Command> selected) {
+
+        PlayerMat mat = CreateMatForRound(playerId, round);
+        mat.setProgramRegisters(selected);    // safer with ElementCollection
+        mat.setSubmitted(true);
+        return mat;
+
     }
 
 
@@ -70,4 +72,7 @@ public class PlayerMatService {
     }
 
 
+    public List<PlayerMat> getAllMatsForRound(Round activeRound) {
+        return playerMatRepo.findAllByRound_Id(activeRound.getId());
+    }
 }

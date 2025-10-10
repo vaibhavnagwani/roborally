@@ -1,9 +1,6 @@
 package com.group_e.roborally.dtos.responses;
 
-import com.group_e.roborally.model.BoardElement;
-import com.group_e.roborally.model.BoardElementPosition;
-import com.group_e.roborally.model.Phase;
-import com.group_e.roborally.model.Space;
+import com.group_e.roborally.model.*;
 
 import java.util.List;
 import java.util.UUID;
@@ -11,6 +8,8 @@ import java.util.UUID;
 public class GetGameBoard {
     private UUID gameId;
     private UUID boardId;
+    private UUID ownerId;
+    private GameStatus status;
     private int height;
     private int width;
     private String boardName;
@@ -90,5 +89,21 @@ public class GetGameBoard {
 
     public void setPhase(Phase phase) {
         this.phase = phase;
+    }
+
+    public UUID getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(UUID ownerId) {
+        this.ownerId = ownerId;
+    }
+
+    public GameStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(GameStatus status) {
+        this.status = status;
     }
 }

@@ -610,6 +610,15 @@ components:
         boardId:
           type: string
           format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - LOBBY
+          - IN_PROGRESS
+          - FINISHED
         height:
           type: integer
           format: int32

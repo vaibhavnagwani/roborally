@@ -1,24 +1,24 @@
 "use client"
 
-import Board from "../../board"
-import { Player } from "../../manipulate_"
+import { Board, BoardPlayer } from "@/types/api"
 
 interface GameBoardProps {
   board: Board
-  players: Player[]
+  players: BoardPlayer[]
 }
 
 export default function GameBoard({ board, players }: GameBoardProps) {
-  const rows = board.boardSpace[1]
-  const cols = board.boardSpace[0]
+  const rows = board.height ?? 10
+  const cols = board.width ?? 10
 
   // Unique colors for each player from styleguide
-  const playerColors = [
-    "var(--color-accent-blue)",
-    "var(--color-accent-green)",
-    "var(--color-accent-yellow)",
-    "var(--color-accent-teal)",
-  ]
+  const playerColors = {
+    'BLUE': "var(--color-accent-blue)",
+    'GREEN': "var(--color-accent-green)",
+    'YELLOW': "var(--color-accent-yellow)",
+    'TEAL': "var(--color-accent-teal)",
+    'RED': "var(--color-accent-red)",
+  }
 
   function getTextColor(bg: string) {
     // Use white for dark backgrounds, black for light backgrounds
@@ -50,11 +50,12 @@ export default function GameBoard({ board, players }: GameBoardProps) {
             const y = Math.floor(index / cols)
 
             const playerHere = players.find(
-              p => p.pion.position[0] === x && p.pion.position[1] === y
+              p => p.pion?.position[0] === x && p.pion?.position[1] === y
             )
 
-            const colorIdx = playerHere ? parseInt(playerHere.id, 10) - 1 : 0
-            const robotColor = playerHere ? playerColors[colorIdx % playerColors.length] : "var(--color-bg-secondary)"
+            const robotColor = playerHere
+              ? (playerColors[(playerHere.color ?? "BLUE") as keyof typeof playerColors] ?? "var(--color-accent-blue)")
+              : "var(--color-bg-secondary)"
             const robotBorder = playerHere ? `2px solid ${robotColor}` : "1px solid var(--color-border)"
 
             return (
@@ -74,7 +75,7 @@ export default function GameBoard({ board, players }: GameBoardProps) {
                   boxShadow: playerHere ? "var(--shadow-glow)" : "var(--shadow-sm)",
                 }}
               >
-                {playerHere && (
+                {playerHere && playerHere.pion && (
                   <svg width="32" height="32" style={{ transform: getRotation(playerHere.pion.orientation) }}>
                     <polygon points="16,4 28,28 4,28" fill={robotColor} stroke={getTextColor(robotColor)} strokeWidth="4" />
                   </svg>

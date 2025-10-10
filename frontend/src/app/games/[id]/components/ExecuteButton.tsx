@@ -1,10 +1,10 @@
 "use client"
 
 import { type HandCard } from "@/types/cards"
-import { Player } from "../../manipulate_"
+import { BoardPlayer } from "@/types/api"
 
 interface ExecuteButtonProps {
-  players: Player[]
+  players: BoardPlayer[]
   playerHands: Record<string, HandCard[]>
   onExecute: () => void
 }
@@ -15,7 +15,7 @@ export default function ExecuteButton({ players, playerHands, onExecute }: Execu
     const hand = playerHands[player.id] || []
     return total + hand.filter(card => card.selected).length
   }, 0)
-  
+
   const isDisabled = totalSelectedCards === 0
 
   // Unique color for execute button (distinct from player colors)
@@ -23,15 +23,15 @@ export default function ExecuteButton({ players, playerHands, onExecute }: Execu
 
   return (
     <div className="text-center">
-      <button 
+      <button
         className="btn btn-xl"
         onClick={onExecute}
         disabled={isDisabled}
-        style={{ 
-          background: executeColor, 
-          color: "black", 
-          fontWeight: 700, 
-          borderRadius: "8px", 
+        style={{
+          background: executeColor,
+          color: "black",
+          fontWeight: 700,
+          borderRadius: "8px",
           boxShadow: "0 0 8px 2px rgba(255,140,0,0.3)",
           opacity: isDisabled ? 0.5 : 1,
           cursor: isDisabled ? "not-allowed" : "pointer"

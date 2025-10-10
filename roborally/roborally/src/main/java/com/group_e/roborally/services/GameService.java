@@ -138,6 +138,10 @@ public class GameService {
             throw new RuntimeException("Player count exceeded maximum of " + game.getNumberOfPlayers());
         }
 
+        if(game.getStatus() != GameStatus.LOBBY){
+            throw new RuntimeException("Game no longer in LOBBY state!");
+        }
+
         var board = game.getBoard();
 
         Player newPlayer = new Player(user.getNickName(), user);
@@ -181,17 +185,40 @@ public class GameService {
     public void submitSelectedCards(UUID gameId, UUID playerId, List<Command> selectedCards) {
         Game game = gameRepo.findById(gameId)
                 .orElseThrow(() -> new RuntimeException("Game not found"));
+
         Player player = playerService.getPlayerById(playerId);
 
         if (!player.getBoard().getGame().getId().equals(gameId))
             throw new RuntimeException("Player not part of this game");
 
-
         Round activeRound = roundService.getActiveRound(gameId);
         if (activeRound == null)
             throw new RuntimeException("No active round for this game");
 
-        playerMatService.setSelectedCards(playerId, activeRound, selectedCards);
+        // Set selected cards and mark as submitted
+        PlayerMat playerMat = playerMatService.setSelectedCards(playerId, activeRound, selectedCards);
+
+
+        var allPlayers = getAllPlayersInGame(gameId);
+        var allMats = playerMatService.getAllMatsForRound(activeRound);
+        // when a player submits, there we create a playerMat and then set the cards and submitted=true
+        // allMats.size() == allPlayers.size(); we make sure each player has a mat
+        boolean sameCount = allMats.size() == allPlayers.size();
+        boolean everyoneSubmitted = allMats.stream().allMatch(PlayerMat::isSubmitted);
+
+
+
+        if (sameCount && everyoneSubmitted) {
+            roundService.setRoundPhase(gameId, activeRound.getId(), Phase.ACTIVATION);
+            allMats.forEach(m -> m.setLocked(true));
+            // Save changes if needed
+        }
+
+
+        // get all other players in the game
+        // get all the mats from the active round
+        // check if nr of mats ´´ players in the game && all mats have 5 commands
+        // if yes -- start Activation
     }
 
     @Transactional

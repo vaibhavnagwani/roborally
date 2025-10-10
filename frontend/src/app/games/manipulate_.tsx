@@ -4,14 +4,14 @@ import Figure from "./pion"
 
 
 export type GameVariable = {
-  gameID: number
+  gameId: number
   boardSpace: [number, number]
   playerNumber: number
 }
 
 // EDITED
 export const defaultGameVariable: GameVariable = {
-  gameID: 1,
+  gameId: 1,
   boardSpace: [20, 8],
   playerNumber: 3,
 }
