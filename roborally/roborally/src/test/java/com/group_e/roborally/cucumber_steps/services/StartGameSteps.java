@@ -33,7 +33,7 @@ public class StartGameSteps {
 
     @Given("a registered host user with name {string} exists")
     public void a_registered_host_user_with_name_exists(String string) {
-        host = userService.createUser(string);
+        host = userService.createUser("hostuser", "hashedPassword123", string);
     }
 
     @And("the host has created a new game with the name {string}, dimensions {int} x {int}, and a maximum of {int} players using the GameService")
@@ -50,7 +50,7 @@ public class StartGameSteps {
 
     @And("a guest user exists")
     public void aGuestUserExists() {
-        guest = userService.createUser("Guest");
+        guest = userService.createUser("guestuser", "hashedPassword123", "Guest");
     }
 
     @And("the guest user has joined the game with an available colour")

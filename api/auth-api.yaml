@@ -1,0 +1,263 @@
+openapi: 3.0.3
+info:
+  title: RoboRally Authentication API
+  description: Authentication endpoints for user registration, login, and logout
+  version: 1.0.0
+  contact:
+    name: RoboRally Team
+    
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+    
+paths:
+  /api/auth/register:
+    post:
+      summary: Register a new user
+      description: Create a new user account with username, password, and nickname
+      operationId: registerUser
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterUserRequest'
+            example:
+              username: "johndoe"
+              password: "SecurePass123"
+              nickname: "John"
+      responses:
+        '201':
+          description: User successfully registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              example:
+                token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                user:
+                  id: "123e4567-e89b-12d3-a456-426614174000"
+                  username: "johndoe"
+                  nickName: "John"
+        '400':
+          description: Invalid input data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: "Username must be between 3 and 50 characters"
+                field: "username"
+                code: "INVALID_USERNAME"
+                timestamp: 1640995200000
+        '409':
+          description: Username already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: "Username already exists"
+                field: "username"
+                code: "USERNAME_TAKEN"
+                timestamp: 1640995200000
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+                
+  /api/auth/login:
+    post:
+      summary: Authenticate user
+      description: Login with username and password to receive JWT token
+      operationId: loginUser
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              username: "johndoe"
+              password: "SecurePass123"
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              example:
+                token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                user:
+                  id: "123e4567-e89b-12d3-a456-426614174000"
+                  username: "johndoe"
+                  nickName: "John"
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: "Invalid username or password"
+                code: "INVALID_CREDENTIALS"
+                timestamp: 1640995200000
+        '400':
+          description: Invalid input data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+                
+  /api/auth/logout:
+    post:
+      summary: Logout user
+      description: Invalidate the current JWT token and logout the user
+      operationId: logoutUser
+      tags:
+        - Authentication
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Logout successful"
+        '401':
+          description: Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    RegisterUserRequest:
+      type: object
+      required:
+        - username
+        - password
+        - nickname
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: '^[a-zA-Z0-9_]+$'
+          description: Unique username for login (alphanumeric and underscore only)
+          example: "johndoe"
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          description: Password (minimum 8 characters, must contain uppercase, lowercase, and number)
+          example: "SecurePass123"
+        nickname:
+          type: string
+          minLength: 2
+          maxLength: 60
+          description: Display name shown in games
+          example: "John"
+          
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          description: Username for authentication
+          example: "johndoe"
+        password:
+          type: string
+          description: User password
+          example: "SecurePass123"
+          
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique user identifier
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        username:
+          type: string
+          description: Unique username
+          example: "johndoe"
+        nickName:
+          type: string
+          description: Display name
+          example: "John"
+          
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          description: JWT authentication token
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        user:
+          $ref: '#/components/schemas/User'
+          
+    LoginResponse:
+      allOf:
+        - $ref: '#/components/schemas/AuthResponse'
+        
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Human-readable error message
+          example: "Username already exists"
+        field:
+          type: string
+          description: Field that caused the error (optional)
+          example: "username"
+        code:
+          type: string
+          description: Error code for programmatic handling
+          example: "USERNAME_TAKEN"
+        timestamp:
+          type: integer
+          format: int64
+          description: Unix timestamp when error occurred
+          example: 1640995200000
+          
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token obtained from login endpoint
+      
+tags:
+  - name: Authentication
+    description: User authentication operations

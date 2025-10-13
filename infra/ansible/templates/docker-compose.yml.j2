@@ -42,9 +42,11 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: "{{ spring_profiles_active | default('production') }}"
       SPRING_DATASOURCE_URL: "{{ internal_db_url }}"
-      SPRING_DATASOURCE_USERNAME: "postgres"
-      SPRING_DATASOURCE_PASSWORD: "postgres"
+      SPRING_DATASOURCE_USERNAME: "{{ db_user }}"
+      SPRING_DATASOURCE_PASSWORD: "{{ db_password }}"
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      JWT_SECRET: "{{ jwt_secret }}"
+      JWT_EXPIRATION: "{{ jwt_expiration | default('86400000') }}"
     depends_on:
       db:
         condition: service_healthy
@@ -91,12 +93,12 @@ services:
     container_name: db-{{ env | default('staging') }}
     environment:
       POSTGRES_DB: roborally
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: "{{ db_user }}"
+      POSTGRES_PASSWORD: "{{ db_password }}"
     volumes:
       - db_data_{{ env | default('staging') }}:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d roborally"]
+      test: ["CMD-SHELL", "pg_isready -U {{ db_user }} -d roborally"]
       interval: 10s
       timeout: 5s
       retries: 5

@@ -18,7 +18,31 @@ export type JoinGameInput = {
 
 export type User = {
   id: UUID
+  username: string
   nickName: string
+}
+
+export type RegisterUserInput = {
+  username: string
+  password: string
+  nickname: string
+}
+
+export type LoginRequest = {
+  username: string
+  password: string
+}
+
+export type AuthResponse = {
+  token: string
+  user: User
+}
+
+export type LoginResponse = AuthResponse
+
+export type UserSession = {
+  token: string
+  user: User
 }
 
 export type BoardPlayer = {

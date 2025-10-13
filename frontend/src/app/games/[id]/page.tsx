@@ -6,7 +6,8 @@ import { defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard, type ProgrammingCard } from "@/services/cardService"
 import { GameExecutionService } from "./services/gameExecutionService"
 import { GameBoard, PlayerSelector, RobotControls, PlayerHand, ExecuteButton, EndGameButton, GameEndedModal } from "./components"
-import { getUser, UserSession } from "@/app/services/auth"
+import { getSession } from "@/app/services/auth"
+import type { UserSession } from "@/types/api"
 import { useRouter, useParams } from "next/navigation"
 import { boardService } from "@/services/boardService"
 import { Board, BoardPlayer } from "@/types/api"
@@ -51,15 +52,15 @@ export default function Gamify() {
           gameId: event.gameId,
           status: event.payload.status,
         })
-        
+
         // Check if game was ended and current user is not the host
-        if (event.payload.status === 'FINISHED' && user && board && user.userId !== board.ownerId) {
+        if (event.payload.status === 'FINISHED' && user && board && user.user.id !== board.ownerId) {
           setGameEnded(true)
         }
       }
-      
+
       // Handle explicit game ended event
-      if (event.type === 'GAME_ENDED' && user && board && user.userId !== board.ownerId) {
+      if (event.type === 'GAME_ENDED' && user && board && user.user.id !== board.ownerId) {
         setGameEnded(true)
       }
     })
@@ -71,7 +72,7 @@ export default function Gamify() {
   }, [routeGameId])
 
   useEffect(() => {
-    setUser(getUser())
+    setUser(getSession())
   }, [])
 
   // Initialize player hands when component mounts
@@ -272,7 +273,7 @@ export default function Gamify() {
   async function startGame(gameId: string) {
 
     try {
-      const res = await gameService.start({ userId: user!.userId, gameId })
+      const res = await gameService.start({ userId: user!.user.id, gameId })
       if (res.status !== 200) {
         alert(`Failed to start game`)
         return
@@ -315,7 +316,7 @@ export default function Gamify() {
       {/* Game Board */}
       <GameBoard board={board!} players={players} />
 
-      {user && board && user.userId === board.ownerId && board.status === 'LOBBY' && players.length >= 2 && (
+      {user && board && user.user.id === board.ownerId && board.status === 'LOBBY' && players.length >= 2 && (
         <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
           <button
             className="btn btn-primary"
@@ -328,7 +329,7 @@ export default function Gamify() {
       }
 
       {/* End Game Button - visible to host only */}
-      {user && board && user.userId === board.ownerId && (
+      {user && board && user.user.id === board.ownerId && (
         <EndGameButton
           isHost={true}
           gameId={routeGameId}

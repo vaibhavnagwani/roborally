@@ -46,10 +46,12 @@ public class RoundService {
 
     }
 
+
     public void endRound(Round round) {
         round.setActive(false);
         roundRepo.save(round);
     }
+
 
     public Round getActiveRound(UUID gameId) {
         return roundRepo.findByGame_IdAndActiveTrue(gameId)
