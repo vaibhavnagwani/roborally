@@ -50,8 +50,23 @@ deploy:staging:
       echo "Staging WEB: $STAGING_WEB_URL"
       echo "Staging API: $STAGING_API_URL"
     - |
+      # Validate required secrets are set
+      if [ -z "$STAGING_JWT_SECRET" ]; then
+        echo "ERROR: STAGING_JWT_SECRET is not set in GitLab CI/CD variables!"
+        exit 1
+      fi
+      if [ -z "$STAGING_DB_USER" ]; then
+        echo "ERROR: STAGING_DB_USER is not set in GitLab CI/CD variables!"
+        exit 1
+      fi
+      if [ -z "$STAGING_DB_PASSWORD" ]; then
+        echo "ERROR: STAGING_DB_PASSWORD is not set in GitLab CI/CD variables!"
+        exit 1
+      fi
+      echo "✓ All required secrets are provided"
+    - |
       ansible-playbook -i "$TARGET_HOST," -u "${STAGING_DEPLOY_USER:-${DEPLOY_USER:-deploy}}" infra/ansible/playbooks/deploy.yml \
-        --extra-vars "env=staging git_repo=$CI_REPOSITORY_URL git_ref=$CI_COMMIT_SHA enable_traefik=false frontend_backend_url=$STAGING_API_URL spring_profiles_active=production frontend_port=8000 backend_port=8081"
+        --extra-vars "env=staging git_repo=$CI_REPOSITORY_URL git_ref=$CI_COMMIT_SHA enable_traefik=false frontend_backend_url=$STAGING_API_URL spring_profiles_active=production frontend_port=8000 backend_port=8081 jwt_secret=$STAGING_JWT_SECRET db_user=$STAGING_DB_USER db_password=$STAGING_DB_PASSWORD"
 
 smoke:staging:
   stage: smoke
@@ -97,8 +112,23 @@ deploy:production:
       echo "Production WEB: $PRODUCTION_WEB_URL"
       echo "Production API: $PRODUCTION_API_URL"
     - |
+      # Validate required secrets are set
+      if [ -z "$PRODUCTION_JWT_SECRET" ]; then
+        echo "ERROR: PRODUCTION_JWT_SECRET is not set in GitLab CI/CD variables!"
+        exit 1
+      fi
+      if [ -z "$PRODUCTION_DB_USER" ]; then
+        echo "ERROR: PRODUCTION_DB_USER is not set in GitLab CI/CD variables!"
+        exit 1
+      fi
+      if [ -z "$PRODUCTION_DB_PASSWORD" ]; then
+        echo "ERROR: PRODUCTION_DB_PASSWORD is not set in GitLab CI/CD variables!"
+        exit 1
+      fi
+      echo "✓ All required secrets are provided"
+    - |
       ansible-playbook -i "$TARGET_HOST," -u "${PRODUCTION_DEPLOY_USER:-${DEPLOY_USER:-deploy}}" infra/ansible/playbooks/deploy.yml \
-        --extra-vars "env=production git_repo=$CI_REPOSITORY_URL git_ref=$CI_COMMIT_SHA enable_traefik=false frontend_port=80 backend_port=8080 frontend_backend_url=$PRODUCTION_API_URL spring_profiles_active=production"
+        --extra-vars "env=production git_repo=$CI_REPOSITORY_URL git_ref=$CI_COMMIT_SHA enable_traefik=false frontend_port=80 backend_port=8080 frontend_backend_url=$PRODUCTION_API_URL spring_profiles_active=production jwt_secret=$PRODUCTION_JWT_SECRET db_user=$PRODUCTION_DB_USER db_password=$PRODUCTION_DB_PASSWORD"
 
 smoke:production:
   stage: smoke
