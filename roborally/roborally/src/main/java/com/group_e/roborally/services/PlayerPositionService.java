@@ -49,6 +49,30 @@ public class PlayerPositionService {
         return freeSpaces.get(random.nextInt(freeSpaces.size()));
     }
 
+    public Space getFreeSpaceInGameBoardArea(Board board) {
+        int firstColumn = 0;
+        int lastGameBoardColumn = board.getWidth() - 3;
+
+        Set<Space> occupiedSpaces = boardElementPositionRepo.findAll().stream()
+                .filter(pp -> pp.getSpace().getBoard().getId().equals(board.getId()))
+                .map(BoardElementPosition::getSpace)
+                .collect(Collectors.toSet());
+
+        List<Space> freeSpaces = board.getSpaces().stream()
+                .filter(space -> {
+                    int x = space.x;
+                    return (x >= firstColumn && x <= lastGameBoardColumn) && !occupiedSpaces.contains(space);
+                })
+                .toList();
+
+        if (freeSpaces.isEmpty()) {
+            throw new IllegalStateException("No free space in the game board area of board " + board.getId());
+        }
+
+        Random random = new Random();
+        return freeSpaces.get(random.nextInt(freeSpaces.size()));
+    }
+
     public Space getFreeSpaceInTheStartingArea(Board board) {
         int lastColumn = board.getWidth() - 1;
         int secondLastColumn = board.getWidth() - 2;

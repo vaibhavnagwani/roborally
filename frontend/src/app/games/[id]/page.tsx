@@ -5,7 +5,7 @@ import Figure from "../pion"
 import { defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard, type ProgrammingCard } from "@/services/cardService"
 import { GameExecutionService } from "./services/gameExecutionService"
-import { GameBoard, PlayerSelector, RobotControls, PlayerHand, ExecuteButton } from "./components"
+import { GameBoard, PlayerSelector, RobotControls, PlayerHand, ExecuteButton, EndGameButton, GameEndedModal } from "./components"
 import { getSession } from "@/app/services/auth"
 import type { UserSession } from "@/types/api"
 import { useRouter, useParams } from "next/navigation"
@@ -25,6 +25,7 @@ export default function Gamify() {
   const [programmingCards, setProgrammingCards] = useState<ProgrammingCard[]>([])
   const [isProgrammingLocked, setProgrammingLocked] = useState(false)
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
+  const [gameEnded, setGameEnded] = useState(false)
   const router = useRouter()
 
   // Narrower helper for WebSocket payloads used on this page
@@ -51,6 +52,16 @@ export default function Gamify() {
           gameId: event.gameId,
           status: event.payload.status,
         })
+
+        // Check if game was ended and current user is not the host
+        if (event.payload.status === 'FINISHED' && user && board && user.user.id !== board.ownerId) {
+          setGameEnded(true)
+        }
+      }
+
+      // Handle explicit game ended event
+      if (event.type === 'GAME_ENDED' && user && board && user.user.id !== board.ownerId) {
+        setGameEnded(true)
       }
     })
     unsubscribeCallbacks.push(unsubscribeGame)
@@ -274,6 +285,12 @@ export default function Gamify() {
     }
   }
 
+  const handleEndGame = () => {
+    // TODO: Call backend endpoint when implemented
+    // For now, just redirect the host to games list
+    router.push('/games')
+  }
+
   const activePlayer = players.find(p => p.id === activePlayerId) || null
 
   if (loading) {
@@ -311,6 +328,15 @@ export default function Gamify() {
       )
       }
 
+      {/* End Game Button - visible to host only */}
+      {user && board && user.user.id === board.ownerId && (
+        <EndGameButton
+          isHost={true}
+          gameId={routeGameId}
+          onEndGame={handleEndGame}
+        />
+      )}
+
       {/* Player Selector */}
       <PlayerSelector
         players={players}
@@ -342,6 +368,9 @@ export default function Gamify() {
         playerHands={playerHands}
         onExecute={handleExecute}
       />
+
+      {/* Game Ended Modal */}
+      <GameEndedModal isVisible={gameEnded} />
     </div >
   )
 }

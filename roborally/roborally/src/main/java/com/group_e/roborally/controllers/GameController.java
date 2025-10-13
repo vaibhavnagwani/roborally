@@ -66,12 +66,11 @@ public class GameController {
     public ResponseEntity<String> joinGame(@RequestBody JoinGameRequest request) {
         var existentGame = gameService.getGameById(request.getGameId());
         var user = userService.getUserById(request.getUserId());
-
         try{
             gameService.joinGame(user, existentGame, request.getColour());
             return ResponseEntity.ok("Joined game successfully");
         }catch(Exception e){
-            return ResponseEntity.badRequest().body("Failed to join" + e.getMessage());
+            return ResponseEntity.badRequest().body("Failed to join: " + e.getMessage());
         }
 
     }
