@@ -46,7 +46,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: "{{ db_password }}"
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       JWT_SECRET: "{{ jwt_secret }}"
-      JWT_EXPIRATION: "{{ jwt_expiration | default('86400000') }}"
+      JWT_EXPIRATION: "{{ jwt_expiration | default(86400000) }}"
     depends_on:
       db:
         condition: service_healthy

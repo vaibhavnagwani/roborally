@@ -31,7 +31,6 @@
     repo_dir: "{{ app_dir }}/repository"
     # Security: These MUST be provided via --extra-vars, no defaults!
     jwt_secret: "{{ jwt_secret }}"
-    jwt_expiration: "{{ jwt_expiration | default('86400000') }}"
     db_user: "{{ db_user }}"
     db_password: "{{ db_password }}"
 
