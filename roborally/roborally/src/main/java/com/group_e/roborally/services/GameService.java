@@ -156,7 +156,7 @@ public class GameService {
         playerService.createPlayer(newPlayer);
 
         var freeSpace = playerPositionService.getFreeSpaceInTheStartingArea(board);
-        playerPositionService.addPlayerToPosition(newPlayer, freeSpace, 1, 1, board);
+        playerPositionService.addPlayerToPosition(newPlayer, freeSpace, 0, 0, board);
 
     }
 
@@ -209,7 +209,6 @@ public class GameService {
         if (sameCount && everyoneSubmitted) {
             roundService.setRoundPhase(gameId, activeRound.getId(), Phase.ACTIVATION);
             allMats.forEach(m -> m.setLocked(true));
-            // Save changes if needed
         }
 
     }
@@ -238,7 +237,7 @@ public class GameService {
             for (Player player : players) {
                 UUID playerId = player.getId();
                 PlayerMat mat = allPlayerMats.stream().filter(pm->pm.getPlayer().getId().equals(playerId))
-                        .findFirst().orElse(playerMatService.ensureMatForRound(playerId, latestRound));
+                        .findFirst().orElse(playerMatService.createMatForRoundIfNotExists(playerId, latestRound));
                 BoardElementPosition previousPos = boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, latestRound.getId());
                 BoardElementPosition newPosition = executeCardForAPlayerInRound(mat, latestRound.getId(), cardNumber, game, previousPos);
 

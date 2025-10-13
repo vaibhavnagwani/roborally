@@ -30,7 +30,7 @@ public class BoardElementPositionService {
     public BoardElementPosition getBoardElementPositionForASpecificRound(UUID boardElementId, UUID roundId){
         Round round = roundRepo.findById(roundId).orElseThrow(() -> new IllegalArgumentException("Round not found with ID: "+roundId));
         int roundNo = round.getRoundNumber();
-        return boardElementPositionRepo.findByBoardElement_IdAndRoundNo(boardElementId, roundNo)
+        return boardElementPositionRepo.findFirstByBoardElement_IdAndRoundNoOrderByStepDesc(boardElementId, roundNo)
                 .orElseThrow(() -> new IllegalStateException("BoardElementPosition not found for element "+boardElementId+" in round "+roundNo));
     }
 }

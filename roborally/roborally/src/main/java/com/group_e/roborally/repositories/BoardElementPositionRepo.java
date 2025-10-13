@@ -9,5 +9,7 @@ import java.util.UUID;
 
 @Repository
 public interface BoardElementPositionRepo extends JpaRepository<BoardElementPosition, Long> {
-    Optional<BoardElementPosition> findByBoardElement_IdAndRoundNo(UUID boardElementId, int roundNo);
+
+    Optional<BoardElementPosition> findFirstByBoardElement_IdAndRoundNoOrderByStepDesc(UUID boardElementId, int roundNo);
+
 }

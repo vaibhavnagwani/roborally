@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Random;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -72,18 +73,25 @@ public class ActivationPhaseSteps {
         latestRound.setPhase(Phase.PROGRAMMING);
 
         for (Player p : players) {
-            playerMatService.ensureMatForRound(p.getId(), latestRound);
+            playerMatService.createMatForRoundIfNotExists(p.getId(), latestRound);
         }
     }
 
     @Given("every player has {int} programming cards selected for the round")
     public void each_player_has_programming_cards_selected_for_the_round(Integer cardCount) {
+
+        Command[] allCommands = Command.values();
+        Random random = new Random();
+
         for (Player p : players) {
-            PlayerMat mat = playerMatService.ensureMatForRound(p.getId(), latestRound);
+            PlayerMat mat = playerMatService.createMatForRoundIfNotExists(p.getId(), latestRound);
+
             List<Command> cards = IntStream.range(0, cardCount)
-                    .mapToObj(i -> Command.FORWARD)
+                    .mapToObj(i -> allCommands[random.nextInt(allCommands.length)])
                     .collect(Collectors.toList());
+
             playerMatService.setSelectedCards(p.getId(), latestRound, cards);
+
             List<Command> selected = playerMatService.getSelectedCards(p.getId(), latestRound.getId());
             Assertions.assertEquals(cardCount.intValue(), selected.size());
         }
@@ -147,20 +155,20 @@ public class ActivationPhaseSteps {
         }
     }
 
-    @After
-    public void cleanup() {
-        if (game != null) {
-            gameService.deleteGame(game);
-        }
-        if (players != null) {
-            for (Player p : players) {
-                if (p.getUser() != null) {
-                    userService.removeUser(p.getUser());
-                }
-            }
-        }
-        game = null;
-        latestRound = null;
-        players = null;
-    }
+//    @After
+//    public void cleanup() {
+//        if (game != null) {
+//            gameService.deleteGame(game);
+//        }
+//        if (players != null) {
+//            for (Player p : players) {
+//                if (p.getUser() != null) {
+//                    userService.removeUser(p.getUser());
+//                }
+//            }
+//        }
+//        game = null;
+//        latestRound = null;
+//        players = null;
+//    }
 }

@@ -20,8 +20,8 @@ public class PlayerPositionService {
     @Autowired
     private SpaceRepo spaceRepo;
 
-    public BoardElementPosition addPlayerToPosition(Player player, Space space, int roundNo, int time, Board board) {
-        BoardElementPosition boardElementPosition = new BoardElementPosition(player, space, roundNo, time, board);
+    public BoardElementPosition addPlayerToPosition(Player player, Space space, int roundNo, int step, Board board) {
+        BoardElementPosition boardElementPosition = new BoardElementPosition(player, space, roundNo, step, board);
 
         // maintain bidirectional relationship
         board.getPositions().add(boardElementPosition);

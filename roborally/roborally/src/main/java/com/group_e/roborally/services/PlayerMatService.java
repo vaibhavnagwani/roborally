@@ -37,7 +37,7 @@ public class PlayerMatService {
         return dealtCards;
     }
 
-    public PlayerMat CreateMatForRoundIfNotExists(UUID playerId, Round round) {
+    public PlayerMat createMatForRoundIfNotExists(UUID playerId, Round round) {
         PlayerMat existing = playerMatRepo.findByPlayer_IdAndRound_Id(playerId, round.getId()).orElse(null);
         if (existing != null) {
             return existing;
@@ -52,7 +52,7 @@ public class PlayerMatService {
     @Transactional
     public PlayerMat setSelectedCards(UUID playerId, Round round, List<Command> selected) {
 
-        PlayerMat mat = CreateMatForRoundIfNotExists(playerId, round);
+        PlayerMat mat = createMatForRoundIfNotExists(playerId, round);
         mat.setProgramRegisters(selected);    // safer with ElementCollection
         mat.setSubmitted(true);
         return mat;
