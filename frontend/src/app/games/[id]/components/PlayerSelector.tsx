@@ -1,9 +1,9 @@
 "use client"
 
-import { Player } from "../../manipulate_"
+import { BoardPlayer } from "@/types/api"
 
 interface PlayerSelectorProps {
-  players: Player[]
+  players: BoardPlayer[]
   activePlayerId: string | null
   onPlayerSelect: (playerId: string) => void
 }
@@ -19,7 +19,7 @@ export default function PlayerSelector({ players, activePlayerId, onPlayerSelect
 
   const playerBtnClasses = [
     "btn btn-primary",
-    "btn btn-success", 
+    "btn btn-success",
     "btn btn-warning",
     "btn btn-error",
     "btn btn-secondary"

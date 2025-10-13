@@ -1,25 +1,14 @@
 "use client"
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
-import { getUser, clearUser } from '../services/auth'
-import { useRouter, usePathname } from 'next/navigation'
+import { useRouter } from 'next/navigation'
+import { useAuth } from '../contexts/AuthContext'
 
 export default function NavBar() {
-  const [displayName, setDisplayName] = useState<string | null>(null)
-  const [userId, setUserId] = useState<string | null>(null)
+  const { user, isLoggedIn, logout } = useAuth()
   const router = useRouter()
-  const pathname = usePathname()
 
-  useEffect(() => {
-    const u = getUser()
-    setDisplayName(u?.displayName ?? null)
-    setUserId(u?.userId ?? null)
-  }, [pathname])
-
-  const onLogout = () => {
-    clearUser()
-    setDisplayName(null)
-    setUserId(null)
+  const handleLogout = () => {
+    logout()
     router.replace('/login')
   }
 
@@ -34,13 +23,19 @@ export default function NavBar() {
         <Link href="/games/create" className="btn" style={{ textDecoration: 'none' }}>Create</Link>
       </nav>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        {displayName ? (
+        {isLoggedIn && user ? (
           <>
-            <span style={{ color: '#666' }}>Signed in as <strong>{displayName}</strong>{userId ? ` (${userId.slice(0,8)}…)` : ''}</span>
-            <button onClick={onLogout} className="btn btn-secondary">Logout</button>
+            <span style={{ color: '#666' }}>
+              Signed in as <strong>{user.nickName}</strong>
+              <span style={{ fontSize: '0.85em', opacity: 0.7 }}> (@{user.username})</span>
+            </span>
+            <button onClick={handleLogout} className="btn btn-secondary">Logout</button>
           </>
         ) : (
-          <Link href="/login" className="btn btn-primary" style={{ textDecoration: 'none' }}>Login</Link>
+          <>
+            <Link href="/login" className="btn btn-primary" style={{ textDecoration: 'none' }}>Login</Link>
+            <Link href="/signup" className="btn btn-secondary" style={{ textDecoration: 'none' }}>Sign Up</Link>
+          </>
         )}
       </div>
     </header>

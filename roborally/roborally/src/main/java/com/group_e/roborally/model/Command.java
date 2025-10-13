@@ -26,14 +26,16 @@ package com.group_e.roborally.model;/*
  * @author Ekkart Kindler, ekki@dtu.dk
  *
  */
+
 public enum Command {
 
     // This is a very simplistic way of realizing different commands.
 
     FORWARD("Fwd"),
     RIGHT("Turn Right"),
-    LEFT("Turn Left"),
-    FAST_FORWARD("Fast Fwd");
+    LEFT   ("Turn Left"),
+    FAST_FORWARD("Fast Fwd"),
+    MOVE_BACKWARD("Back");
 
     final public String displayName;
 

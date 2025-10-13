@@ -7,9 +7,11 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@SpringBootTest
 public class UserServiceTest {
 
     @Autowired
@@ -26,7 +28,7 @@ public class UserServiceTest {
 
     @When("I call UserService with the nickname {string}")
     public void iCallUserServiceWithTheNickname(String arg0) {
-        user = userService.createUser(arg0);
+        user = userService.createUser("testuser", "hashedPassword123", arg0);
     }
 
     @Then("the result should return a user with that nickname and a new Id")

@@ -4,8 +4,11 @@ import com.group_e.roborally.model.Round;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface RoundRepo extends JpaRepository<Round, UUID> {
+    Optional<Round> findByGame_IdAndActiveTrue(UUID gameId);
+    Optional<Round> findTopByGame_IdOrderByRoundNumberDesc(UUID gameId);
 }

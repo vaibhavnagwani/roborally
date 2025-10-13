@@ -91,9 +91,9 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect }: Playe
             >
               {/* Card Front */}
               <div
-                onClick={() => !card.selected && onCardSelect(card.id)}
+                onClick={() => onCardSelect(card.id)}
                 style={{
-                  cursor: card.selected ? "not-allowed" : "pointer",
+                  cursor: "pointer",
                   height: "100%",
                   width: "100%",
                   display: "flex",
@@ -231,7 +231,7 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect }: Playe
             color: "var(--color-text-secondary)",
             fontStyle: "italic"
           }}>
-            Missing cards will be auto-selected at execution
+            You can select or deselect cards until execution.<br />Missing cards will be auto-selected at execution.
           </div>
         )}
         {selectedCount > 0 && (
@@ -245,16 +245,6 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect }: Playe
               .map((card, index) => `${index + 1}. ${card.name}`)
               .join(', ')
             }
-          </div>
-        )}
-        {selectedCount > 0 && (
-          <div style={{ 
-            marginTop: "var(--space-1)",
-            fontSize: "12px",
-            color: "var(--color-text-secondary)",
-            fontStyle: "italic"
-          }}>
-            Selected cards cannot be deselected
           </div>
         )}
       </div>

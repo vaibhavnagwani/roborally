@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,15 +23,18 @@ public class Round {
     @JoinColumn(name = "game_id")
     @JsonBackReference
     private Game game;
-
+    private Phase phase = Phase.PROGRAMMING;
     private int roundNumber;
     private Instant startedAt;
     private boolean active = false;
 
-    private Phase phase = Phase.PROGRAMMING;
 
     @OneToMany(mappedBy = "round", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<Movement> movements;
+
+    @OneToMany(mappedBy = "round", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    private List<PlayerMat> playerMats = new ArrayList<>();
+
 
     public Round() {}
 
@@ -86,5 +90,13 @@ public class Round {
 
     public void setMovements(List<Movement> movements) {
         this.movements = movements;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
     }
 }

@@ -1,35 +1,120 @@
-import { http } from './http'
+import { http, ApiError } from './http'
 import type { Game, CreateGameInput, JoinGameInput } from '@/types/api'
 
+/**
+ * Game API Service
+ * Handles game-related operations with JWT authentication
+ */
 export const gameService = {
+  /**
+   * Get list of all games
+   * Requires authentication
+   * @returns Promise with array of games
+   */
   list: async (): Promise<Game[]> => {
-    const res = await http.get<Game[]>('/api/game/getAllGames', { headers: { 'Cache-Control': 'no-cache' } })
-    return res.data
+    try {
+      const res = await http.get<Game[]>('/api/game/getAllGames', { 
+        headers: { 'Cache-Control': 'no-cache' } 
+      })
+      return res.data
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Token expired') {
+        throw new Error('Authentication required. Please log in again.')
+      }
+      throw error
+    }
   },
+
+  /**
+   * Create a new game
+   * Requires authentication
+   * @param input Game creation parameters
+   * @returns Promise with created game data
+   */
   create: async (input: CreateGameInput): Promise<Game> => {
-    const res = await http.post<Game>('/api/game', {
-      userId: input.userId,
-      name: input.name,
-      width: input.width ?? 10,
-      height: input.height ?? 10,
-      numberOfPlayers: input.numberOfPlayers ?? 4,
-    })
-    return res.data
-    },
-  join: async (input: JoinGameInput): Promise<{ message: string; status: number }> => {
-  const res = await http.post('/api/game/join', {
-    userId: input.userId,
-    gameId: input.gameId,
-    colour: input.colour,
-  })
-  return { message: res.data.message, status: res.status }
+    try {
+      const res = await http.post<Game>('/api/game', {
+        userId: input.userId,
+        name: input.name,
+        width: input.width ?? 10,
+        height: input.height ?? 10,
+        numberOfPlayers: input.numberOfPlayers ?? 4,
+      })
+      return res.data
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Token expired') {
+        throw new Error('Authentication required. Please log in again.')
+      }
+      // Handle specific API errors
+      const apiError = error as ApiError
+      if (apiError.status === 403) {
+        throw new Error('You do not have permission to create games.')
+      }
+      throw error
+    }
   },
-  listColours: async (input: { gameId: string }): Promise<string[]> => {
-    const res = await http.get<string[]>('/api/game/colours', {
-      headers: { 'Cache-Control': 'no-cache' },
-      params: { gameId: input.gameId }
+  start: async (input: { userId: string; gameId: string }): Promise<{ data: Game; status: number }> => {
+    const res = await http.post<Game>('/api/game/start', {
+      userId: input.userId,
+      gameId: input.gameId,
     })
-    return res.data
+    return { data: res.data, status: res.status }
+  },
+
+  /**
+   * Join an existing game
+   * Requires authentication
+   * @param input Game join parameters
+   * @returns Promise with join result
+   */
+  join: async (input: JoinGameInput): Promise<{ message: string; status: number }> => {
+    try {
+      const res = await http.post('/api/game/join', {
+        userId: input.userId,
+        gameId: input.gameId,
+        colour: input.colour,
+      })
+      return { message: res.data.message, status: res.status }
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Token expired') {
+        throw new Error('Authentication required. Please log in again.')
+      }
+      // Handle specific API errors
+      const apiError = error as ApiError
+      if (apiError.status === 403) {
+        throw new Error('You do not have permission to join this game.')
+      }
+      if (apiError.status === 409) {
+        throw new Error('Game is full or color is already taken.')
+      }
+      throw error
+    }
+  },
+
+  /**
+   * Get available colors for a game
+   * Requires authentication
+   * @param input Game ID to check colors for
+   * @returns Promise with array of available colors
+   */
+  listColours: async (input: { gameId: string }): Promise<string[]> => {
+    try {
+      const res = await http.get<string[]>('/api/game/colours', {
+        headers: { 'Cache-Control': 'no-cache' },
+        params: { gameId: input.gameId }
+      })
+      return res.data
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Token expired') {
+        throw new Error('Authentication required. Please log in again.')
+      }
+      // Handle specific API errors
+      const apiError = error as ApiError
+      if (apiError.status === 404) {
+        throw new Error('Game not found.')
+      }
+      throw error
+    }
   },
 }
 

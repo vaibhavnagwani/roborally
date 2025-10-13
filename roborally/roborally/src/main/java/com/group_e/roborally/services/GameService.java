@@ -7,6 +7,7 @@ import java.util.List;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.GameRepo;
 import com.group_e.roborally.repositories.UserRepo;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -30,7 +31,11 @@ public class GameService {
     private UserRepo userRepo;
     @Autowired
     private WSService wsService;
-    @Autowired RoundService roundService;
+    @Autowired
+    private RoundService roundService;
+    @Autowired
+    private PlayerMatService playerMatService;
+
 
     public Game createGame(UUID userId, String name, int width, int height, int numberOfPlayers) {
         try{
@@ -40,6 +45,10 @@ public class GameService {
             gameRepo.save(game);
 
             var board = boardService.createBoardForTheGame(game, width, height);
+
+            boardService.addCheckpointsToBoard(board, 2);
+
+
             board.initColourSlots(numberOfPlayers);
             board.setGame(game);
             game.setBoard(board);
@@ -82,15 +91,26 @@ public class GameService {
 
         game.setCreateTime(now);
 
-        var firstRound = roundService.createRound(game, 1);
+      //  Round firstRound = roundService.startRound(game, now);
+        var firstRound = roundService.createRound(game.getId());
         game.addRound(firstRound);
 
         gameRepo.save(game);
 
         wsService.gameStatusChanged(gameId.toString(), GameStatus.IN_PROGRESS.toString());
 
+        // Doing this to fire the event that a round changed its phase
+        roundService.setRoundPhase(game.getId(), firstRound.getId(), Phase.PROGRAMMING);
+
         return game;
     }
+
+
+    public List<Command> getCardDeckForAPlayer(){
+        return playerMatService.getRandomCardsForAPlayer();
+    }
+
+
 
     public List<Game> getAllGames() {
         return gameRepo.findAll();
@@ -102,13 +122,19 @@ public class GameService {
         return allPlayers;
     }
 
+    public Player getPlayerById(UUID playerId) {
+        return playerService.getPlayerById(playerId);
+    }
 
     public void joinGame(User user, Game game, Colour colour) {
-
         var playersInGame = getAllPlayersInGame(game.getId());
 
         if(playersInGame.size() >= game.getNumberOfPlayers()){
             throw new RuntimeException("Player count exceeded maximum of " + game.getNumberOfPlayers());
+        }
+
+        if(game.getStatus() != GameStatus.LOBBY){
+            throw new RuntimeException("Game no longer in LOBBY state!");
         }
 
         var board = game.getBoard();
@@ -124,9 +150,8 @@ public class GameService {
         }
         playerService.createPlayer(newPlayer);
 
-        var freeSpace = playerPositionService.getFreeSpaceOnBoard(board);
+        var freeSpace = playerPositionService.getFreeSpaceInTheStartingArea(board);
         playerPositionService.addPlayerToPosition(newPlayer, freeSpace, 1, 1, board);
-
     }
 
     public List<Colour> getAvailableColours(Game game) {
@@ -143,5 +168,43 @@ public class GameService {
 
     public void deleteGame(Game game){
         gameRepo.delete(game);
+    }
+
+    public Game getStatus(UUID gameId) {
+        return gameRepo.findById(gameId)
+                .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));
+    }
+
+    @Transactional
+    public void submitSelectedCards(UUID gameId, UUID playerId, List<Command> selectedCards) {
+        Game game = gameRepo.findById(gameId)
+                .orElseThrow(() -> new RuntimeException("Game not found"));
+
+        Player player = playerService.getPlayerById(playerId);
+
+        if (!player.getBoard().getGame().getId().equals(gameId))
+            throw new RuntimeException("Player not part of this game");
+
+        Round activeRound = roundService.getActiveRound(gameId);
+        if (activeRound == null)
+            throw new RuntimeException("No active round for this game");
+
+        // Set selected cards and mark as submitted
+        PlayerMat playerMat = playerMatService.setSelectedCards(playerId, activeRound, selectedCards);
+
+        var allPlayers = getAllPlayersInGame(gameId);
+        var allMats = playerMatService.getAllMatsForRound(activeRound);
+        // when a player submits, there we create a playerMat and then set
+        // the cards and submitted=true
+        // allMats.size() == allPlayers.size(); we make sure each player has a mat
+        boolean sameCount = allMats.size() == allPlayers.size();
+        boolean everyoneSubmitted = allMats.stream().allMatch(PlayerMat::isSubmitted);
+
+        if (sameCount && everyoneSubmitted) {
+            roundService.setRoundPhase(gameId, activeRound.getId(), Phase.ACTIVATION);
+            allMats.forEach(m -> m.setLocked(true));
+            // Save changes if needed
+        }
+
     }
 }

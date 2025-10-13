@@ -13,9 +13,11 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@SpringBootTest
 public class PlayerPositionServiceTest {
 
     @Autowired
@@ -32,7 +34,7 @@ public class PlayerPositionServiceTest {
 
     @Given("I registered as a user with nickname {string}")
     public void iRegisteredAsAUserWithNicknameExists(String arg0) {
-        user = userService.createUser("Andrei");
+        user = userService.createUser("andreiuser", "hashedPassword123", "Andrei");
     }
 
     @When("I create a new game with the name {string}, with the dimensions {int} x {int}, and with {int} players via the GameService")
@@ -45,13 +47,24 @@ public class PlayerPositionServiceTest {
         board = game.getBoard();
         assertEquals(board.getBoardName(), arg0);
     }
+
+    @And("the Board has {int} columns appended to the original {int}")
+    public void theBoardHasColumnsAppendedToTheOriginal(int additionalColumns, int originalColumns) {
+        assertEquals(board.getWidth() - originalColumns, additionalColumns);
+    }
+
     @Then("the player is placed on a an empty Space on the Board")
     public void thePlayerIsPlacedOnAnEmptySpaceOnTheBoard() {
         assertFalse(board.getPositions().isEmpty(), "Board should have player positions");
 
-        BoardElementPosition pp = board.getPositions().get(0);
-        assertNotNull(pp.getBoardElement(), "Player should be assigned");
-        assertNotNull(pp.getSpace(), "Space should be assigned");
+        boardElementPosition = board.getPositions().get(0);
+        assertNotNull(boardElementPosition.getBoardElement(), "Player should be assigned");
+        assertNotNull(boardElementPosition.getSpace(), "Space should be assigned");
+    }
+
+    @And("the player's position is in the extra columns")
+    public void thePlayerSPositionIsInTheExtraColumns() {
+        assertTrue(boardElementPosition.getSpace().getX() == board.getWidth() - 1 || boardElementPosition.getSpace().getX() == board.getWidth() - 2);
     }
 
     @After
@@ -65,7 +78,6 @@ public class PlayerPositionServiceTest {
             game = null;
         }
     }
-
 
 
 }
