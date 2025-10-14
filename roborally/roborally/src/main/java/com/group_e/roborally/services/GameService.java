@@ -1,5 +1,6 @@
 package com.group_e.roborally.services;
 
+import java.sql.SQLOutput;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,7 +55,6 @@ public class GameService {
             var board = boardService.createBoardForTheGame(game, width, height);
 
             boardService.addCheckpointsToBoard(board, 2);
-
 
             board.initColourSlots(numberOfPlayers);
             board.setGame(game);
@@ -213,38 +213,58 @@ public class GameService {
     }
 
     @Transactional
-    public void startActivationPhase(UUID gameId){
+    public void startActivationPhase(UUID gameId) {
         Game game = gameRepo.findById(gameId)
                 .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));
 
-        Round latestRound = game.getRounds() == null || game.getRounds().isEmpty() ? null : game.getRounds().getLast();
+        Round latestRound = game.getRounds() == null || game.getRounds().isEmpty()
+                ? null : game.getRounds().getLast();
 
-        if (latestRound == null) {
+        if (latestRound == null)
             throw new RuntimeException("No rounds found for game: " + gameId);
-        }
 
-        if (!latestRound.isActive()) {
+        if (!latestRound.isActive())
             throw new RuntimeException("Latest round is not active");
-        }
 
         latestRound.setPhase(Phase.ACTIVATION);
 
         List<Player> players = new ArrayList<>(getAllPlayersInGame(gameId));
         List<PlayerMat> allPlayerMats = playerMatService.getPlayerMatsForRound(latestRound.getId());
 
+        var playerMat = allPlayerMats.stream().findFirst().orElse(null);
+
+        Round previousRound = game.getRounds().size() > 1
+                ? game.getRounds().get(game.getRounds().size() - 2)
+                : null;
+
+
+
         for (int cardNumber = 0; cardNumber < 5; cardNumber++) {
             for (Player player : players) {
                 UUID playerId = player.getId();
-                PlayerMat mat = allPlayerMats.stream().filter(pm->pm.getPlayer().getId().equals(playerId))
-                        .findFirst().orElse(playerMatService.createMatForRoundIfNotExists(playerId, latestRound));
-                BoardElementPosition previousPos = boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, latestRound.getId());
-                BoardElementPosition newPosition = executeCardForAPlayerInRound(mat, latestRound.getId(), cardNumber, game, previousPos);
+                PlayerMat mat = allPlayerMats.stream()
+                        .filter(pm -> pm.getPlayer().getId().equals(playerId))
+                        .findFirst()
+                        .orElse(playerMatService.createMatForRoundIfNotExists(playerId, latestRound));
 
+                UUID roundIdToUse = latestRound.getId();
+
+                // Use previous round’s position for first step of a new round
+                if (cardNumber == 0 && previousRound != null) {
+                    roundIdToUse = previousRound.getId();
+                }
+
+                BoardElementPosition previousPos =
+                        boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, roundIdToUse);
+
+                BoardElementPosition newPosition =
+                        executeCardForAPlayerInRound(mat, latestRound.getId(), cardNumber + 1, game, previousPos);
+
+                System.out.println(newPosition);
             }
         }
-
-        // increment round number
     }
+
 
     @Transactional
     public BoardElementPosition executeCardForAPlayerInRound(PlayerMat playerMat, UUID roundId, int cardIndex, Game game, BoardElementPosition previousPosition) {
@@ -259,6 +279,7 @@ public class GameService {
         Round round = game.getRounds().stream().filter(r -> r.getId().equals(roundId)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Round not found: " + roundId));
 
+        int currentRoundNo = round.getRoundNumber();
         List<Command> registers = playerMat.getProgramRegisters();
         Command cmd = registers.get(cardIndex);
 
@@ -267,16 +288,16 @@ public class GameService {
 
         if (cmd == Command.LEFT) {
             player.setHeading(player.getHeading().prev());
-            newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), stepNumber);
+            newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(),currentRoundNo, stepNumber);
         } else if (cmd == Command.RIGHT) {
             player.setHeading(player.getHeading().next());
-            newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), stepNumber);
+            newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
         } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD) {
             int movementSteps = cmd==Command.FORWARD ? 1:2;
             Space targetSpace = computeTargetSpaceForPlayer(player, game.getBoard(), movementSteps, previousPosition);
-            newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, stepNumber);
+            newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber);
         } else {        // added else block so that it is easier for future command additions
-            newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), stepNumber);
+            newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber);
         }
 
         Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber);

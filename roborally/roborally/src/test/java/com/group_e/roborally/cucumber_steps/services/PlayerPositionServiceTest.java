@@ -1,9 +1,6 @@
 package com.group_e.roborally.cucumber_steps.services;
 
-import com.group_e.roborally.model.Board;
-import com.group_e.roborally.model.Game;
-import com.group_e.roborally.model.BoardElementPosition;
-import com.group_e.roborally.model.User;
+import com.group_e.roborally.model.*;
 import com.group_e.roborally.services.GameService;
 import com.group_e.roborally.services.PlayerPositionService;
 import com.group_e.roborally.services.UserService;
@@ -57,7 +54,9 @@ public class PlayerPositionServiceTest {
     public void thePlayerIsPlacedOnAnEmptySpaceOnTheBoard() {
         assertFalse(board.getPositions().isEmpty(), "Board should have player positions");
 
-        boardElementPosition = board.getPositions().get(0);
+        boardElementPosition = board.getPositions().stream().
+                filter(bep -> bep.getBoardElement() instanceof Player)
+                .findAny().get();
         assertNotNull(boardElementPosition.getBoardElement(), "Player should be assigned");
         assertNotNull(boardElementPosition.getSpace(), "Space should be assigned");
     }
