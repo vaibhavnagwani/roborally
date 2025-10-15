@@ -1,18 +1,11 @@
 Feature: Activation
-  Scenario: Activate Player Moves
-    Given a game exists with 3 players
-    And the game has started
-    And the game has an active round
-    And the round has finished a Programming round
-    ## 5 commands in the round's list
-    And the player has 5 programming cards from the Programming phase
-    When the active round starts the Activation phase
-    ## for each command - create a new movement with the command
-    ## calculate new position from it (the to in the Movement)
-    Then each of the programming cards for each of the players is activated
-    ## store the moves with the round id
-    And each move is added to the round and the board
-    ## this concerns the logic - players pushing/falling from the board, etc.
-    And the moves follow the rules of the game
-    ## goes through the whole list of playerCommands in the round
-    And all players have used their programming cards
+  Scenario: Two players activation creates movements and positions
+    Given game exists with 2 players
+    And game has started
+    And game has an active round in the Programming phase
+    And every player has 5 programming cards selected for the round
+    When activation phase is started for the active round
+    Then round should contain 10 movements
+    And each movement should have a non null from position and a non null to position
+    And every player should have 5 BoardElementPosition entries for that round
+    And all players should have used their programming cards

@@ -28,20 +28,6 @@ public class PlayerMatController {
     @Autowired
     private GameService gameService;
 
-    /*
-    @GetMapping("/games/{gameId}/players/{playerId}")
-    public ResponseEntity<PlayerMatDto> getActivePlayerMat(@PathVariable UUID gameId,
-                                                           @PathVariable UUID playerId) {
-        try {
-            Round active = roundService.getActiveRound(gameId);
-            PlayerMat mat = playerMatService.ensureMatForRound(playerId, active);
-            return ResponseEntity.ok(PlayerMatDto.from(mat));
-        } catch (IllegalStateException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build(); // no active round
-        }
-    }
-*/
-
     @GetMapping("/random-cards")
     public ResponseEntity<ArrayList<Command>> getRandomCardsForAPlayer() {
         try {
