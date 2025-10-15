@@ -86,6 +86,8 @@ public class Space {
         return positions;
     }
 
+
+
     public Board getBoard() {
         return board;
     }

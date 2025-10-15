@@ -16,7 +16,7 @@ export const boardService = {
     }))
 
     const players: BoardPlayer[] = (resp.elements || []).map(e => {
-      const user: User | undefined = e.userId ? { id: e.userId, nickName: e.name ?? '' } : undefined
+      const user: User | undefined = e.userId ? { id: e.userId, username: '', nickName: e.name ?? '' } : undefined
       return {
         id: e.boardElementId ?? e.id,
         name: e.name ?? '',

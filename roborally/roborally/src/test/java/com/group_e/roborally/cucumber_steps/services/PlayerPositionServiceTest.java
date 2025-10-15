@@ -31,7 +31,7 @@ public class PlayerPositionServiceTest {
 
     @Given("I registered as a user with nickname {string}")
     public void iRegisteredAsAUserWithNicknameExists(String arg0) {
-        user = userService.createUser("Andrei");
+        user = userService.createUser("andreiuser", "hashedPassword123", "Andrei");
     }
 
     @When("I create a new game with the name {string}, with the dimensions {int} x {int}, and with {int} players via the GameService")

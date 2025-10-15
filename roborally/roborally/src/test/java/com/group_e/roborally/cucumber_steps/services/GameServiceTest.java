@@ -32,7 +32,7 @@ public class GameServiceTest {
     @Given("a registered user with nickname {string} exists")
     public void aRegisteredUserWithNicknameExists(String arg0) {
         nickName = arg0;
-        user = userService.createUser(nickName);
+        user = userService.createUser("testuser", "hashedPassword123", nickName);
     }
 
     @When("I create a new game with the name {string}, with the dimensions {int} x {int}, and with {int} players")
@@ -102,7 +102,6 @@ public class GameServiceTest {
             game = null;
         }
     }
-
 
 
 }

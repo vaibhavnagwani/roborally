@@ -9,7 +9,10 @@
 # - backend_port (optional) published port for the backend when Traefik disabled
 # - frontend_backend_url (URL that frontend uses to reach backend)
 # - spring_profiles_active (e.g., production)
-# - db_url, db_user, db_password (optional)
+# - jwt_secret (REQUIRED): JWT secret for token signing
+# - jwt_expiration (optional, default: 86400000 = 24 hours)
+# - db_user (REQUIRED): Database username
+# - db_password (REQUIRED): Database password
 
 - name: Deploy RoboRally with Docker Compose (build from repository, no sudo)
   hosts: all
@@ -26,12 +29,30 @@
     image_frontend: "roborally-frontend:{{ env | default('staging') }}"
     image_backend: "roborally-backend:{{ env | default('staging') }}"
     repo_dir: "{{ app_dir }}/repository"
-    db_url: "{{ database_url | default('jdbc:postgresql://db:5432/roborally') }}"
-    db_user: "{{ database_user | default('roborally') }}"
-    db_password: "{{ database_password | default('roborally123') }}"
+    # Security: These MUST be provided via --extra-vars, no defaults!
+    jwt_secret: "{{ jwt_secret }}"
+    db_user: "{{ db_user }}"
+    db_password: "{{ db_password }}"
 
 
   pre_tasks:
+    - name: Verify required secrets are provided
+      ansible.builtin.assert:
+        that:
+          - jwt_secret is defined
+          - jwt_secret | length > 32
+          - db_user is defined
+          - db_password is defined
+          - db_password | length >= 12
+        fail_msg: |
+          ERROR: Required secrets not provided or too weak!
+          - jwt_secret must be defined and at least 32 characters
+          - db_user must be defined
+          - db_password must be defined and at least 12 characters
+          
+          Pass them via --extra-vars or GitLab CI/CD variables.
+        success_msg: "Security check passed: All required secrets provided"
+
     - name: Verify Docker is installed and accessible
       ansible.builtin.command: docker version
       changed_when: false

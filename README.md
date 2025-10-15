@@ -31,11 +31,26 @@ Frontend (Next.js 15, React 19) + Backend (Spring Boot 3, Java 21)
   - Frontend: https://se2-e.compute.dtu.dk
   - Backend API: https://se2-e.compute.dtu.dk:8080
 
+## Security & Secrets
+
+⚠️ **Before deploying to staging or production**, you must configure secrets in GitLab CI/CD variables.
+
+See **[Secrets Management Guide](docs/secrets-management.md)** for:
+- How to generate secure JWT secrets
+- Setting up GitLab CI/CD variables
+- Database credential management
+- Local development configuration
+
+**Required GitLab CI/CD Variables:**
+- `STAGING_JWT_SECRET`, `STAGING_DB_USER`, `STAGING_DB_PASSWORD`
+- `PRODUCTION_JWT_SECRET`, `PRODUCTION_DB_USER`, `PRODUCTION_DB_PASSWORD`
+
 ## CI/CD
 - GitLab pipeline builds, scans, deploys, and smoke-tests.
 - Staging deploys from branch `dev`; Production deploys from branch `main`.
 
 Docs:
+- **Secrets Management**: `docs/secrets-management.md` 🔒
 - Pipeline: `docs/pipeline.md`
 - Deployment (Ansible): `docs/deployment.md`
 - Architecture: `docs/architecture.md`

@@ -49,9 +49,9 @@ public class PlayerCardsSteps {
     @Given("a game exists with {int} players")
     public void a_game_exists_with_players(int int1) {
 
-        owner = userService.createUser("Host");
+        owner = userService.createUser("hostuser", "hashedPassword123", "Host");
         game = gameService.createGame(owner.getId(), "Funny Game", 8, 8, int1);
-        guest = userService.createUser("Guest");
+        guest = userService.createUser("guestuser", "hashedPassword123", "Guest");
         List<Colour> availableColours = gameService.getAvailableColours(game);
         var pickedColour = availableColours.stream().findFirst().get();
         gameService.joinGame(guest, game, pickedColour);
