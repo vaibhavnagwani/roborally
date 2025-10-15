@@ -1,6 +1,5 @@
 package com.group_e.roborally.services;
 
-import com.group_e.roborally.model.Game;
 import com.group_e.roborally.model.Phase;
 import com.group_e.roborally.model.Round;
 import com.group_e.roborally.repositories.GameRepo;
@@ -55,7 +54,7 @@ public class RoundService {
 
 
     public Round getActiveRound(UUID gameId) {
-        return roundRepo.findTopByGame_IdAndActiveTrueOrderByRoundNumberDesc(gameId)
+        return roundRepo.findByGame_IdAndActiveTrue(gameId)
                 .orElseThrow(() -> new IllegalStateException("No active round for game " + gameId));
     }
     public Round getRoundById(UUID roundId) {
