@@ -100,8 +100,7 @@ export const gameService = {
   listColours: async (input: { gameId: string }): Promise<string[]> => {
     try {
       const res = await http.get<string[]>('/api/game/colours', {
-        headers: { 'Cache-Control': 'no-cache' },
-        params: { gameId: input.gameId }
+        headers: { 'Cache-Control': 'no-cache', gameId: input.gameId }
       })
       return res.data
     } catch (error) {
