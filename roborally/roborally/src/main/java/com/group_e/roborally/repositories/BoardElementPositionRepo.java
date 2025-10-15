@@ -14,6 +14,9 @@ public interface BoardElementPositionRepo extends JpaRepository<BoardElementPosi
 
     Optional<BoardElementPosition> findFirstByBoardElement_IdAndRoundNoOrderByStepDesc(UUID boardElementId, int roundNo);
 
+    Optional<BoardElementPosition> findFirstByBoardElement_IdOrderByIdDesc(UUID boardElementId);
+
+
     // Get initial (round 0) position
     @Query("""
         SELECT bep FROM BoardElementPosition bep

@@ -180,7 +180,7 @@ public class GameService {
                 .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));
     }
 
-    @Transactional
+//    @Transactional
     public void submitSelectedCards(UUID gameId, UUID playerId, List<Command> selectedCards) {
         Game game = gameRepo.findById(gameId)
                 .orElseThrow(() -> new RuntimeException("Game not found"));
@@ -212,7 +212,7 @@ public class GameService {
 
     }
 
-    @Transactional
+//    @Transactional
     public void startActivationPhase(UUID gameId) {
         Game game = gameRepo.findById(gameId)
                 .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));
@@ -231,12 +231,9 @@ public class GameService {
         List<Player> players = new ArrayList<>(getAllPlayersInGame(gameId));
         List<PlayerMat> allPlayerMats = playerMatService.getPlayerMatsForRound(latestRound.getId());
 
-        var playerMat = allPlayerMats.stream().findFirst().orElse(null);
-
         Round previousRound = game.getRounds().size() > 1
                 ? game.getRounds().get(game.getRounds().size() - 2)
                 : null;
-
 
 
         for (int cardNumber = 0; cardNumber < 5; cardNumber++) {
@@ -258,7 +255,7 @@ public class GameService {
                         boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, roundIdToUse);
 
                 BoardElementPosition newPosition =
-                        executeCardForAPlayerInRound(mat, latestRound.getId(), cardNumber + 1, game, previousPos);
+                        executeCardForAPlayerInRound(mat, latestRound.getId(), cardNumber, game, previousPos);
 
                 System.out.println(newPosition);
             }
@@ -266,7 +263,7 @@ public class GameService {
     }
 
 
-    @Transactional
+//    @Transactional
     public BoardElementPosition executeCardForAPlayerInRound(PlayerMat playerMat, UUID roundId, int cardIndex, Game game, BoardElementPosition previousPosition) {
         /*
             This method executes the card command for the player, both from the playerMat. Returns the
@@ -299,6 +296,8 @@ public class GameService {
         } else {        // added else block so that it is easier for future command additions
             newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber);
         }
+
+//        boardElementPositionService.saveBoardElementPosition(newPosition);
 
         Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber);
         round.getMovements().add(movement);

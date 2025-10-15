@@ -22,7 +22,7 @@ public class MovementService {
         return Arrays.stream(Command.values()).toList();
     }
 
-    @Transactional
+//    @Transactional
     public Movement recordMovement(Round round, Command cmd, BoardElementPosition from, BoardElementPosition to, int orderInRound) {
         Movement m = new Movement();
         m.setRound(round);

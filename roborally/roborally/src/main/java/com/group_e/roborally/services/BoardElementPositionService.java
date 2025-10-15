@@ -18,7 +18,7 @@ public class BoardElementPositionService {
     @Autowired
     private RoundRepo roundRepo;
 
-    @Transactional
+//    @Transactional
     public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, int step) {
         BoardElement element = previousPosition.getBoardElement();
         Board board = previousPosition.getBoard();
@@ -27,30 +27,34 @@ public class BoardElementPositionService {
     }
 
     public BoardElementPosition getBoardElementPositionForASpecificRound(UUID boardElementId, UUID roundId) {
-        Round round = roundRepo.findById(roundId)
-                .orElseThrow(() -> new IllegalArgumentException("Round not found with ID: " + roundId));
-
-        int roundNo = round.getRoundNumber();
-        var existentRoundMovements = round.getMovements().stream().
-                filter(m -> m.getFrom().getBoardElement().getId() == boardElementId)
-                .toList();
-
-        // Case 1: First ever round, no moves yet
-        if (roundNo == 1 && existentRoundMovements.isEmpty()) {
-            return boardElementPositionRepo.findInitialPosition(boardElementId);
-        }
-
-        // Case 2: No moves yet in this round (so we need the last move from the previous one)
-        if (existentRoundMovements.isEmpty()) {
-            return boardElementPositionRepo.findLastPositionBeforeRound(boardElementId, roundNo)
-                    .orElseThrow(() -> new IllegalStateException(
-                            "No previous position found for element " + boardElementId + " before round " + roundNo));
-        }
-
-        // Case 3: Normal case — get last position in current round
-        return boardElementPositionRepo.findFirstByBoardElement_IdAndRoundNoOrderByStepDesc(boardElementId, roundNo)
+        return boardElementPositionRepo.findFirstByBoardElement_IdOrderByIdDesc(boardElementId)
                 .orElseThrow(() -> new IllegalStateException(
-                        "BoardElementPosition not found for element " + boardElementId + " in round " + roundNo));
+                        "No BoardElementPosition found for element " + boardElementId));
+
+//        var existentRoundMovements = round.getMovements().stream().
+//                filter(m -> m.getFrom().getBoardElement().getId() == boardElementId)
+//                .toList();
+//
+//        // Case 1: First ever round, no moves yet
+//        if (roundNo == 1 && existentRoundMovements.isEmpty()) {
+//            return boardElementPositionRepo.findInitialPosition(boardElementId);
+//        }
+//
+//        // Case 2: No moves yet in this round (so we need the last move from the previous one)
+//        if (existentRoundMovements.isEmpty()) {
+//            return boardElementPositionRepo.findLastPositionBeforeRound(boardElementId, roundNo)
+//                    .orElseThrow(() -> new IllegalStateException(
+//                            "No previous position found for element " + boardElementId + " before round " + roundNo));
+//        }
+//
+//        // Case 3: Normal case — get last position in current round
+//        return boardElementPositionRepo.findFirstByBoardElement_IdAndRoundNoOrderByStepDesc(boardElementId, roundNo)
+//                .orElseThrow(() -> new IllegalStateException(
+//                        "BoardElementPosition not found for element " + boardElementId + " in round " + roundNo));
+    }
+
+    public void saveBoardElementPosition(BoardElementPosition boardElementPosition) {
+        boardElementPositionRepo.save(boardElementPosition);
     }
 
 }

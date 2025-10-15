@@ -155,20 +155,20 @@ public class ActivationPhaseSteps {
         }
     }
 
-//    @After
-//    public void cleanup() {
-//        if (game != null) {
-//            gameService.deleteGame(game);
-//        }
-//        if (players != null) {
-//            for (Player p : players) {
-//                if (p.getUser() != null) {
-//                    userService.removeUser(p.getUser());
-//                }
-//            }
-//        }
-//        game = null;
-//        latestRound = null;
-//        players = null;
-//    }
+    @After
+    public void cleanup() {
+        if (game != null) {
+            gameService.deleteGame(game);
+        }
+        if (players != null) {
+            for (Player p : players) {
+                if (p.getUser() != null) {
+                    userService.removeUser(p.getUser());
+                }
+            }
+        }
+        game = null;
+        latestRound = null;
+        players = null;
+    }
 }
