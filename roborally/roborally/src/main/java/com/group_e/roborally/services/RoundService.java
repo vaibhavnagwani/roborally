@@ -55,7 +55,7 @@ public class RoundService {
 
 
     public Round getActiveRound(UUID gameId) {
-        return roundRepo.findByGame_IdAndActiveTrue(gameId)
+        return roundRepo.findTopByGame_IdAndActiveTrueOrderByRoundNumberDesc(gameId)
                 .orElseThrow(() -> new IllegalStateException("No active round for game " + gameId));
     }
     public Round getRoundById(UUID roundId) {

@@ -211,6 +211,7 @@ public class GameService {
         if (sameCount && everyoneSubmitted) {
             roundService.setRoundPhase(gameId, activeRound.getId(), Phase.ACTIVATION);
             allMats.forEach(m -> m.setLocked(true));
+            startActivationPhase(gameId);
         }
 
     }
@@ -263,6 +264,7 @@ public class GameService {
                 System.out.println(newPosition);
             }
         }
+        roundService.endRound(latestRound);
     }
 
 

@@ -61,6 +61,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/login").permitAll()  // allow register/login
                         .requestMatchers("/api/health").permitAll()   // allow health check
                         .requestMatchers("/api/test").permitAll()     // allow test/smoke endpoint
+                        .requestMatchers("/v3/api-docs.yaml").permitAll()     // allow test/smoke endpoint
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger.html").permitAll() // allow swagger
                         .requestMatchers("/ws/**").permitAll()        // allow WebSocket connections
                         .anyRequest().authenticated()                 // secure everything else
