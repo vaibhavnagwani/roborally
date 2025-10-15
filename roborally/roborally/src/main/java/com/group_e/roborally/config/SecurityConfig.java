@@ -54,16 +54,19 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // stateless sessions
                 .formLogin(form -> form.disable()) // disable form login
                 .httpBasic(basic -> basic.disable()) // disable basic auth
-                .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(jwt -> jwt.decoder(jwtUtil.getJwtDecoder()))
-                )
+
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()  // allow register/login
+                        .requestMatchers("/api/auth/register").permitAll()  // allow register/login
+                        .requestMatchers("/api/auth/login").permitAll()  // allow register/login
                         .requestMatchers("/api/health").permitAll()   // allow health check
                         .requestMatchers("/api/test").permitAll()     // allow test/smoke endpoint
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger.html").permitAll() // allow swagger
                         .requestMatchers("/ws/**").permitAll()        // allow WebSocket connections
                         .anyRequest().authenticated()                 // secure everything else
+                )
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(jwt -> jwt.decoder(jwtUtil.getJwtDecoder()))
                 );
 
         return http.build();
