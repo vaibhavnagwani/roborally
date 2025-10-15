@@ -29,7 +29,7 @@ public class UserServiceTest {
 
     @When("I call UserService with the nickname {string}")
     public void iCallUserServiceWithTheNickname(String arg0) {
-        user = userService.createUser(arg0);
+        user = userService.createUser("testuser", "hashedPassword123", arg0);
     }
 
     @Then("the result should return a user with that nickname and a new Id")

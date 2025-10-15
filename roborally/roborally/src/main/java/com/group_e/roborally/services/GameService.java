@@ -112,9 +112,12 @@ public class GameService {
         return game;
     }
 
+
     public List<Command> getCardDeckForAPlayer(){
         return playerMatService.getRandomCardsForAPlayer();
     }
+
+
 
     public List<Game> getAllGames() {
         return gameRepo.findAll();

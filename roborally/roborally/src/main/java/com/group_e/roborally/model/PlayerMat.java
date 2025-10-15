@@ -50,7 +50,7 @@ public class PlayerMat {
         this.player = player;
     }
 
-    public void setProgramRegisters(List<Command> programRegisters)     {
+    public void setProgramRegisters(List<Command> programRegisters) {
         this.programRegisters = programRegisters;
     }
 
