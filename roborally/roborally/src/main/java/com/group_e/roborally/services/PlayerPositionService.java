@@ -5,7 +5,6 @@ import com.group_e.roborally.model.Player;
 import com.group_e.roborally.model.BoardElementPosition;
 import com.group_e.roborally.model.Space;
 import com.group_e.roborally.repositories.BoardElementPositionRepo;
-import com.group_e.roborally.repositories.SpaceRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -17,11 +16,9 @@ public class PlayerPositionService {
 
     @Autowired
     private BoardElementPositionRepo boardElementPositionRepo;
-    @Autowired
-    private SpaceRepo spaceRepo;
 
-    public BoardElementPosition addPlayerToPosition(Player player, Space space, int roundNo, int step, Board board) {
-        BoardElementPosition boardElementPosition = new BoardElementPosition(player, space, roundNo, step, board);
+    public BoardElementPosition addPlayerToPosition(Player player, Space space, int roundNo, int time, Board board) {
+        BoardElementPosition boardElementPosition = new BoardElementPosition(player, space, roundNo, time, board);
 
         // maintain bidirectional relationship
         board.getPositions().add(boardElementPosition);
@@ -107,8 +104,6 @@ public class PlayerPositionService {
         return freeSpaces.get(random.nextInt(freeSpaces.size()));
     }
 
-    public Space getSpaceByCoords(Board board, int x, int y) {
-        return spaceRepo.findByBoard_IdAndXAndY(board.getId(), x, y).orElse(null);
-    }
+
 
 }

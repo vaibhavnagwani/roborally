@@ -7,14 +7,12 @@ import java.util.UUID;
 @Entity
 public class Movement {
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
     private UUID Id;
 
     @ManyToOne
     @JoinColumn(name = "round_id") // Round table will have game_id FK
     private Round round;
 
-    @Enumerated(EnumType.STRING)
     private Command command;
 
     @ManyToOne
