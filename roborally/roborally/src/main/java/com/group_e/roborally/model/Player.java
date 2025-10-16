@@ -63,6 +63,7 @@ public class Player extends BoardElement { // aka the robot
         super();
         this.name = name;
         this.user = user;
+        this.setType("player");
 
         var headingPossibilities = Heading.values();
         this.heading = headingPossibilities[ThreadLocalRandom.current().nextInt(headingPossibilities.length)];
