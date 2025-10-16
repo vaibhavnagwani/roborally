@@ -22,8 +22,6 @@ public class PlayerMatController {
 
     @Autowired
     private PlayerMatService playerMatService;
-    @Autowired
-    private RoundService roundService;
 
     @Autowired
     private GameService gameService;
