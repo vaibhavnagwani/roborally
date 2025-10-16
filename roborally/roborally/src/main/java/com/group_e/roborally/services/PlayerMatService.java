@@ -53,7 +53,7 @@ public class PlayerMatService {
     public PlayerMat setSelectedCards(UUID playerId, Round round, List<Command> selected) {
 
         PlayerMat mat = CreateMatForRoundIfNotExists(playerId, round);
-        mat.setProgramRegisters(selected);    // safer with ElementCollection
+        mat.setProgramRegisters(selected);
         mat.setSubmitted(true);
         return mat;
 

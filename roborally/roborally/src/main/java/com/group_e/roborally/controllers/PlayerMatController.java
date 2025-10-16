@@ -55,19 +55,19 @@ public class PlayerMatController {
 
 
     @PostMapping("/{gameId}/players/{playerId}/register-cards")
-    public ResponseEntity<Void> registerCards(@PathVariable UUID gameId,
+    public ResponseEntity<String> registerCards(@PathVariable UUID gameId,
                                               @PathVariable UUID playerId,
                                               @RequestBody List<Command> selectedCards) {
         if (selectedCards == null || selectedCards.size() != 5) {
-            return ResponseEntity.badRequest().build();
+            return ResponseEntity.badRequest().body("Exactly 5 cards are required.");
         }
 
         try {
             gameService.submitSelectedCards(gameId, playerId, selectedCards);
             return ResponseEntity.ok().build();
 
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.internalServerError().build();
         }
