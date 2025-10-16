@@ -99,11 +99,20 @@ export default function Gamify() {
 
           setPlayers(playersFromBoard)
 
-          // initialize hands for those players immediately
+          // initialize hands for those players immediately - try backend first
           const initialHands: Record<string, HandCard[]> = {}
-          playersFromBoard.forEach(player => {
+          for (const player of playersFromBoard) {
+            if (cardService.getPlayerHandAsync) {
+              try {
+                // pass the routeGameId so backend canonical playermat endpoints can be used
+                initialHands[player.id] = await cardService.getPlayerHandAsync(player.id, 9, routeGameId)
+                continue
+              } catch {
+                // fallback to local generation below
+              }
+            }
             initialHands[player.id] = cardService.getPlayerHand(player.id)
-          })
+          }
           setPlayerHands(initialHands)
         }
       } finally {
@@ -195,6 +204,16 @@ export default function Gamify() {
       }
 
       const programming = cardService.getProgrammingCards(selectedCards)
+
+      // Attempt to persist programming selection to backend if supported
+      if (cardService.submitProgrammingCardsAsync) {
+        try {
+          // Pass the game id so the canonical `/api/playermat` register-cards endpoint is used
+          await cardService.submitProgrammingCardsAsync(player.id, selectedCards, routeGameId)
+        } catch (err) {
+          console.warn('Backend programming submit failed; continuing with local execution', err)
+        }
+      }
 
       console.log(`Executing ${programming.length} cards for Player ${player.id}:`, programming)
 
