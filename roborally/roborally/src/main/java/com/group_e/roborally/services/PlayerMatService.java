@@ -9,20 +9,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.*;
 
-@Service
-public class PlayerMatService {
-
-    @Autowired
-    package com.group_e.roborally.services;
-
-    import com.group_e.roborally.model.*;
-    import com.group_e.roborally.repositories.PlayerMatRepo;
-    import com.group_e.roborally.repositories.PlayerRepo;
-    import jakarta.transaction.Transactional;
-    import org.springframework.beans.factory.annotation.Autowired;
-    import org.springframework.stereotype.Service;
-
-    import java.util.*;
 
     @Service
     public class PlayerMatService {
