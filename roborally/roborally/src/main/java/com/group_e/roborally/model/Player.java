@@ -43,7 +43,7 @@ import java.util.concurrent.ThreadLocalRandom;
 @Entity
 @Getter
 @Setter
-public class Player extends BoardElement { // aka teh robot
+public class Player extends BoardElement { // aka the robot
 
     private String name;
 
@@ -63,14 +63,10 @@ public class Player extends BoardElement { // aka teh robot
         super();
         this.name = name;
         this.user = user;
+        this.setType("player");
 
         var headingPossibilities = Heading.values();
-        Heading randomHeading = headingPossibilities[
-                ThreadLocalRandom.current().nextInt(headingPossibilities.length)
-                ];
-        this.heading = randomHeading;
-
-
+        this.heading = headingPossibilities[ThreadLocalRandom.current().nextInt(headingPossibilities.length)];
     }
     public Player() {}
 
