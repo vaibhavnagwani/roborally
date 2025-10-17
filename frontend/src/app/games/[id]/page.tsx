@@ -22,7 +22,7 @@ export default function Gamify() {
   const [players, setPlayers] = useState<BoardPlayer[]>([])
   const [activePlayerId, setActivePlayerId] = useState<string | null>(null)
   const [playerHands, setPlayerHands] = useState<Record<string, HandCard[]>>({})
-  const [programmingCards, setProgrammingCards] = useState<ProgrammingCard[]>([])
+  // removed unused programmingCards state — selection is maintained in cardService
   const [isProgrammingLocked, setProgrammingLocked] = useState(false)
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
   const [gameEnded, setGameEnded] = useState(false)
@@ -99,11 +99,20 @@ export default function Gamify() {
 
           setPlayers(playersFromBoard)
 
-          // initialize hands for those players immediately
+          // initialize hands for those players immediately - try backend first
           const initialHands: Record<string, HandCard[]> = {}
-          playersFromBoard.forEach(player => {
+          for (const player of playersFromBoard) {
+            if (cardService.getPlayerHandAsync) {
+              try {
+                // pass the routeGameId so backend canonical playermat endpoints can be used
+                initialHands[player.id] = await cardService.getPlayerHandAsync(player.id, 9, routeGameId)
+                continue
+              } catch {
+                // fallback to local generation below
+              }
+            }
             initialHands[player.id] = cardService.getPlayerHand(player.id)
-          })
+          }
           setPlayerHands(initialHands)
         }
       } finally {
@@ -196,6 +205,16 @@ export default function Gamify() {
 
       const programming = cardService.getProgrammingCards(selectedCards)
 
+      // Attempt to persist programming selection to backend if supported
+      if (cardService.submitProgrammingCardsAsync) {
+        try {
+          // Pass the game id so the canonical `/api/playermat` register-cards endpoint is used
+          await cardService.submitProgrammingCardsAsync(player.id, selectedCards, routeGameId)
+        } catch (err) {
+          console.warn('Backend programming submit failed; continuing with local execution', err)
+        }
+      }
+
       console.log(`Executing ${programming.length} cards for Player ${player.id}:`, programming)
 
       // Execute all 5 cards for this player
@@ -259,16 +278,7 @@ export default function Gamify() {
     }
   }
 
-  const handleExecuteCards = () => {
-    if (!activePlayerId || isProgrammingLocked) return
-    setProgrammingLocked(true)
-    const selectedCards = cardService.getSelectedCards(activePlayerId)
-    const programming = cardService.getProgrammingCards(selectedCards)
-    setProgrammingCards(programming)
-
-    // Execute the programming cards
-    handleExecute()
-  }
+  // handleExecuteCards removed — we use ExecuteButton -> onExecute={handleExecute}
 
   async function startGame(gameId: string) {
 

@@ -68,10 +68,14 @@ paths:
                 type: string
                 enum:
                 - FORWARD
+                - FAST_FORWARD
+                - FF_FORWARD
                 - RIGHT
                 - LEFT
-                - FAST_FORWARD
                 - MOVE_BACKWARD
+                - U_TURN
+                - POWER_UP
+                - AGAIN
         required: true
       responses:
         "200":
@@ -244,12 +248,16 @@ paths:
                 type: array
                 items:
                   type: string
-                  enum:
-                  - FORWARD
-                  - RIGHT
-                  - LEFT
-                  - FAST_FORWARD
-                  - MOVE_BACKWARD
+                    enum:
+                    - FORWARD
+                    - FAST_FORWARD
+                    - FF_FORWARD
+                    - RIGHT
+                    - LEFT
+                    - MOVE_BACKWARD
+                    - U_TURN
+                    - POWER_UP
+                    - AGAIN
   /api/movement/commands:
     get:
       tags:

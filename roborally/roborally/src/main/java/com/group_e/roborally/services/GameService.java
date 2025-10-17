@@ -294,8 +294,11 @@ public class GameService {
         } else if (cmd == Command.RIGHT) {
             player.setHeading(player.getHeading().next());
             newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
-        } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD) {
-            int movementSteps = cmd==Command.FORWARD ? 1:2;
+        } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD || cmd == Command.FF_FORWARD) {
+            int movementSteps = 1;
+            if (cmd == Command.FORWARD) movementSteps = 1;
+            else if (cmd == Command.FAST_FORWARD) movementSteps = 2; // existing FAST_FORWARD kept as 2-step
+            else if (cmd == Command.FF_FORWARD) movementSteps = 3; // new 3-step fast-forward
             Space targetSpace = computeTargetSpaceForPlayer(player, game.getBoard(), movementSteps, previousPosition);
             newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber);
         } else {        // added else block so that it is easier for future command additions
