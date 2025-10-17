@@ -22,7 +22,7 @@ export default function Gamify() {
   const [players, setPlayers] = useState<BoardPlayer[]>([])
   const [activePlayerId, setActivePlayerId] = useState<string | null>(null)
   const [playerHands, setPlayerHands] = useState<Record<string, HandCard[]>>({})
-  const [programmingCards, setProgrammingCards] = useState<ProgrammingCard[]>([])
+  // removed unused programmingCards state — selection is maintained in cardService
   const [isProgrammingLocked, setProgrammingLocked] = useState(false)
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
   const [gameEnded, setGameEnded] = useState(false)
@@ -278,16 +278,7 @@ export default function Gamify() {
     }
   }
 
-  const handleExecuteCards = () => {
-    if (!activePlayerId || isProgrammingLocked) return
-    setProgrammingLocked(true)
-    const selectedCards = cardService.getSelectedCards(activePlayerId)
-    const programming = cardService.getProgrammingCards(selectedCards)
-    setProgrammingCards(programming)
-
-    // Execute the programming cards
-    handleExecute()
-  }
+  // handleExecuteCards removed — we use ExecuteButton -> onExecute={handleExecute}
 
   async function startGame(gameId: string) {
 

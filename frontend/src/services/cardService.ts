@@ -6,7 +6,7 @@ export interface CardService {
   getDeck: () => RoboRallyCard[]
   getPlayerHand: (playerId: string, handSize?: number) => HandCard[]
   getPlayerHandAsync?: (playerId: string, handSize?: number, gameId?: string) => Promise<HandCard[]>
-  submitProgrammingCardsAsync?: (playerId: string, selectedCards: HandCard[], gameId?: string) => Promise<any>
+  submitProgrammingCardsAsync?: (playerId: string, selectedCards: HandCard[], gameId?: string) => Promise<unknown>
   selectCard: (hand: HandCard[], cardId: string) => HandCard[]
   deselectCard: (hand: HandCard[], cardId: string) => HandCard[]
   getProgrammingCards: (selectedCards: HandCard[]) => ProgrammingCard[]
@@ -148,7 +148,7 @@ class CardServiceImplementation implements CardService {
   }
 
   // Submit selected programming cards for a player to the backend
-  async submitProgrammingCardsAsync(playerId: string, selectedCards: HandCard[], gameId?: string): Promise<any> {
+  async submitProgrammingCardsAsync(playerId: string, selectedCards: HandCard[], gameId?: string): Promise<unknown> {
     try {
       const programming = selectedCards
         .filter(c => c.selected)
