@@ -75,8 +75,6 @@ public class GameController {
 
     }
 
-
-
     @GetMapping("/colours")
     public ResponseEntity<List<Colour>> getAvailableColours(@RequestHeader UUID gameId) {
         try {
