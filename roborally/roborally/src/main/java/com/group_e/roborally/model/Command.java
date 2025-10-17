@@ -35,7 +35,11 @@ public enum Command {
     RIGHT("Turn Right"),
     LEFT   ("Turn Left"),
     FAST_FORWARD("Fast Fwd"),
-    MOVE_BACKWARD("Back");
+    FF_FORWARD("Fwd F"),
+    MOVE_BACKWARD("Back"),
+    U_Turn("U-Turn"),
+    POWER_UP("Power Up"),
+    AGAIN("Again"),;
 
     final public String displayName;
 
