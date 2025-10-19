@@ -17,14 +17,13 @@ export default function GameBoard({ board, players }: GameBoardProps) {
     'BLUE': "var(--color-accent-blue)",
     'GREEN': "var(--color-accent-green)",
     'YELLOW': "var(--color-accent-yellow)",
-    'TEAL': "var(--color-accent-teal)",
     'RED': "var(--color-accent-red)",
   }
 
   function getTextColor(bg: string) {
     // Use white for dark backgrounds, black for light backgrounds
     if (bg.includes("blue") || bg.includes("green") || bg.includes("purple")) return "white"
-    if (bg.includes("yellow") || bg.includes("orange") || bg.includes("teal")) return "black"
+    if (bg.includes("yellow") || bg.includes("orange")) return "black"
     return "white"
   }
 
@@ -50,7 +49,7 @@ export default function GameBoard({ board, players }: GameBoardProps) {
     if (!playerHere) {
       return "var(--color-accent-yellow)" // Gold for unvisited
     }
-    
+
     const isVisited = isCheckpointVisited(checkpoint, playerHere)
     return isVisited ? "var(--color-accent-green)" : "var(--color-accent-yellow)"
   }
@@ -130,7 +129,7 @@ export default function GameBoard({ board, players }: GameBoardProps) {
                     <div style={{ fontSize: "16px" }}>{checkpointHere.number}</div>
                   </div>
                 )}
-                
+
                 {/* Player robot rendering */}
                 {playerHere && playerHere.pion && (
                   <svg width="32" height="32" style={{ transform: getRotation(playerHere.pion.orientation), zIndex: 10 }}>

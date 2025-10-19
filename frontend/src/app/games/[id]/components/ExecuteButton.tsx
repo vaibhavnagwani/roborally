@@ -1,20 +1,15 @@
 "use client"
 
 import { type HandCard } from "@/types/cards"
-import { BoardPlayer } from "@/types/api"
 
 interface ExecuteButtonProps {
-  players: BoardPlayer[]
-  playerHands: Record<string, HandCard[]>
+  playerHand: HandCard[]
   onExecute: () => void
 }
 
-export default function ExecuteButton({ players, playerHands, onExecute }: ExecuteButtonProps) {
+export default function ExecuteButton({ playerHand, onExecute }: ExecuteButtonProps) {
   // Check if any player has selected cards
-  const totalSelectedCards = players.reduce((total, player) => {
-    const hand = playerHands[player.id] || []
-    return total + hand.filter(card => card.selected).length
-  }, 0)
+  const totalSelectedCards = playerHand.filter(card => card.selected).length
 
   const isDisabled = totalSelectedCards === 0
 
@@ -37,17 +32,8 @@ export default function ExecuteButton({ players, playerHands, onExecute }: Execu
           cursor: isDisabled ? "not-allowed" : "pointer"
         }}
       >
-        Execute All Players Programming
+        Confirm Cards
       </button>
-      {totalSelectedCards > 0 && (
-        <div style={{
-          marginTop: "var(--space-2)",
-          fontSize: "14px",
-          color: "var(--color-text-secondary)"
-        }}>
-          Will execute 15 total actions (5 per player)
-        </div>
-      )}
     </div>
   )
 }
