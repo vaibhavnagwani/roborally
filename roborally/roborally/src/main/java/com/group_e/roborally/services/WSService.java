@@ -30,6 +30,19 @@ public class WSService {
         gameEvent(gameId, "GAME_STATUS_CHANGED", Map.of("status", status));
     }
 
+    public void playerMovementChanges(String gameId, int roundNumber, String playerName, int xFrom, int yFrom, int xTo, int yTo) {
+        gameEvent(
+                gameId,
+                "PLAYER_MOVEMENT_CHANGED",
+                Map.of(
+                        "roundNumber", roundNumber,
+                        "playerName", playerName,
+                        "from", Map.of("x", xFrom, "y", yFrom),
+                        "to", Map.of("x", xTo, "y", yTo)
+                )
+        );
+    }
+
     // (Optional) keep old topic temporarily if your FE already subscribes to it
     public void sendGameStatus(String gameId, String status) {
         msg.convertAndSend("/topic/game-status/" + gameId, status); // legacy

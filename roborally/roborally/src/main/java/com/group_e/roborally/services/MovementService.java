@@ -4,6 +4,7 @@ import com.group_e.roborally.model.BoardElementPosition;
 import com.group_e.roborally.model.Command;
 import com.group_e.roborally.model.Movement;
 import com.group_e.roborally.model.Round;
+import com.group_e.roborally.config.WebSocketConfig;
 import com.group_e.roborally.repositories.MovementRepo;
 import lombok.Getter;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,25 +23,22 @@ public class MovementService {
 
     @Autowired
     private MovementRepo movementRepo;
+    @Autowired
+    private WSService wsService;
 
     public List<Command> getAllPossibleCommands(){
         return Arrays.stream(Command.values()).toList();
     }
 
-    // Round number → (Player ID → List of Movements)
-    @Getter
-    private final Map<Integer, Map<String, List<SimpleEntry<SimpleEntry<Integer, Integer>, SimpleEntry<Integer, Integer>>>>> roundPlayerPositions = new HashMap<>();
-
-    public void recordPlayerMovement(int roundNumber, String playerName,
+    public void sendPlayerMovement(String gameId, int roundNumber, String playerName,
                                      BoardElementPosition from, BoardElementPosition to) {
         // extract x and y from BoardElementPosition
         SimpleEntry<Integer, Integer> fromPos = new SimpleEntry<>(from.getSpace().getX(), from.getSpace().getY());
         SimpleEntry<Integer, Integer> toPos = new SimpleEntry<>(to.getSpace().getX(), to.getSpace().getY());
 
-        roundPlayerPositions
-                .computeIfAbsent(roundNumber, r -> new HashMap<>())          // ensure round map exists
-                .computeIfAbsent(playerName, p -> new ArrayList<>())          // ensure player list exists
-                .add(new SimpleEntry<>(fromPos, toPos));                      // store from→to pair
+        wsService.playerMovementChanges(gameId, roundNumber, playerName,
+                fromPos.getKey(), fromPos.getValue(),
+                toPos.getKey(), toPos.getValue());
     }
 
     //    @Transactional
