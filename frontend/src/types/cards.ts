@@ -9,14 +9,12 @@ export type CardType =
   | 'POWER_UP'
   | 'AGAIN'
 
-export type CardPriority = number
 
 export interface RoboRallyCard {
   id: string
   type: CardType
   name: string
   description: string
-  priority: CardPriority
   energyCost?: number
   icon?: string
 }
@@ -27,4 +25,5 @@ export interface ProgrammingCard extends RoboRallyCard {
 
 export interface HandCard extends RoboRallyCard {
   selected: boolean
+  register?: number | null
 }
