@@ -158,7 +158,7 @@ export default function GamesPage() {
                       <Link href={`/games/${id}`}>
                         <button className="btn btn-secondary">Open</button>
                       </Link>
-                    ) : (
+                    ) : (g.status === 'LOBBY' &&
                       <button
                         className="btn btn-primary"
                         disabled={isFull}

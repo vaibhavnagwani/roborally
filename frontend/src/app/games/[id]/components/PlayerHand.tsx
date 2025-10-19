@@ -25,13 +25,6 @@ export default function PlayerHand({ activePlayer, playerHand, onCardSelect }: P
 
   const playerColor = playerColors[activePlayer.color as keyof typeof playerColors]
 
-  // Get the register number for a selected card based on selection order
-  const getCardRegisterNumber = (cardId: string): number | null => {
-    const selectedCards = playerHand.filter(card => card.selected)
-    const cardIndex = selectedCards.findIndex(card => card.id === cardId)
-    return cardIndex >= 0 ? cardIndex + 1 : null
-  }
-
   // Toggle card flip state
   const toggleCardFlip = (cardId: string, event: React.MouseEvent) => {
     event.stopPropagation() // Prevent card selection when clicking info button
@@ -139,21 +132,9 @@ export default function PlayerHand({ activePlayer, playerHand, onCardSelect }: P
                     fontWeight: "var(--font-weight-bold)",
                     border: "2px solid var(--color-bg-primary)"
                   }}>
-                    {getCardRegisterNumber(card.id)}
+                    {card.register}
                   </div>
                 )}
-
-                {/* Priority number */}
-                <div style={{
-                  position: "absolute",
-                  top: "var(--space-1)",
-                  right: "var(--space-1)",
-                  fontSize: "10px",
-                  color: "var(--color-text-secondary)",
-                  fontWeight: "var(--font-weight-bold)"
-                }}>
-                  {card.priority}
-                </div>
               </div>
 
               {/* Card Back */}
@@ -238,6 +219,7 @@ export default function PlayerHand({ activePlayer, playerHand, onCardSelect }: P
           }}>
             Programming Order: {playerHand
               .filter(card => card.selected)
+              .sort((a, b) => (a.register || 0) - (b.register || 0))
               .map((card, index) => `${index + 1}. ${card.name}`)
               .join(', ')
             }

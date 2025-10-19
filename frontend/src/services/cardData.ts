@@ -6,7 +6,6 @@ const baseCards: Omit<RoboRallyCard, 'id'>[] = [
     type: 'MOVE_1',
     name: 'Move 1',
     description: 'Move the robot forward by 1 space.',
-    priority: 490,
     energyCost: 0,
     icon: '→'
   },
@@ -14,7 +13,6 @@ const baseCards: Omit<RoboRallyCard, 'id'>[] = [
     type: 'MOVE_2', 
     name: 'Move 2',
     description: 'Move the robot forward by 2 spaces.',
-    priority: 670,
     energyCost: 0,
     icon: '→→'
   },
@@ -22,7 +20,6 @@ const baseCards: Omit<RoboRallyCard, 'id'>[] = [
     type: 'MOVE_3',
     name: 'Move 3', 
     description: 'Move the robot forward by 3 spaces.',
-    priority: 790,
     energyCost: 0,
     icon: '→→→'
   },
@@ -30,7 +27,6 @@ const baseCards: Omit<RoboRallyCard, 'id'>[] = [
     type: 'TURN_RIGHT',
     name: 'Turn Right',
     description: 'Rotate the robot 90 degrees right.',
-    priority: 80,
     energyCost: 0,
     icon: '↻'
   },
@@ -38,7 +34,6 @@ const baseCards: Omit<RoboRallyCard, 'id'>[] = [
     type: 'TURN_LEFT',
     name: 'Turn Left', 
     description: 'Rotate the robot 90 degrees left.',
-    priority: 70,
     energyCost: 0,
     icon: '↺'
   },
@@ -46,7 +41,6 @@ const baseCards: Omit<RoboRallyCard, 'id'>[] = [
     type: 'U_TURN',
     name: 'U-turn',
     description: 'Rotate the robot 180 degrees to face the opposite direction.',
-    priority: 10,
     energyCost: 0,
     icon: '↶'
   },
@@ -54,7 +48,6 @@ const baseCards: Omit<RoboRallyCard, 'id'>[] = [
     type: 'BACK_UP',
     name: 'Back Up',
     description: 'Move the robot one space backward without changing its orientation.',
-    priority: 430,
     energyCost: 0,
     icon: '←'
   },
@@ -62,7 +55,6 @@ const baseCards: Omit<RoboRallyCard, 'id'>[] = [
     type: 'POWER_UP',
     name: 'Power Up',
     description: 'Gain one energy cube.',
-    priority: 0,
     energyCost: 0,
     icon: '⚡'
   },
@@ -70,7 +62,6 @@ const baseCards: Omit<RoboRallyCard, 'id'>[] = [
     type: 'AGAIN',
     name: 'Again',
     description: 'Repeat the action programmed in the previous register, or draw a new card if the previous was a damage card.',
-    priority: 0,
     energyCost: 0,
     icon: '↻'
   }

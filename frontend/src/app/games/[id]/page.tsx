@@ -151,7 +151,6 @@ export default function Gamify() {
   }
 
 
-  // Execute programming: play ALL players' cards in sequence (Player 1 → Player 2 → Player 3)
   const handleExecute = async () => {
     const playersCopy = players.map(p => ({ ...p, pion: Object.assign(Object.create(Object.getPrototypeOf(p.pion)), p.pion) }))
 
@@ -175,7 +174,13 @@ export default function Gamify() {
 
       // Randomly select from unselected cards
       const shuffledUnselected = [...unselectedCards].sort(() => Math.random() - 0.5)
-      const autoSelected = shuffledUnselected.slice(0, neededCards).map((card: HandCard) => ({ ...card, selected: true }))
+      const autoSelected = shuffledUnselected
+        .slice(0, neededCards)
+        .map((card: HandCard, i: number) => ({
+          ...card,
+          selected: true,
+          register: selectedCards.length + i + 1
+        }))
 
       // Combine manually selected + auto-selected cards
       selectedCards = [...selectedCards, ...autoSelected]
@@ -247,15 +252,13 @@ export default function Gamify() {
     const selectedCount = playerHand.filter((card: HandCard) => card.selected).length
     const isSelected = playerHand.find((card: HandCard) => card.id === cardId)?.selected
     if (!isSelected && selectedCount < 5) {
-      const updatedHand = cardService.selectCardForPlayer(activePlayer.id, cardId)
+      const updatedHand = cardService.selectCardForPlayer(activePlayer.id, cardId, selectedCount + 1)
       setPlayerHand(updatedHand)
     } else if (isSelected) {
       const updatedHand = cardService.deselectCardForPlayer(activePlayer.id, cardId)
       setPlayerHand(updatedHand)
     }
   }
-
-  // handleExecuteCards removed — we use ExecuteButton -> onExecute={handleExecute}
 
   async function startGame(gameId: string) {
 

@@ -7,7 +7,7 @@ export interface CardService {
   getPlayerHand: (playerId: string, handSize?: number) => HandCard[]
   getPlayerHandAsync?: (playerId: string, handSize?: number, gameId?: string) => Promise<HandCard[]>
   submitProgrammingCardsAsync?: (playerId: string, selectedCards: HandCard[], gameId?: string) => Promise<unknown>
-  selectCard: (hand: HandCard[], cardId: string) => HandCard[]
+  selectCard: (hand: HandCard[], cardId: string, register: number) => HandCard[]
   deselectCard: (hand: HandCard[], cardId: string) => HandCard[]
   getProgrammingCards: (selectedCards: HandCard[]) => ProgrammingCard[]
   shuffleDeck: (deck: RoboRallyCard[]) => RoboRallyCard[]
@@ -29,28 +29,31 @@ class CardServiceImplementation implements CardService {
     return [...(this.playerHands.get(playerId) || [])]
   }
 
-  selectCard(hand: HandCard[], cardId: string): HandCard[] {
+  selectCard(hand: HandCard[], cardId: string, register: number): HandCard[] {
     return hand.map(card => 
       card.id === cardId 
-        ? { ...card, selected: true }
+        ? { ...card, selected: true, register }
         : card
     )
   }
 
   deselectCard(hand: HandCard[], cardId: string): HandCard[] {
+    const cardToDeselect = hand.find(c => c.id === cardId)
+    const oldRegister = cardToDeselect?.register || 0
     return hand.map(card => 
       card.id === cardId 
-        ? { ...card, selected: false }
-        : card
+        ? { ...card, selected: false, register: null }
+        : { ...card, register: card.register && card.register > oldRegister ? card.register - 1 : card.register }
     )
   }
 
   getProgrammingCards(selectedCards: HandCard[]): ProgrammingCard[] {
     return selectedCards
       .filter(card => card.selected)
-      .map((card, index) => ({
+      .sort((a, b) => (a.register || 0) - (b.register || 0))
+      .map(card => ({
         ...card,
-        register: index + 1
+        register: card.register!
       }))
   }
 
@@ -122,7 +125,7 @@ class CardServiceImplementation implements CardService {
 
         const hand: HandCard[] = cmds.slice(0, handSize).map((cmd, idx) => {
           const mapped = serverToClientMap[cmd] ?? 'MOVE_1'
-          const base = getCardByType(mapped) || { type: 'MOVE_1', name: 'Move 1', description: '', priority: 0 }
+          const base = getCardByType(mapped) || { type: 'MOVE_1', name: 'Move 1', description: ''}
           return { ...base, id: `srv-${mapped}-${idx}-${Date.now()}`, selected: false }
         })
 
@@ -152,7 +155,8 @@ class CardServiceImplementation implements CardService {
     try {
       const programming = selectedCards
         .filter(c => c.selected)
-        .map((c, i) => ({ id: c.id, register: i + 1 }))
+        .sort((a, b) => (a.register || 0) - (b.register || 0))
+        .map(c => ({ id: c.id, register: c.register }))
 
       // If a gameId is provided, prefer canonical player-mat endpoint which expects an array of command enums
       if (gameId) {
@@ -172,7 +176,8 @@ class CardServiceImplementation implements CardService {
         // Convert selected cards -> server enum strings (ordered by register)
         const selectedProgramming = selectedCards
           .filter(c => c.selected)
-          .map((c, i) => ({ type: c.type, register: i + 1 }))
+          .sort((a, b) => (a.register || 0) - (b.register || 0))
+          .map(c => ({ type: c.type, register: c.register }))
 
         const commands = selectedProgramming.map(p => clientToServerMap[p.type] ?? 'FORWARD')
         const res = await http.post(`/api/playermat/${gameId}/players/${playerId}/register-cards`, commands)
@@ -189,9 +194,9 @@ class CardServiceImplementation implements CardService {
   }
 
   // Select card and update internal storage
-  selectCardForPlayer(playerId: string, cardId: string): HandCard[] {
+  selectCardForPlayer(playerId: string, cardId: string, register: number): HandCard[] {
     const hand = this.playerHands.get(playerId) || []
-    const updatedHand = this.selectCard(hand, cardId)
+    const updatedHand = this.selectCard(hand, cardId, register)
     this.playerHands.set(playerId, updatedHand)
     return updatedHand
   }
