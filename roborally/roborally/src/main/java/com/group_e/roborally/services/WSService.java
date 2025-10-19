@@ -31,16 +31,14 @@ public class WSService {
     }
 
     public void playerMovementChanges(String gameId, int roundNumber, String playerName, int xFrom, int yFrom, int xTo, int yTo) {
-        gameEvent(
-                gameId,
-                "PLAYER_MOVEMENT_CHANGED",
-                Map.of(
-                        "roundNumber", roundNumber,
-                        "playerName", playerName,
-                        "from", Map.of("x", xFrom, "y", yFrom),
-                        "to", Map.of("x", xTo, "y", yTo)
-                )
+        Map<String, Object> payload = Map.of(
+                "roundNumber", roundNumber,
+                "playerName", playerName,
+                "from", Map.of("x", xFrom, "y", yFrom),
+                "to", Map.of("x", xTo, "y", yTo)
         );
+
+        gameEvent(gameId, "PLAYER_MOVEMENT_CHANGED", payload);
     }
 
     // (Optional) keep old topic temporarily if your FE already subscribes to it
