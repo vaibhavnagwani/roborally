@@ -236,7 +236,6 @@ public class GameService {
                 ? game.getRounds().get(game.getRounds().size() - 2)
                 : null;
 
-
         for (int cardNumber = 0; cardNumber < 5; cardNumber++) {
             for (Player player : players) {
                 UUID playerId = player.getId();
