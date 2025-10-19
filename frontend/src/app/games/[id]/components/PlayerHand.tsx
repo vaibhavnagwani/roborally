@@ -2,32 +2,28 @@
 
 import { useState } from "react"
 import { type HandCard } from "@/types/cards"
+import { BoardPlayer } from "@/types/api"
 
 interface PlayerHandProps {
-  playerId: string
+  activePlayer: BoardPlayer | null
   playerHand: HandCard[]
   onCardSelect: (cardId: string) => void
 }
 
-export default function PlayerHand({ playerId, playerHand, onCardSelect }: PlayerHandProps) {
-  // Unique colors for each player from styleguide
-  const playerColors = [
-    "var(--color-accent-blue)",
-    "var(--color-accent-green)",
-    "var(--color-accent-yellow)", 
-    "var(--color-accent-teal)",
-  ]
+export default function PlayerHand({ activePlayer, playerHand, onCardSelect }: PlayerHandProps) {
+  const [flippedCards, setFlippedCards] = useState<Set<string>>(new Set())
 
-  function getTextColor(bg: string) {
-    // Use white for dark backgrounds, black for light backgrounds
-    if (bg.includes("blue") || bg.includes("green") || bg.includes("purple")) return "white"
-    if (bg.includes("yellow") || bg.includes("orange") || bg.includes("teal")) return "black"
-    return "white"
+  if (!activePlayer) return null
+
+  // Unique colors for each player from styleguide
+  const playerColors = {
+    'BLUE': "var(--color-accent-blue)",
+    'GREEN': "var(--color-accent-green)",
+    'YELLOW': "var(--color-accent-yellow)",
+    'RED': "var(--color-accent-red)",
   }
 
-  const playerIdx = parseInt(playerId, 10) - 1
-  const playerColor = playerColors[playerIdx % playerColors.length]
-  const [flippedCards, setFlippedCards] = useState<Set<string>>(new Set())
+  const playerColor = playerColors[activePlayer.color as keyof typeof playerColors]
 
   // Get the register number for a selected card based on selection order
   const getCardRegisterNumber = (cardId: string): number | null => {
@@ -55,11 +51,11 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect }: Playe
   return (
     <div className="card" style={{ marginBottom: "var(--space-6)" }}>
       <h3 className="text-semibold" style={{ marginBottom: "var(--space-4)", color: playerColor }}>
-        Your Hand (Player {playerId})
+        Your Hand
       </h3>
-      <div style={{ 
-        display: "flex", 
-        flexWrap: "nowrap", 
+      <div style={{
+        display: "flex",
+        flexWrap: "nowrap",
         gap: "var(--space-2)",
         overflowX: "auto",
         paddingBottom: "var(--space-2)"
@@ -76,11 +72,11 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect }: Playe
                 minHeight: "150px",
                 minWidth: "140px",
                 position: "relative",
-                backgroundColor: card.selected 
-                  ? `${playerColor}20` 
+                backgroundColor: card.selected
+                  ? `${playerColor}20`
                   : "var(--color-bg-card)",
-                border: card.selected 
-                  ? `2px solid ${playerColor}` 
+                border: card.selected
+                  ? `2px solid ${playerColor}`
                   : "1px solid var(--color-border)",
                 transition: "all var(--transition-base)",
                 transform: card.selected ? "scale(1.02)" : "scale(1)",
@@ -116,7 +112,7 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect }: Playe
                 }}>
                   {card.icon}
                 </div>
-                <h4 className="text-xs text-primary text-center" style={{ 
+                <h4 className="text-xs text-primary text-center" style={{
                   margin: "0",
                   fontWeight: "var(--font-weight-semibold)",
                   fontSize: "16px",
@@ -124,7 +120,7 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect }: Playe
                 }}>
                   {card.name}
                 </h4>
-                
+
                 {/* Register number for selected cards */}
                 {card.selected && (
                   <div style={{
@@ -146,7 +142,7 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect }: Playe
                     {getCardRegisterNumber(card.id)}
                   </div>
                 )}
-                
+
                 {/* Priority number */}
                 <div style={{
                   position: "absolute",
@@ -180,7 +176,7 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect }: Playe
                   boxSizing: "border-box",
                 }}
               >
-                <p className="text-xs text-secondary text-center" style={{ 
+                <p className="text-xs text-secondary text-center" style={{
                   margin: "0 0 4px 0",
                   lineHeight: "1.2",
                   fontSize: "14px"
@@ -218,14 +214,14 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect }: Playe
           )
         })}
       </div>
-      <div style={{ 
-        marginTop: "var(--space-4)", 
+      <div style={{
+        marginTop: "var(--space-4)",
         textAlign: "center",
         color: "var(--color-text-secondary)"
       }}>
         Selected: {selectedCount}/5 cards
         {selectedCount < 5 && (
-          <div style={{ 
+          <div style={{
             marginTop: "var(--space-1)",
             fontSize: "12px",
             color: "var(--color-text-secondary)",
@@ -235,7 +231,7 @@ export default function PlayerHand({ playerId, playerHand, onCardSelect }: Playe
           </div>
         )}
         {selectedCount > 0 && (
-          <div style={{ 
+          <div style={{
             marginTop: "var(--space-2)",
             fontSize: "14px",
             color: "var(--color-text-primary)"
