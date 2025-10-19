@@ -9,3 +9,4 @@ Feature: Activation
     And each movement should have a non null from position and a non null to position
     And every player should have 5 BoardElementPosition entries for that round
     And all players should have used their programming cards
+    # Might delete line 9, 10, 11 - No "Then" and lines doesn't make sense
