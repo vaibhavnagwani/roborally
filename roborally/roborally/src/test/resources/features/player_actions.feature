@@ -3,6 +3,6 @@ Feature: Player actions
     Given game exists with 2 players
     And game has started
     And game has an active round in the Programming phase
-    And every player has 5 programming cards selected for the round
+    And each player has 5 programming cards selected for the round
     When activation phase is started for the active round
     Then I should be able to see all players' movements on my board
