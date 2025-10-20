@@ -2,6 +2,7 @@ import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import type { WSConnection, WSEvent } from './wsTypes'
 import type { StompSubscription } from '@stomp/stompjs'
+import { RoundPhaseChangedEvent } from '@/types/api'
 
 class WebSocketClient implements WSConnection {
   private client: Client
@@ -109,6 +110,34 @@ class WebSocketClient implements WSConnection {
           callback(event)
         } catch (error) {
           console.error('Error parsing WebSocket message:', error)
+        }
+      })
+    }
+
+    this.executeWhenConnected(doSubscribe)
+
+    const unsubscribe = () => {
+      if (subscription) {
+        subscription.unsubscribe()
+      }
+      this.subscriptions.delete(topic)
+    }
+
+    this.subscriptions.set(topic, unsubscribe)
+    return unsubscribe
+  }
+
+  subscribeToRound(gameId: string, callback: (event: RoundPhaseChangedEvent) => void): () => void {
+    const topic = `/topic/${gameId}/round-phase/`
+    let subscription: StompSubscription | null = null
+
+    const doSubscribe = () => {
+      subscription = this.client.subscribe(topic, (message) => {
+        try {
+          const event: RoundPhaseChangedEvent = JSON.parse(message.body)
+          callback(event)
+        } catch (error) {
+          console.error('Error parsing RoundPhaseChangedEvent:', error)
         }
       })
     }

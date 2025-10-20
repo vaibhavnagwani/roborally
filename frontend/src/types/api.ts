@@ -51,6 +51,7 @@ export type BoardPlayer = {
   color: string
   user?: User | null
   pion?: Figure
+  heading?: string
   nextCheckpoint?: number // For tracking checkpoint progress (when backend implements it)
 }
 
@@ -66,6 +67,7 @@ export type Board = {
   status?: string
   ownerId?: UUID
   checkpoints?: CheckpointData[]
+  latestRoundId?: UUID
 }
 
 export type BoardElement = {
@@ -94,6 +96,7 @@ export type Position = {
   roundNo: number
   time: number
   boardElementId: string
+  step: number
 }
 
 export type GameBoardResponse = {
@@ -108,6 +111,17 @@ export type GameBoardResponse = {
   phase: unknown | null
   ownerId: string
   status: string
+  latestRoundId: string
+}
+
+export type StartRoundResponse = {
+  id: UUID
+  phase: string
+  roundNumber: number
+  startedAt: string
+  active: boolean
+  movements: string[]
+  playerMats: string[]
 }
 
 // Helper type for checkpoint data
@@ -116,4 +130,12 @@ export type CheckpointData = {
   number: number
   x: number
   y: number
+}
+
+export type RoundPhaseChangedEvent = {
+  type: string
+  gameId: string
+  roundId: string
+  phase: string
+  ts: string
 }

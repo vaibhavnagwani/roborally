@@ -26,6 +26,7 @@ export const boardService = {
         name: e.name ?? '',
         color: e.colour ?? '',
         user: user ?? undefined,
+        heading: e.heading ?? undefined,
       }
       })
 
@@ -60,6 +61,7 @@ export const boardService = {
       ownerId: resp.ownerId ?? undefined,
       status: resp.status ?? undefined,
       checkpoints: checkpoints.length ? checkpoints : undefined,
+      latestRoundId: resp.latestRoundId ?? undefined,
     }
 
     return board
