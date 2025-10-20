@@ -24,10 +24,23 @@ public class WSService {
         msg.convertAndSend("/topic/game/" + gameId, new GameEvent(type, gameId, payload, Instant.now()));
     }
 
-
     // ---- convenience for your case ----
     public void gameStatusChanged(String gameId, String status) {
         gameEvent(gameId, "GAME_STATUS_CHANGED", Map.of("status", status));
+    }
+
+    public void playerMovementChanges(String gameId, int roundNumber, String playerName, int xFrom, int yFrom, int xTo, int yTo) {
+        Map<String, Object> payload = Map.of(
+                "roundNumber", roundNumber,
+                "playerName", playerName,
+                "from", Map.of("x", xFrom, "y", yFrom),
+                "to", Map.of("x", xTo, "y", yTo)
+        );
+
+        System.err.println("🧭 Player movement payload: " + payload);
+
+        msg.convertAndSend("/topic/game-movement" + gameId,
+                new GameEvent("PLAYER_MOVEMENT_CHANGED", gameId, payload, Instant.now()));
     }
 
     // (Optional) keep old topic temporarily if your FE already subscribes to it

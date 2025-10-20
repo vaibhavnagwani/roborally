@@ -98,7 +98,7 @@ public class GameService {
 
         game.setCreateTime(now);
 
-      //  Round firstRound = roundService.startRound(game, now);
+        // Round firstRound = roundService.startRound(game, now);
         var firstRound = roundService.createRound(game.getId());
         game.addRound(firstRound);
 
@@ -112,12 +112,9 @@ public class GameService {
         return game;
     }
 
-
     public List<Command> getCardDeckForAPlayer(){
         return playerMatService.getRandomCardsForAPlayer();
     }
-
-
 
     public List<Game> getAllGames() {
         return gameRepo.findAll();
@@ -239,7 +236,6 @@ public class GameService {
                 ? game.getRounds().get(game.getRounds().size() - 2)
                 : null;
 
-
         for (int cardNumber = 0; cardNumber < 5; cardNumber++) {
             for (Player player : players) {
                 UUID playerId = player.getId();
@@ -260,12 +256,14 @@ public class GameService {
 
                 BoardElementPosition newPosition =
                         executeCardForAPlayerInRound(mat, latestRound.getId(), cardNumber, game, previousPos);
-
+                movementService.sendPlayerMovement(gameId.toString(), latestRound.getRoundNumber(), player.getName(), previousPos, newPosition);
+                movementService.recordPlayerMovement(latestRound.getRoundNumber(), player.getName(), previousPos, newPosition);
                 System.out.println(newPosition);
             }
         }
         roundService.endRound(latestRound);
     }
+
 
 
 //    @Transactional
