@@ -36,7 +36,6 @@ public class RoundService {
         Round round = new Round(game, newRoundNumber, now);
         round.setActive(true);
 
-
         var newRound = roundRepo.save(round);
 
         wsService.roundPhaseChanged(gameId, newRound.getId(), newRound.getPhase().toString());
@@ -49,7 +48,6 @@ public class RoundService {
         round.setPhase(phase);
         roundRepo.save(round);
         wsService.roundPhaseChanged(gameId, round.getId(), phase.toString());
-
     }
 
 
