@@ -5,4 +5,4 @@ Feature: Player actions
     And game has an active round in the Programming phase
     And each player has 5 programming cards selected for the round
     When activation phase is started for the active round
-    Then I should be able to see all players' movements on my board
+    Then I should be able to GET all players' movements from the API
