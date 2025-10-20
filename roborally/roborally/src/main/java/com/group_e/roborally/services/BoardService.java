@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.UUID;
 
+import static java.util.Collections.max;
+
 @Service
 public class BoardService {
 
@@ -55,5 +57,26 @@ public class BoardService {
             board.addElement(checkpoint);
         }
         boardRepo.save(board);
+    }
+
+    public List<BoardElementPosition> getLatestPositionsForPlayers(UUID boardId) {
+        var board = boardRepo.findById(boardId).orElseThrow();
+
+        int maxRound = board.getPositions().stream()
+                .mapToInt(BoardElementPosition::getRoundNo)
+                .max()
+                .orElseThrow();
+
+        int maxStep = board.getPositions().stream()
+                .filter(p -> p.getRoundNo() == maxRound)
+                .mapToInt(BoardElementPosition::getStep)
+                .max()
+                .orElseThrow();
+
+        List<BoardElementPosition> latestPositionsForEachPlayer = board.getPositions().stream()
+                .filter(p -> p.getRoundNo() == maxRound && p.getStep() == maxStep)
+                .toList();
+
+        return latestPositionsForEachPlayer;
     }
 }
