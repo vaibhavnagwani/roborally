@@ -11,11 +11,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
+import lombok.Getter;
+import java.util.UUID;
 import java.util.List;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.ArrayList;
-import java.util.UUID;
 import java.util.AbstractMap.SimpleEntry;
 
 @Service
@@ -39,6 +40,22 @@ public class MovementService {
         wsService.playerMovementChanges(gameId, roundNumber, playerName,
                 fromPos.getKey(), fromPos.getValue(),
                 toPos.getKey(), toPos.getValue());
+    }
+
+    // Round number → (Player ID → List of Movements)
+    @Getter
+    private final Map<Integer, Map<String, List<SimpleEntry<SimpleEntry<Integer, Integer>, SimpleEntry<Integer, Integer>>>>> roundPlayerPositions = new HashMap<>();
+
+    public void recordPlayerMovement(int roundNumber, String playerName,
+                                     BoardElementPosition from, BoardElementPosition to) {
+        System.out.println("Made it here");
+        SimpleEntry<Integer, Integer> fromPos = new SimpleEntry<>(from.getSpace().getX(), from.getSpace().getY());
+        SimpleEntry<Integer, Integer> toPos = new SimpleEntry<>(to.getSpace().getX(), to.getSpace().getY());
+
+        roundPlayerPositions
+                .computeIfAbsent(roundNumber, r -> new HashMap<>())
+                .computeIfAbsent(playerName, p -> new ArrayList<>())
+                .add(new SimpleEntry<>(fromPos, toPos));
     }
 
     //    @Transactional

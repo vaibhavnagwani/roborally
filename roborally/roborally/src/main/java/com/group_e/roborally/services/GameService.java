@@ -257,7 +257,7 @@ public class GameService {
                 BoardElementPosition newPosition =
                         executeCardForAPlayerInRound(mat, latestRound.getId(), cardNumber, game, previousPos);
                 movementService.sendPlayerMovement(gameId.toString(), latestRound.getRoundNumber(), player.getName(), previousPos, newPosition);
-
+                movementService.recordPlayerMovement(latestRound.getRoundNumber(), player.getName(), previousPos, newPosition);
                 System.out.println(newPosition);
             }
         }

@@ -64,6 +64,7 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs.yaml").permitAll()     // allow test/smoke endpoint
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger.html").permitAll() // allow swagger
                         .requestMatchers("/ws/**").permitAll()        // allow WebSocket connections
+                        .requestMatchers("/api/movement/movementHistory").permitAll()
                         .anyRequest().authenticated()                 // secure everything else
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

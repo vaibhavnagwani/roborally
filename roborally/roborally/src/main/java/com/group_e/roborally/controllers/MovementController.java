@@ -24,4 +24,9 @@ public class MovementController {
     public List<Command> getAllPossibleCommands() {
         return movementService.getAllPossibleCommands();
     }
+
+    @GetMapping("/movementHistory")
+    public Map<Integer, Map<String, List<SimpleEntry<SimpleEntry<Integer, Integer>, SimpleEntry<Integer, Integer>>>>> getMovementHistory() {
+        return movementService.getRoundPlayerPositions();
+    }
 }
