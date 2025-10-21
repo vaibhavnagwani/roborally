@@ -32,9 +32,13 @@ public enum Command {
     // This is a very simplistic way of realizing different commands.
 
     FORWARD("Fwd"),
+    FAST_FORWARD("Fast Fwd"),
+    FF_FORWARD("Fast Fwd 3"),
     RIGHT("Turn Right"),
     LEFT   ("Turn Left"),
-    FAST_FORWARD("Fast Fwd"),
+    U_TURN("U-turn"),
+    POWER_UP("Power Up"),
+    AGAIN("Again"),
     MOVE_BACKWARD("Back");
 
     final public String displayName;

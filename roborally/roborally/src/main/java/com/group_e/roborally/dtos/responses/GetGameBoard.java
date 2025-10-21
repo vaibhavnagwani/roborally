@@ -17,7 +17,15 @@ public class GetGameBoard {
     private List<Space> spaces;
     private List<BoardElementPosition> positions;
     private Phase phase;
+    private UUID latestRoundId;
 
+    public UUID getLatestRoundId() {
+        return latestRoundId;
+    }
+
+    public void setLatestRoundId(UUID latestRoundId) {
+        this.latestRoundId = latestRoundId;
+    }
 
     public UUID getGameId() {
         return gameId;

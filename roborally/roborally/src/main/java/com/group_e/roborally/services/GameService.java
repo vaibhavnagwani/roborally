@@ -1,6 +1,8 @@
 package com.group_e.roborally.services;
 
+import java.sql.SQLOutput;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 
@@ -13,6 +15,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 import java.util.UUID;
+
+import static com.group_e.roborally.model.Command.*;
 
 @Service
 public class GameService {
@@ -35,19 +39,22 @@ public class GameService {
     private RoundService roundService;
     @Autowired
     private PlayerMatService playerMatService;
+    @Autowired
+    private BoardElementPositionService boardElementPositionService;
+    @Autowired
+    private MovementService movementService;
 
 
     public Game createGame(UUID userId, String name, int width, int height, int numberOfPlayers) {
         try{
             var user = userService.getUserById(userId);
             Game game = new Game(user, name, width, height, numberOfPlayers);
-
+            game.setCreateTime(Instant.now());
             gameRepo.save(game);
 
             var board = boardService.createBoardForTheGame(game, width, height);
 
             boardService.addCheckpointsToBoard(board, 2);
-
 
             board.initColourSlots(numberOfPlayers);
             board.setGame(game);
@@ -151,7 +158,8 @@ public class GameService {
         playerService.createPlayer(newPlayer);
 
         var freeSpace = playerPositionService.getFreeSpaceInTheStartingArea(board);
-        playerPositionService.addPlayerToPosition(newPlayer, freeSpace, 1, 1, board);
+        playerPositionService.addPlayerToPosition(newPlayer, freeSpace, 0, 0, board);
+
     }
 
     public List<Colour> getAvailableColours(Game game) {
@@ -175,7 +183,7 @@ public class GameService {
                 .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));
     }
 
-    @Transactional
+//    @Transactional
     public void submitSelectedCards(UUID gameId, UUID playerId, List<Command> selectedCards) {
         Game game = gameRepo.findById(gameId)
                 .orElseThrow(() -> new RuntimeException("Game not found"));
@@ -203,8 +211,127 @@ public class GameService {
         if (sameCount && everyoneSubmitted) {
             roundService.setRoundPhase(gameId, activeRound.getId(), Phase.ACTIVATION);
             allMats.forEach(m -> m.setLocked(true));
-            // Save changes if needed
+            startActivationPhase(gameId);
         }
 
+    }
+
+//    @Transactional
+    public void startActivationPhase(UUID gameId) {
+        Game game = gameRepo.findById(gameId)
+                .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));
+
+        Round latestRound = game.getRounds() == null || game.getRounds().isEmpty()
+                ? null : game.getRounds().getLast();
+
+        if (latestRound == null)
+            throw new RuntimeException("No rounds found for game: " + gameId);
+
+        if (!latestRound.isActive())
+            throw new RuntimeException("Latest round is not active");
+
+        latestRound.setPhase(Phase.ACTIVATION);
+
+        List<Player> players = new ArrayList<>(getAllPlayersInGame(gameId));
+        List<PlayerMat> allPlayerMats = playerMatService.getPlayerMatsForRound(latestRound.getId());
+
+        Round previousRound = game.getRounds().size() > 1
+                ? game.getRounds().get(game.getRounds().size() - 2)
+                : null;
+
+
+        for (int cardNumber = 0; cardNumber < 5; cardNumber++) {
+            for (Player player : players) {
+                UUID playerId = player.getId();
+                PlayerMat mat = allPlayerMats.stream()
+                        .filter(pm -> pm.getPlayer().getId().equals(playerId))
+                        .findFirst()
+                        .orElse(playerMatService.createMatForRoundIfNotExists(playerId, latestRound));
+
+                UUID roundIdToUse = latestRound.getId();
+
+                // Use previous round’s position for first step of a new round
+                if (cardNumber == 0 && previousRound != null) {
+                    roundIdToUse = previousRound.getId();
+                }
+
+                BoardElementPosition previousPos =
+                        boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, roundIdToUse);
+
+                BoardElementPosition newPosition =
+                        executeCardForAPlayerInRound(mat, latestRound.getId(), cardNumber, game, previousPos);
+
+                System.out.println(newPosition);
+            }
+        }
+        roundService.endRound(latestRound);
+    }
+
+
+//    @Transactional
+    public BoardElementPosition executeCardForAPlayerInRound(PlayerMat playerMat, UUID roundId, int cardIndex, Game game, BoardElementPosition previousPosition) {
+        /*
+            This method executes the card command for the player, both from the playerMat. Returns the
+            BoardElementPosition after the movement according to the card.
+        */
+        Player player = playerMat.getPlayer();
+        if (player == null) throw new IllegalArgumentException("playerMat has no player");
+        UUID playerId = player.getId();
+
+        Round round = game.getRounds().stream().filter(r -> r.getId().equals(roundId)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Round not found: " + roundId));
+
+        int currentRoundNo = round.getRoundNumber();
+        List<Command> registers = playerMat.getProgramRegisters();
+        Command cmd = registers.get(cardIndex);
+
+        int stepNumber = cardIndex + 1;
+        BoardElementPosition newPosition;
+
+        if (cmd == Command.LEFT) {
+            player.setHeading(player.getHeading().prev());
+            newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(),currentRoundNo, stepNumber);
+        } else if (cmd == Command.RIGHT) {
+            player.setHeading(player.getHeading().next());
+            newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
+        } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD || cmd == Command.FF_FORWARD) {
+            int movementSteps = 1;
+            if (cmd == Command.FORWARD) movementSteps = 1;
+            else if (cmd == Command.FAST_FORWARD) movementSteps = 2; // existing FAST_FORWARD kept as 2-step
+            else if (cmd == Command.FF_FORWARD) movementSteps = 3; // new 3-step fast-forward
+            Space targetSpace = computeTargetSpaceForPlayer(player, game.getBoard(), movementSteps, previousPosition);
+            newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber);
+        } else {        // added else block so that it is easier for future command additions
+            newPosition = boardElementPositionService.createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber);
+        }
+
+//        boardElementPositionService.saveBoardElementPosition(newPosition);
+
+        Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber);
+        round.getMovements().add(movement);
+        return newPosition;
+    }
+
+    private Space computeTargetSpaceForPlayer(Player player, Board board, int movementSteps, BoardElementPosition previousPos) {
+        /*
+            This is a helper method for computing the new space after movement via commands, on the prev space.
+            Returns the updated Space.
+        */
+        int startX = previousPos.getSpace().getX();
+        int startY = previousPos.getSpace().getY();
+
+        int targetX = startX;
+        int targetY = startY;
+        switch (player.getHeading()) {
+            case NORTH -> targetY -= movementSteps;
+            case SOUTH -> targetY += movementSteps;
+            case EAST -> targetX += movementSteps;
+            case WEST -> targetX -= movementSteps;
+        }
+        //prevents overflow of player from the board. Player stays at previous position for now, in case.
+        if (targetX < 0||targetX >= board.getWidth() || targetY < 0||targetY >= board.getHeight()) {
+            return previousPos.getSpace();
+        }
+        return playerPositionService.getSpaceByCoords(board, targetX, targetY);
     }
 }

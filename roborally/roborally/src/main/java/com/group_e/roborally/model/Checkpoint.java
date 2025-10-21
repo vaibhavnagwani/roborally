@@ -13,9 +13,13 @@ public class Checkpoint extends BoardElement {
     public Checkpoint(int number) {
         super();
         this.number = number;
+        this.setType("checkpoint");
     }
 
-    public Checkpoint() {}
+    public Checkpoint() {
+        super();
+        this.setType("checkpoint");
+    }
 
     public int getNumber() {
         return number;

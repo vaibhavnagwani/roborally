@@ -22,25 +22,9 @@ public class PlayerMatController {
 
     @Autowired
     private PlayerMatService playerMatService;
-    @Autowired
-    private RoundService roundService;
 
     @Autowired
     private GameService gameService;
-
-    /*
-    @GetMapping("/games/{gameId}/players/{playerId}")
-    public ResponseEntity<PlayerMatDto> getActivePlayerMat(@PathVariable UUID gameId,
-                                                           @PathVariable UUID playerId) {
-        try {
-            Round active = roundService.getActiveRound(gameId);
-            PlayerMat mat = playerMatService.ensureMatForRound(playerId, active);
-            return ResponseEntity.ok(PlayerMatDto.from(mat));
-        } catch (IllegalStateException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build(); // no active round
-        }
-    }
-*/
 
     @GetMapping("/random-cards")
     public ResponseEntity<ArrayList<Command>> getRandomCardsForAPlayer() {
@@ -55,19 +39,19 @@ public class PlayerMatController {
 
 
     @PostMapping("/{gameId}/players/{playerId}/register-cards")
-    public ResponseEntity<Void> registerCards(@PathVariable UUID gameId,
+    public ResponseEntity<String> registerCards(@PathVariable UUID gameId,
                                               @PathVariable UUID playerId,
                                               @RequestBody List<Command> selectedCards) {
         if (selectedCards == null || selectedCards.size() != 5) {
-            return ResponseEntity.badRequest().build();
+            return ResponseEntity.badRequest().body("Exactly 5 cards are required.");
         }
 
         try {
             gameService.submitSelectedCards(gameId, playerId, selectedCards);
             return ResponseEntity.ok().build();
 
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.internalServerError().build();
         }

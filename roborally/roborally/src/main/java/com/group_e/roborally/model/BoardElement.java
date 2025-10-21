@@ -22,8 +22,9 @@ public abstract class BoardElement {
     @JsonBackReference
     private Board board;
 
-    public BoardElement() {}
+    private String type;
 
+    public BoardElement() {}
 
     public UUID getId() {
         return Id;
@@ -39,5 +40,13 @@ public abstract class BoardElement {
 
     public void setBoard(Board board) {
         this.board = board;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
     }
 }

@@ -24,6 +24,5 @@ public class RoundController {
     @PutMapping
     public void setRoundPhase(@RequestBody SetRoundPhaseRequest setRoundPhaseRequest) {
         roundService.setRoundPhase(setRoundPhaseRequest.getGameId(), setRoundPhaseRequest.getRoundId(), setRoundPhaseRequest.getPhase());
-
     }
 }
