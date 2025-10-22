@@ -41,6 +41,7 @@ public enum Command {
     POWER_UP("Power Up"),
     AGAIN("Again"),;
 
+
     final public String displayName;
 
     Command(String displayName) {
