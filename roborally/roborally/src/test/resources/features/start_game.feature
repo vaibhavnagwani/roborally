@@ -11,3 +11,17 @@ Feature: Start Game
     And the game has the first round
 
 
+
+    Scenario: Ending the game when a player wins
+    Given a registered host user with name "HostUser" exists
+    And the host has created a new game with the name "WinGame", dimensions 5 x 5, and a maximum of 2 players using the GameService
+    And the game has a player with the name "HostUser"
+    And a guest user exists
+    And the guest user has joined the game with an available colour
+    And the host starts the game
+    When the host ends the game
+    Then the game status is finished
+
+
+
+
