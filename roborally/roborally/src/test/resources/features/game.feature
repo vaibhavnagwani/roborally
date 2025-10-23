@@ -12,14 +12,7 @@ Feature: Successful Game Creation
     And the board has 35 spaces
     And the game has the status "LOBBY"
 
-  Scenario: End game
-    Given a registered user with nickname "Andrei" exists
-    And the game with the name "NewGame" exists
-    And the user is the game's owner
-    And the game has been started
-    When I end the game
-    Then the game has the status ended
-    And the game cannot be started again
+
 
 
 

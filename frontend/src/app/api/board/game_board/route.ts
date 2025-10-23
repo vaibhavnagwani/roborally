@@ -33,11 +33,13 @@ const MOCK_RESPONSE: GameBoardResponse = {
       roundNo: 1,
       time: 1,
       boardElementId: randomUUID(),
+      step: 1,
     },
   ],
   phase: null,
   ownerId: randomUUID(),
-  status: 'LOBBY'
+  status: 'LOBBY',
+  latestRoundId: randomUUID(),
 }
 
 export async function GET(req: Request) {
