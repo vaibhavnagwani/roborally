@@ -115,6 +115,32 @@ export const gameService = {
       throw error
     }
   },
+
+  /**
+   * End a game
+   * Requires authentication
+   * @param input Game end parameters
+   * @returns Promise with end result
+   */
+  end: async (input: { gameId: string; userId: string }): Promise<{ data: string; status: number }> => {
+    try {
+      const res = await http.post<string>(`/api/game/${input.gameId}/end/${input.userId}`)
+      return { data: res.data, status: res.status }
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Token expired') {
+        throw new Error('Authentication required. Please log in again.')
+      }
+      // Handle specific API errors
+      const apiError = error as ApiError
+      if (apiError.status === 403) {
+        throw new Error('You do not have permission to end this game.')
+      }
+      if (apiError.status === 404) {
+        throw new Error('Game not found.')
+      }
+      throw error
+    }
+  },
 }
 
 export type { Game }

@@ -144,6 +144,13 @@ export default function GamesPage() {
               const joined = nbPlayers - coloursLeft.length
               const boardName = b?.boardName ?? '-'
               const isFull = coloursLeft.length === 0
+              const ended = g.status === 'FINISHED'
+
+
+              // If the game is ended, don't show it
+              if (ended) {
+                return null
+              }
 
               return (
                 <tr key={id} style={{ borderTop: '1px solid #eee' }}>

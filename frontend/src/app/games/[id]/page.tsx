@@ -66,14 +66,16 @@ export default function Gamify() {
         }
 
         // Check if game was ended and current user is not the host
-        if (event.payload.status === 'FINISHED' && user && board && user.user.id !== board.ownerId) {
-          setGameEnded(true)
+        if (payload.status === 'FINISHED' && user) {
+            setGameEnded(true)
         }
       }
 
       // Handle explicit game ended event
-      if (event.type === 'GAME_ENDED' && user && board && user.user.id !== board.ownerId) {
-        setGameEnded(true)
+      if (event.type === 'GAME_ENDED' && user) {
+        if (board && user.user.id !== board.ownerId) {
+          setGameEnded(true)
+        }
       }
     })
     unsubscribeCallbacks.push(unsubscribeGame)
@@ -120,7 +122,7 @@ export default function Gamify() {
     return () => {
       unsubscribeCallbacks.forEach(unsubscribe => unsubscribe())
     }
-  }, [routeGameId])
+  }, [routeGameId, user])
 
   useEffect(() => {
     setUser(getSession())
@@ -137,6 +139,11 @@ export default function Gamify() {
         const data = await boardService.getBoard({ gameId: routeGameId })
         if (active) {
           setBoard(data)
+
+          // Check if game is finished and user is not the host
+          if (data.status === 'FINISHED' && user && user.user.id !== data.ownerId) {
+            setGameEnded(true)
+          }
 
           const gamePlayers: BoardPlayer[] = data.players ?? []
 
@@ -344,10 +351,23 @@ export default function Gamify() {
     }
   }
 
-  const handleEndGame = () => {
-    // TODO: Call backend endpoint when implemented
-    // For now, just redirect the host to games list
-    router.push('/games')
+  const handleEndGame = async () => {
+    if (!user || !board) return
+
+    try {
+      const res = await gameService.end({ 
+        gameId: routeGameId, 
+        userId: user.user.id 
+      })
+      if (res.status === 200) {
+        router.push('/games')
+      } else {
+        alert('Failed to end game')
+      }
+    } catch (e) {
+      console.error('End game failed', e)
+      alert('Failed to end game')
+    }
   }
 
   if (loading) {
