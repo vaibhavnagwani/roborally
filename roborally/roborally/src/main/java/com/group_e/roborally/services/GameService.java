@@ -78,6 +78,10 @@ public class GameService {
         Game game = gameRepo.findById(gameId)
                 .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));
 
+        if(game.getStatus() != GameStatus.LOBBY){
+            throw new RuntimeException("Only lobby can start the game");
+        }
+
         if (!Objects.equals(game.getOwner().getId(), userId)) {
             throw new RuntimeException("Only the owner can start the game");
         }
@@ -86,10 +90,6 @@ public class GameService {
 
         if(allPlayers.size() < 2){
             throw new RuntimeException("At least two players needed to start the game");
-        }
-
-        if(game.getStatus() != GameStatus.LOBBY){
-            throw new RuntimeException("Only lobby can start the game");
         }
 
         game.setStatus(GameStatus.IN_PROGRESS);
@@ -112,12 +112,9 @@ public class GameService {
         return game;
     }
 
-
     public List<Command> getCardDeckForAPlayer(){
         return playerMatService.getRandomCardsForAPlayer();
     }
-
-
 
     public List<Game> getAllGames() {
         return gameRepo.findAll();
@@ -333,5 +330,15 @@ public class GameService {
             return previousPos.getSpace();
         }
         return playerPositionService.getSpaceByCoords(board, targetX, targetY);
+    }
+
+    public Game endGame(UUID gameId, UUID userId) {
+        Game game = gameRepo.findById(gameId).orElse(null);
+        if(game != null && game.getOwner().getId().equals(userId)) {
+            game.setStatus(GameStatus.FINISHED);
+            gameRepo.save(game);
+            wsService.gameStatusChanged(gameId.toString(), GameStatus.FINISHED.toString());
+        }
+        return game;
     }
 }
