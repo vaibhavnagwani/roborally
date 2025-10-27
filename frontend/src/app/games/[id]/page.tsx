@@ -13,11 +13,13 @@ import { boardService } from "@/services/boardService"
 import { Board, BoardPlayer } from "@/types/api"
 import { wsClient } from "@/app/services/websocket/wsClient"
 import { gameService } from "@/services/gameService"
+import { roundService } from "@/services/roundService"
 
 export default function Gamify() {
   const params = useParams()
   const routeGameId = (params?.id as string) ?? defaultGameVariable.gameId
   const [loading, setLoading] = useState(true)
+  const [displayCards, setDisplayCards] = useState(true)
   const [board, setBoard] = useState<Board | null>(null)
   const [players, setPlayers] = useState<BoardPlayer[]>([])
   const [activePlayer, setActivePlayer] = useState<BoardPlayer | null>(null)
@@ -41,6 +43,13 @@ export default function Gamify() {
     }
   }, [])
 
+  const orientations = {
+    'SOUTH': 0,
+    'EAST': 1,
+    'NORTH': 2,
+    'WEST': 3,
+  }
+
   useEffect(() => {
     const unsubscribeCallbacks: (() => void)[] = []
     const unsubscribeGame = wsClient.subscribeToGame(routeGameId, (event) => {
@@ -57,22 +66,63 @@ export default function Gamify() {
         }
 
         // Check if game was ended and current user is not the host
-        if (event.payload.status === 'FINISHED' && user && board && user.user.id !== board.ownerId) {
-          setGameEnded(true)
+        if (payload.status === 'FINISHED' && user) {
+            setGameEnded(true)
         }
       }
 
       // Handle explicit game ended event
-      if (event.type === 'GAME_ENDED' && user && board && user.user.id !== board.ownerId) {
-        setGameEnded(true)
+      if (event.type === 'GAME_ENDED' && user) {
+        if (board && user.user.id !== board.ownerId) {
+          setGameEnded(true)
+        }
       }
     })
     unsubscribeCallbacks.push(unsubscribeGame)
 
+    const unsubscribeRound = wsClient.subscribeToRound(routeGameId, async (event) => {
+      console.log(`📡 Round Event for game ${routeGameId}:`, event)
+
+      if (event.type === 'ROUND_PHASE_CHANGED') {
+        if (event.phase === 'ACTIVATION') {
+          try {
+            // wait 3 seconds before proceeding (so animations/updates can settle)
+            await new Promise(resolve => setTimeout(resolve, 3000))
+            const data = await boardService.getBoard({ gameId: routeGameId })
+            setBoard(data)
+
+            const gamePlayers: BoardPlayer[] = data.players ?? []
+
+            // map players from backend to local Player[] with Figure placed from positions
+            const playersFromBoard: BoardPlayer[] = gamePlayers.map((gp, idx) => {
+              const pos = (data.positions ?? [])
+                .filter(p => p.boardElementId === gp.id)
+                .sort((a, b) => {
+                  if (b.roundNo !== a.roundNo) return b.roundNo - a.roundNo
+                  return b.step - a.step
+                })[0]
+              const startPos: [number, number] = pos ? [pos.space.x, pos.space.y] : [idx, idx]
+              const headingKey = ((gp.heading ?? 'SOUTH') as keyof typeof orientations)
+              const fig = new Figure(orientations[headingKey], startPos, [data.width ?? 20, data.height ?? 8])
+              return { ...gp, pion: fig }
+            })
+
+            setPlayers(playersFromBoard)
+          } catch (err) {
+            console.error('Failed to fetch board on ACTIVATION phase', err)
+          }
+        } else if (event.phase === 'PROGRAMMING') {
+          setDisplayCards(true)
+        }
+      }
+    })
+    unsubscribeCallbacks.push(unsubscribeRound)
+
+
     return () => {
       unsubscribeCallbacks.forEach(unsubscribe => unsubscribe())
     }
-  }, [routeGameId])
+  }, [routeGameId, user])
 
   useEffect(() => {
     setUser(getSession())
@@ -90,13 +140,24 @@ export default function Gamify() {
         if (active) {
           setBoard(data)
 
+          // Check if game is finished and user is not the host
+          if (data.status === 'FINISHED' && user && user.user.id !== data.ownerId) {
+            setGameEnded(true)
+          }
+
           const gamePlayers: BoardPlayer[] = data.players ?? []
 
           // map players from backend to local Player[] with Figure placed from positions
           const playersFromBoard: BoardPlayer[] = gamePlayers.map((gp, idx) => {
-            const pos = (data.positions ?? []).find(p => p.boardElementId === gp.id)
+            const pos = (data.positions ?? [])
+              .filter(p => p.boardElementId === gp.id)
+              .sort((a, b) => {
+                if (b.roundNo !== a.roundNo) return b.roundNo - a.roundNo
+                return b.step - a.step
+              })[0]
             const startPos: [number, number] = pos ? [pos.space.x, pos.space.y] : [idx, idx]
-            const fig = new Figure(0, startPos, [data.width ?? 20, data.height ?? 8])
+            const headingKey = ((gp.heading ?? 'SOUTH') as keyof typeof orientations)
+            const fig = new Figure(orientations[headingKey], startPos, [data.width ?? 20, data.height ?? 8])
             return { ...gp, pion: fig }
           })
 
@@ -207,7 +268,7 @@ export default function Gamify() {
     console.log(`Executing ${programming.length} cards for Player ${activePlayer!.id}:`, programming)
 
     // Execute all 5 cards for this player
-    for (let round = 0; round < programming.length; round++) {
+    /*for (let round = 0; round < programming.length; round++) {
       const card = programming[round]
       if (!card) continue
 
@@ -229,7 +290,9 @@ export default function Gamify() {
       updatePlayer(activePlayer!.id, currentPlayer.pion)
       // small delay so animation can be perceived
       await new Promise(r => setTimeout(r, 300))
-    }
+    }*/
+
+    setDisplayCards(false)
 
     try {
       // pass the routeGameId so backend canonical playermat endpoints can be used
@@ -268,17 +331,43 @@ export default function Gamify() {
         alert(`Failed to start game`)
         return
       }
-      router.push(`/games/${gameId}`)
     } catch (e) {
       console.error('Start failed', e)
       alert('Failed to start game')
     }
   }
 
-  const handleEndGame = () => {
-    // TODO: Call backend endpoint when implemented
-    // For now, just redirect the host to games list
-    router.push('/games')
+  async function startNextRound(gameId: string) {
+
+    try {
+      const res = await roundService.startRound(gameId)
+      if (res.status !== 200) {
+        alert(`Failed to start next round`)
+        return
+      }
+    } catch (e) {
+      console.error('Start failed', e)
+      alert('Failed to start game')
+    }
+  }
+
+  const handleEndGame = async () => {
+    if (!user || !board) return
+
+    try {
+      const res = await gameService.end({ 
+        gameId: routeGameId, 
+        userId: user.user.id 
+      })
+      if (res.status === 200) {
+        router.push('/games')
+      } else {
+        alert('Failed to end game')
+      }
+    } catch (e) {
+      console.error('End game failed', e)
+      alert('Failed to end game')
+    }
   }
 
   if (loading) {
@@ -316,6 +405,18 @@ export default function Gamify() {
       )
       }
 
+      {user && board && user.user.id === board.ownerId && board.status === 'IN_PROGRESS' && players.length >= 2 && (
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
+          <button
+            className="btn btn-primary"
+            onClick={() => { startNextRound(routeGameId) }}
+          >
+            Start Next round
+          </button>
+        </div>
+      )
+      }
+
       {/* End Game Button - visible to host only */}
       {user && board && user.user.id === board.ownerId && (
         <EndGameButton
@@ -343,8 +444,20 @@ export default function Gamify() {
           Waiting for the game to start...
         </div>
       )}
+      {board && board.status === 'IN_PROGRESS' && !displayCards && (
+        <div style={{
+          margin: '1rem 0',
+          padding: '0.75rem 1rem',
+          borderRadius: '6px',
+          background: 'rgba(0,0,0,0.04)',
+          textAlign: 'center',
+          fontSize: '2rem'
+        }}>
+          Waiting for the next round to start...
+        </div>
+      )}
       {/* Controls for active player */}
-      {activePlayer && board && board.status === 'IN_PROGRESS' && (
+      {activePlayer && board && board.status === 'IN_PROGRESS' && displayCards && (
         <RobotControls
           activePlayer={activePlayer}
           onMove={handleMove}
@@ -354,7 +467,7 @@ export default function Gamify() {
 
       {/* Player Hand */}
       {
-        activePlayer && board && board.status === 'IN_PROGRESS' && (
+        activePlayer && board && board.status === 'IN_PROGRESS' && displayCards && (
           <PlayerHand
             activePlayer={activePlayer}
             playerHand={playerHand}
@@ -364,7 +477,7 @@ export default function Gamify() {
       }
 
       {/* Execute Button */}
-      {activePlayer && board && board.status === 'IN_PROGRESS' && (
+      {activePlayer && board && board.status === 'IN_PROGRESS' && displayCards && (
         <ExecuteButton
           playerHand={playerHand}
           onExecute={handleExecute}

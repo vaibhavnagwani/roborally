@@ -8,7 +8,7 @@ interface GameEndedModalProps {
 }
 
 export default function GameEndedModal({ isVisible }: GameEndedModalProps) {
-  const [countdown, setCountdown] = useState(5)
+  const [countdown, setCountdown] = useState(15)
   const router = useRouter()
 
   useEffect(() => {
@@ -17,7 +17,6 @@ export default function GameEndedModal({ isVisible }: GameEndedModalProps) {
     const timer = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
-          router.push('/games')
           return 0
         }
         return prev - 1
@@ -25,7 +24,13 @@ export default function GameEndedModal({ isVisible }: GameEndedModalProps) {
     }, 1000)
 
     return () => clearInterval(timer)
-  }, [isVisible, router])
+  }, [isVisible])
+
+  useEffect(() => {
+    if (countdown === 0 && isVisible) {
+      router.push('/games')
+    }
+  }, [countdown, isVisible, router])
 
   const handleLeaveNow = () => {
     router.push('/games')

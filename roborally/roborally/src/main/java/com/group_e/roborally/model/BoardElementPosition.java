@@ -91,4 +91,12 @@ public class BoardElementPosition {
     public void setTime(int step) {
         this.step = step;
     }
+
+    public int getStep() {
+        return step;
+    }
+
+    public void setStep(int step) {
+        this.step = step;
+    }
 }

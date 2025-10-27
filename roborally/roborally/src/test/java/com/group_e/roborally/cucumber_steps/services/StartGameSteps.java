@@ -3,18 +3,28 @@ package com.group_e.roborally.cucumber_steps.services;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.services.GameService;
 import com.group_e.roborally.services.UserService;
+import com.group_e.roborally.services.WSService;
 import io.cucumber.java.After;
+import io.cucumber.java.Before;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.test.util.ReflectionTestUtils;
+
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest
 public class StartGameSteps {
@@ -24,12 +34,23 @@ public class StartGameSteps {
 
     Player player;
     Game game;
+
     Board board;
 
     @Autowired
     private UserService userService;
     @Autowired
     private GameService gameService;
+
+    // mock used for verification
+    private WSService wsSpy;
+
+    @Before
+    public void initWsSpyAndInject() {
+        wsSpy = Mockito.mock(WSService.class);
+        // inject into the GameService instance (field name must match GameService's private field)
+        ReflectionTestUtils.setField(gameService, "wsService", wsSpy);
+    }
 
     @Given("a registered host user with name {string} exists")
     public void a_registered_host_user_with_name_exists(String string) {
@@ -81,6 +102,17 @@ public class StartGameSteps {
         assertTrue(firstRound.getRoundNumber() == 1, "Game round should be 1");
     }
 
+    @When("the host ends the game")
+    public void theHostEndsTheGame() {
+       game = gameService.endGame(game.getId(),host.getId());
+    }
+
+    @Then("the game status is finished")
+    public void theGameStatusIsFinished() {
+        assertTrue(game.getStatus() == GameStatus.FINISHED, "Game status should be FINISHED");
+        verify(wsSpy, times(1)).gameStatusChanged(game.getId().toString(), GameStatus.FINISHED.toString());
+    }
+
 
     @After
     public void removeNewlyCreatedUser() {
@@ -97,5 +129,6 @@ public class StartGameSteps {
             game = null;
         }
     }
+
 
 }

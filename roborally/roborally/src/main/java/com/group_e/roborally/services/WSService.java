@@ -58,7 +58,6 @@ public class WSService {
                 Instant.now()
         );
 
-        msg.convertAndSend("/topic/round-phase/" + roundId, event);
-
+        msg.convertAndSend("/topic/"+gameId+"/round-phase/", event);
     }
 }
