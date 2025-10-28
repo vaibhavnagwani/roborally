@@ -1,0 +1,329 @@
+openapi: 3.0.3
+info:
+  title: RoboRally Profile Management API
+  description: API endpoints for user profile management and account operations
+  version: 1.0.0
+  contact:
+    name: RoboRally Team
+    
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+    
+security:
+  - bearerAuth: []
+    
+paths:
+  /api/profile:
+    get:
+      summary: Get current user profile
+      description: Retrieve the current authenticated user's profile information
+      operationId: getCurrentProfile
+      tags:
+        - Profile Management
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+              example:
+                id: "123e4567-e89b-12d3-a456-426614174000"
+                username: "johndoe"
+                nickName: "John Doe"
+        '401':
+          description: Unauthorized - Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: "Authentication required"
+                code: "UNAUTHORIZED"
+                timestamp: 1640995200000
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+                
+    put:
+      summary: Update user profile
+      description: Update the current authenticated user's profile information (display name and/or password)
+      operationId: updateProfile
+      tags:
+        - Profile Management
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+            examples:
+              updateDisplayName:
+                summary: Update display name only
+                value:
+                  displayName: "John Smith"
+              updatePassword:
+                summary: Update password only
+                value:
+                  currentPassword: "OldPass123"
+                  newPassword: "NewPass456"
+              updateBoth:
+                summary: Update both display name and password
+                value:
+                  displayName: "John Smith"
+                  currentPassword: "OldPass123"
+                  newPassword: "NewPass456"
+      responses:
+        '200':
+          description: Profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateProfileResponse'
+              example:
+                user:
+                  id: "123e4567-e89b-12d3-a456-426614174000"
+                  username: "johndoe"
+                  nickName: "John Smith"
+                message: "Profile updated successfully"
+        '400':
+          description: Invalid input data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidDisplayName:
+                  summary: Invalid display name
+                  value:
+                    message: "Display name must be between 2 and 60 characters"
+                    field: "displayName"
+                    code: "INVALID_DISPLAY_NAME"
+                    timestamp: 1640995200000
+                weakPassword:
+                  summary: Weak password
+                  value:
+                    message: "Password must contain at least one uppercase letter, one lowercase letter, and one number"
+                    field: "newPassword"
+                    code: "WEAK_PASSWORD"
+                    timestamp: 1640995200000
+                missingCurrentPassword:
+                  summary: Missing current password for password change
+                  value:
+                    message: "Current password is required when changing password"
+                    field: "currentPassword"
+                    code: "CURRENT_PASSWORD_REQUIRED"
+                    timestamp: 1640995200000
+        '401':
+          description: Unauthorized - Invalid token or incorrect current password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidToken:
+                  summary: Invalid authentication token
+                  value:
+                    message: "Authentication required"
+                    code: "UNAUTHORIZED"
+                    timestamp: 1640995200000
+                incorrectPassword:
+                  summary: Incorrect current password
+                  value:
+                    message: "Current password is incorrect"
+                    field: "currentPassword"
+                    code: "INCORRECT_PASSWORD"
+                    timestamp: 1640995200000
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+                
+  /api/account:
+    delete:
+      summary: Delete user account
+      description: Permanently delete the current authenticated user's account and all associated data
+      operationId: deleteAccount
+      tags:
+        - Account Management
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: password
+          in: header
+          required: true
+          schema:
+            type: string
+          description: Current user password for verification
+          example: "UserPass123"
+        - name: confirmation
+          in: header
+          required: true
+          schema:
+            type: string
+            enum: ["DELETE_MY_ACCOUNT"]
+          description: Exact confirmation text required for account deletion
+          example: "DELETE_MY_ACCOUNT"
+      responses:
+        '200':
+          description: Account deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteAccountResponse'
+              example:
+                message: "Account deleted successfully"
+        '400':
+          description: Invalid input data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                missingPassword:
+                  summary: Missing password header
+                  value:
+                    message: "Password header is required for account deletion"
+                    field: "password"
+                    code: "PASSWORD_REQUIRED"
+                    timestamp: 1640995200000
+                invalidConfirmation:
+                  summary: Invalid confirmation header
+                  value:
+                    message: "Confirmation header must be 'DELETE_MY_ACCOUNT'"
+                    field: "confirmation"
+                    code: "INVALID_CONFIRMATION"
+                    timestamp: 1640995200000
+        '401':
+          description: Unauthorized - Invalid token or incorrect password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidToken:
+                  summary: Invalid authentication token
+                  value:
+                    message: "Authentication required"
+                    code: "UNAUTHORIZED"
+                    timestamp: 1640995200000
+                incorrectPassword:
+                  summary: Incorrect password
+                  value:
+                    message: "Password is incorrect"
+                    field: "password"
+                    code: "INCORRECT_PASSWORD"
+                    timestamp: 1640995200000
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique user identifier
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        username:
+          type: string
+          description: Unique username (immutable)
+          example: "johndoe"
+        nickName:
+          type: string
+          description: Display name shown in games
+          example: "John Doe"
+          
+    UpdateProfileRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 2
+          maxLength: 60
+          description: New display name (optional)
+          example: "John Smith"
+        currentPassword:
+          type: string
+          description: Current password (required when changing password)
+          example: "OldPass123"
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 128
+          pattern: '^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$'
+          description: New password (optional, requires currentPassword)
+          example: "NewPass456"
+      anyOf:
+        - required: ["displayName"]
+        - required: ["currentPassword", "newPassword"]
+        - required: ["displayName", "currentPassword", "newPassword"]
+          
+    UpdateProfileResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/UserProfile'
+        message:
+          type: string
+          description: Success message
+          example: "Profile updated successfully"
+          
+
+    DeleteAccountResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Confirmation message
+          example: "Account deleted successfully"
+          
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Human-readable error message
+          example: "Display name must be between 2 and 60 characters"
+        field:
+          type: string
+          description: Field that caused the error (optional)
+          example: "displayName"
+        code:
+          type: string
+          description: Error code for programmatic handling
+          example: "INVALID_DISPLAY_NAME"
+        timestamp:
+          type: integer
+          format: int64
+          description: Unix timestamp when error occurred
+          example: 1640995200000
+          
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token obtained from login endpoint
+      
+tags:
+  - name: Profile Management
+    description: User profile information management
+  - name: Account Management
+    description: User account lifecycle operations
