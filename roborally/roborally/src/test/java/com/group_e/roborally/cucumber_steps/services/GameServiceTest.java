@@ -28,17 +28,18 @@ public class GameServiceTest {
     private Game game;
     private Board board;
     private Player singlePlayer;
+    private BoardType boardType;
 
     @Given("a registered user with nickname {string} exists")
     public void aRegisteredUserWithNicknameExists(String arg0) {
         nickName = arg0;
-        user = userService.createUser("testuser", "hashedPassword123", nickName);
+        user = userService.createUser(nickName, "hashedPassword123", nickName);
     }
 
     @When("I create a new game with the name {string}, with the dimensions {int} x {int}, and with {int} players")
     public void iCreateANewGameWithTheNameWithTheDimensionsXAndWithPlayersUsingTheGameService(String arg0, int arg1, int arg2, int arg3) {
         gameName = arg0;
-        game = gameService.createGame(user.getId(), gameName, arg1, arg2, arg3);
+        game = gameService.createGame(user.getId(), gameName, arg3, BoardType.HIGH_OCTANE);
         board = game.getBoard();
     }
 
@@ -74,7 +75,7 @@ public class GameServiceTest {
         assertTrue(checkpointCount > 0, "Expected at least one checkpoint on the board");
     }
 
-    @And("the board has {int} spaces")
+    @And("the game's board has {int} spaces")
     public void theBoardHasSpaces(int arg0) {
         assertEquals(game.getBoard().getSpaces().size(), arg0);
     }
@@ -91,6 +92,25 @@ public class GameServiceTest {
         assertEquals(board.getColourSlots().size(), arg0);
     }
 
+    @When("I create a new game with the name {string}, with the board of type {string}, and with {int} players")
+    public void iCreateANewGameWithTheNameWithTheBoardOfTypeAndWithPlayers(String arg0, String arg1, int arg2) {
+        // parse string arg1 into a boardType
+        boardType = BoardType.valueOf(arg1);
+        game = gameService.createGame(user.getId(), arg0, arg2, boardType);
+        board= game.getBoard();
+    }
+
+    @And("the game's Board is of type {string}")
+    public void theBoardIsOfType(String arg0) {
+        assertEquals(board.getBoardType(), BoardType.valueOf(arg0));
+    }
+
+    @And("the game's Board has {int} {string} spaces")
+    public void theBoardHasSpaces(int arg0, String arg1) {
+        var boardSpaces = board.getSpaces().stream().filter(s -> s.getSpaceType() == SpaceType.valueOf(arg1)).toList();
+        assertEquals(30, boardSpaces.size());
+    }
+
     @After
     public void cleanUp(){
         if (user != null) {
@@ -102,7 +122,6 @@ public class GameServiceTest {
             game = null;
         }
     }
-
 
 }
 

@@ -18,8 +18,8 @@ public class PlayerService {
     @Autowired
     GameRepo gameRepo;
 
-    public void createPlayer(Player player) {
-        playerRepo.save(player);
+    public Player createPlayer(Player player) {
+        return playerRepo.save(player);
     }
 
 

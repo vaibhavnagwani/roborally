@@ -26,6 +26,9 @@ public class PlayerMatController {
     @Autowired
     private GameService gameService;
 
+    @Autowired
+    private RoundService roundService;
+
     @GetMapping("/random-cards")
     public ResponseEntity<ArrayList<Command>> getRandomCardsForAPlayer() {
         try {
@@ -47,7 +50,7 @@ public class PlayerMatController {
         }
 
         try {
-            gameService.submitSelectedCards(gameId, playerId, selectedCards);
+            roundService.submitSelectedCards(gameId, playerId, selectedCards, gameService.getAllPlayersInGame(gameId));
             return ResponseEntity.ok().build();
 
         } catch (RuntimeException e) {

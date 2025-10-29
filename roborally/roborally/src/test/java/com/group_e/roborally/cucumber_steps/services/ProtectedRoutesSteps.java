@@ -104,8 +104,6 @@ public class ProtectedRoutesSteps {
         createGameRequest = new CreateGameRequest();
         createGameRequest.setUserId(testUser.getId());
         createGameRequest.setName("Test Game");
-        createGameRequest.setWidth(8);
-        createGameRequest.setHeight(8);
         createGameRequest.setNumberOfPlayers(4);
 
         lastResponse = mockMvc.perform(post("/api/game")
@@ -118,8 +116,6 @@ public class ProtectedRoutesSteps {
         createGameRequest = new CreateGameRequest();
         createGameRequest.setUserId(testUser.getId());
         createGameRequest.setName("Test Game");
-        createGameRequest.setWidth(8);
-        createGameRequest.setHeight(8);
         createGameRequest.setNumberOfPlayers(4);
 
         lastResponse = mockMvc.perform(post("/api/game")
@@ -133,8 +129,6 @@ public class ProtectedRoutesSteps {
         createGameRequest = new CreateGameRequest();
         createGameRequest.setUserId(testUser.getId());
         createGameRequest.setName("Test Game");
-        createGameRequest.setWidth(8);
-        createGameRequest.setHeight(8);
         createGameRequest.setNumberOfPlayers(4);
 
         lastResponse = mockMvc.perform(post("/api/game")
@@ -233,8 +227,6 @@ public class ProtectedRoutesSteps {
         createGameRequest = new CreateGameRequest();
         createGameRequest.setUserId(testUser.getId());
         createGameRequest.setName("Test Game");
-        createGameRequest.setWidth(8);
-        createGameRequest.setHeight(8);
         createGameRequest.setNumberOfPlayers(4);
 
         lastResponse = mockMvc.perform(post("/api/game")
@@ -248,8 +240,6 @@ public class ProtectedRoutesSteps {
         createGameRequest = new CreateGameRequest();
         createGameRequest.setUserId(testUser.getId());
         createGameRequest.setName("Test Game");
-        createGameRequest.setWidth(8);
-        createGameRequest.setHeight(8);
         createGameRequest.setNumberOfPlayers(4);
 
         // Test without "Bearer " prefix

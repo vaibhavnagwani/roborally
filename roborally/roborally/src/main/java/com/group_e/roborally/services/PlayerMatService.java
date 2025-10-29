@@ -18,12 +18,6 @@ public class PlayerMatService {
     @Autowired
     private PlayerRepo playerRepo;
 
-    public void createPlayerMatForPlayer(Player player) {
-            PlayerMat playerMat = new PlayerMat(player);
-            playerMatRepo.save(playerMat);
-    }
-
-
 
     public ArrayList<Command> getRandomCardsForAPlayer() {
         Random rand = new Random();

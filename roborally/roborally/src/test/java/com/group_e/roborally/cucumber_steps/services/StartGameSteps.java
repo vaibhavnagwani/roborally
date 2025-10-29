@@ -59,7 +59,7 @@ public class StartGameSteps {
 
     @And("the host has created a new game with the name {string}, dimensions {int} x {int}, and a maximum of {int} players using the GameService")
     public void theHostHasCreatedANewGameWithTheNameDimensionsXAndAMaximumOfPlayersUsingTheGameService(String arg0, int arg1, int arg2, int arg3) {
-        game = gameService.createGame(host.getId(), arg0, arg1, arg2, arg3);
+        game = gameService.createGame(host.getId(), arg0, arg3, BoardType.HIGH_OCTANE);
     }
 
     @And("the game has a player with the name {string}")

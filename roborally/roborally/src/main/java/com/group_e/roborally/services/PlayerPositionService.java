@@ -31,26 +31,6 @@ public class PlayerPositionService {
         return boardElementPositionRepo.save(boardElementPosition);
     }
 
-    public Space getFreeSpaceOnBoard(Board board) {
-        // Get all occupied spaces on this board
-        Set<Space> occupiedSpaces = boardElementPositionRepo.findAll().stream()
-                .filter(pp -> pp.getSpace().getBoard().getId().equals(board.getId()))
-                .map(BoardElementPosition::getSpace)
-                .collect(Collectors.toSet());
-
-        // Collect all free spaces
-        List<Space> freeSpaces = board.getSpaces().stream()
-                .filter(space -> !occupiedSpaces.contains(space))
-                .toList();
-
-        if (freeSpaces.isEmpty()) {
-            throw new IllegalStateException("No free space on board " + board.getId());
-        }
-
-        // Pick one randomly
-        Random random = new Random();
-        return freeSpaces.get(random.nextInt(freeSpaces.size()));
-    }
 
     public Space getFreeSpaceInGameBoardArea(Board board) {
         int firstColumn = 0;
@@ -107,8 +87,6 @@ public class PlayerPositionService {
         return freeSpaces.get(random.nextInt(freeSpaces.size()));
     }
 
-    public Space getSpaceByCoords(Board board, int x, int y) {
-        return spaceRepo.findByBoard_IdAndXAndY(board.getId(), x, y).orElse(null);
-    }
+
 
 }
