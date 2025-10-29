@@ -36,7 +36,7 @@ public class PlayerPositionServiceTest {
 
     @When("I create a new game with the name {string}, with the dimensions {int} x {int}, and with {int} players via the GameService")
     public void iCreateANewGameWithTheNameWithTheDimensionsXAndWithPlayersViaTheGameService(String arg0, int arg1, int arg2, int arg3) {
-          game = gameService.createGame(user.getId(), arg0, arg1, arg2, arg3);
+          game = gameService.createGame(user.getId(), arg0, arg3, BoardType.HIGH_OCTANE);
     }
 
     @And("the new game has a new Board with the name {string}")

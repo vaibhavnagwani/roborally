@@ -28,13 +28,7 @@ public class ActivationPhaseSteps {
     private PlayerMatService playerMatService;
 
     @Autowired
-    private BoardElementPositionService boardElementPositionService;
-
-    @Autowired
-    private PlayerPositionService playerPositionService;
-
-    @Autowired
-    private MovementService movementService;
+    private RoundService roundService;
 
     private Game game;
     private Round latestRound;
@@ -43,7 +37,7 @@ public class ActivationPhaseSteps {
     @Given("game exists with {int} players")
     public void a_game_exists_with_players(Integer numberOfPlayers) {
         User owner = userService.createUser("owner", "password", "owner");
-        game = gameService.createGame(owner.getId(), "testGame", 6, 6, numberOfPlayers);
+        game = gameService.createGame(owner.getId(), "testGame", numberOfPlayers, BoardType.HIGH_OCTANE);
 
         players = gameService.getAllPlayersInGame(game.getId());
         while (players.size() < numberOfPlayers) {
@@ -100,7 +94,7 @@ public class ActivationPhaseSteps {
     @When("activation phase is started for the active round")
     @Transactional
     public void the_activation_phase_is_started_for_the_active_round() {
-        gameService.startActivationPhase(game.getId());
+        roundService.startActivationPhase(game.getId(), gameService.getAllPlayersInGame(game.getId()));
         game = gameService.getGameById(game.getId());
         List<Round> rounds = game.getRounds();
         Assertions.assertFalse(rounds == null || rounds.isEmpty());

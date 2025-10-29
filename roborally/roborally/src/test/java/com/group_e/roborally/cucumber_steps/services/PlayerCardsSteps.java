@@ -50,7 +50,7 @@ public class PlayerCardsSteps {
     public void a_game_exists_with_players(int int1) {
 
         owner = userService.createUser("hostuser", "hashedPassword123", "Host");
-        game = gameService.createGame(owner.getId(), "Funny Game", 8, 8, int1);
+        game = gameService.createGame(owner.getId(), "Funny Game", int1, BoardType.HIGH_OCTANE);
         guest = userService.createUser("guestuser", "hashedPassword123", "Guest");
         List<Colour> availableColours = gameService.getAvailableColours(game);
         var pickedColour = availableColours.stream().findFirst().get();
@@ -84,7 +84,7 @@ public class PlayerCardsSteps {
         playersInGame = gameService.getAllPlayersInGame(game.getId());
 
         for (Player player : playersInGame) {
-            var cardsForPlayer = gameService.getCardDeckForAPlayer();
+            var cardsForPlayer = playerMatService.getRandomCardsForAPlayer();
             assert (cardsForPlayer.size() == int1);
         }
 
@@ -100,7 +100,7 @@ public class PlayerCardsSteps {
         }
         // Assuming the first player is the owner
         Player player = playersInGame.get(0); // Use get(0) instead of getFirst()
-        ownerAvailableCards = gameService.getCardDeckForAPlayer();
+        ownerAvailableCards = playerMatService.getRandomCardsForAPlayer();
         // Ensure the player has the expected number of cards
         assert (ownerAvailableCards.size() == arg0);
     }

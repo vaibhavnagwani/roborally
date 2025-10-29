@@ -1,13 +1,10 @@
 package com.group_e.roborally.services;
 
-import com.group_e.roborally.model.Board;
-import com.group_e.roborally.model.BoardElementPosition;
-import com.group_e.roborally.model.Game;
-import com.group_e.roborally.model.Checkpoint;
-import com.group_e.roborally.model.Space;
+import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.BoardElementRepo;
 import com.group_e.roborally.repositories.BoardRepo;
 import com.group_e.roborally.repositories.BoardElementPositionRepo;
+import com.group_e.roborally.repositories.GameRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -27,6 +24,8 @@ public class BoardService {
     private PlayerPositionService playerPositionService;
     @Autowired
     private BoardElementRepo boardElementRepo;
+    @Autowired
+    private GameRepo gameRepo;
 
     public Board createBoardForTheGame(Game game, int width, int height) {
         Board board = new Board(width, height, game.getName());
@@ -39,7 +38,9 @@ public class BoardService {
     }
 
     public Board getBoardForGame(UUID gameId) {
-        var board = boardRepo.findAll().stream().filter(b->b.getGame().getId().equals(gameId)).findFirst().get();
+        Game game = gameRepo.findById(gameId).orElseThrow();
+
+        var board = game.getBoard();
         return board;
     }
 
@@ -78,5 +79,20 @@ public class BoardService {
                 .toList();
 
         return latestPositionsForEachPlayer;
+    }
+
+    public Board setSecondarySpaces(Board board, int wStart, int wEnd, int hStart, int hEnd) {
+        for (int w = wStart; w <= wEnd; w++) {
+            for (int h = hStart; h <= hEnd; h++) {
+                // Find the space with matching coordinates
+                int finalW = w;
+                int finalH = h;
+                board.getSpaces().stream()
+                        .filter(s -> s.getX() == finalW && s.getY() == finalH)
+                        .findFirst()
+                        .ifPresent(s -> s.setSpaceType(SpaceType.SECONDARY));
+            }
+        }
+        return boardRepo.save(board);
     }
 }

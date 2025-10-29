@@ -6,6 +6,7 @@ import com.group_e.roborally.dtos.StartGameRequest;
 import com.group_e.roborally.dtos.mappers.GameMapper;
 import com.group_e.roborally.dtos.responses.CreateGameResponse;
 import com.group_e.roborally.dtos.responses.StartGameResponse;
+import com.group_e.roborally.model.BoardType;
 import com.group_e.roborally.model.Colour;
 import com.group_e.roborally.model.Game;
 import com.group_e.roborally.services.GameService;
@@ -39,9 +40,8 @@ public class GameController {
             Game game =  gameService.createGame(
                     request.getUserId(),
                     request.getName(),
-                    request.getWidth(),
-                    request.getHeight(),
-                    request.getNumberOfPlayers()
+                    request.getNumberOfPlayers(),
+                    request.getBoardType()
             );
             CreateGameResponse dto = GameMapper.INSTANCE.toResponse(game);
             return ResponseEntity.ok(dto);

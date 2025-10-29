@@ -51,11 +51,13 @@ public class Space {
     public Board board;
 
     @JsonIgnore
-    @OneToMany(mappedBy = "space", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "space", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<BoardElementPosition> positions = new ArrayList<>();
 
     public int x;
     public int y;
+
+    private SpaceType spaceType = SpaceType.PRIMARY;
 
 
     // XXX A3
@@ -110,5 +112,17 @@ public class Space {
 
     public void setY(int y) {
         this.y = y;
+    }
+
+    public void setPositions(List<BoardElementPosition> positions) {
+        this.positions = positions;
+    }
+
+    public SpaceType getSpaceType() {
+        return spaceType;
+    }
+
+    public void setSpaceType(SpaceType spaceType) {
+        this.spaceType = spaceType;
     }
 }

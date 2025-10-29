@@ -56,6 +56,12 @@ public class Game {
         this.name = name;
     }
 
+    public Game(User owner, String name, int numberOfPlayers)  {
+        this.owner = owner;
+        this.numberOfPlayers = numberOfPlayers;
+        this.name = name;
+    }
+
     public Game() {}
 
     public Board getBoard() {

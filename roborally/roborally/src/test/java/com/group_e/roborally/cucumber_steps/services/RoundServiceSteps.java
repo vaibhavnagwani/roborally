@@ -35,7 +35,7 @@ public class RoundServiceSteps {
     public void aGameThatHas2Players(int numberOfPlayers) {
         host = userService.createUser("hostuser", "hashedPassword123", "Host");
         guest = userService.createUser("guestuser", "hashedPassword123", "Guest");
-        game = gameService.createGame(host.getId(), "New Game", 5, 5, numberOfPlayers);
+        game = gameService.createGame(host.getId(), "New Game", numberOfPlayers, BoardType.HIGH_OCTANE);
 
         gameService.joinGame(guest, game, null);
 
