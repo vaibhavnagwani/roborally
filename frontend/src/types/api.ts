@@ -139,3 +139,31 @@ export type RoundPhaseChangedEvent = {
   phase: string
   ts: string
 }
+
+// Profile Management Types
+export type UpdateProfileRequest = {
+  displayName?: string
+  currentPassword?: string
+  newPassword?: string
+}
+
+export type UpdateProfileResponse = {
+  user: User
+  message: string
+}
+
+export type DeleteAccountRequest = {
+  password: string
+  confirmation: string
+}
+
+export type DeleteAccountResponse = {
+  message: string
+}
+
+export type ProfileError = {
+  message: string
+  field?: string
+  code: string
+  timestamp: number
+}
