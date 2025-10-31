@@ -2,12 +2,13 @@ import Figure from "@/app/games/pion"
 
 export type UUID = string
 
+export type BoardType = 'RISKY_CROSSING' | 'HIGH_OCTANE' | 'SPRINT_CRAMP'
+
 export type CreateGameInput = {
   userId: UUID
   name: string
-  width?: number
-  height?: number
   numberOfPlayers?: number
+  boardType?: BoardType
 }
 
 export type JoinGameInput = {

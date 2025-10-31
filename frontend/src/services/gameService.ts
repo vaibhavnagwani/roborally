@@ -36,9 +36,8 @@ export const gameService = {
       const res = await http.post<Game>('/api/game', {
         userId: input.userId,
         name: input.name,
-        width: input.width ?? 10,
-        height: input.height ?? 10,
         numberOfPlayers: input.numberOfPlayers ?? 4,
+        boardType: input.boardType ?? 'RISKY_CROSSING',
       })
       return res.data
     } catch (error) {
