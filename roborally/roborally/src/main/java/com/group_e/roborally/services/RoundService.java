@@ -3,6 +3,7 @@ package com.group_e.roborally.services;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.GameRepo;
 import com.group_e.roborally.repositories.RoundRepo;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +24,10 @@ public class RoundService {
     private PlayerService playerService;
     @Autowired
     private BoardElementPositionService boardElementPositionService;
+
+    @Autowired
+    private GameService gameService;
+
 
     @Autowired
     private WSService wsService;
@@ -55,23 +60,23 @@ public class RoundService {
     }
 
 
-    public void endRound(Round round) {
-        round.setActive(false);
-        roundRepo.save(round);
-    }
+
 
 
     public Round getActiveRound(UUID gameId) {
         return roundRepo.findTopByGame_IdAndActiveTrueOrderByRoundNumberDesc(gameId)
                 .orElseThrow(() -> new IllegalStateException("No active round for game " + gameId));
     }
-    public Round getRoundById(UUID roundId) {
-        return roundRepo.findById(roundId).get();
-    }
 
 
-    //    @Transactional
-    public void submitSelectedCards(UUID gameId, UUID playerId, List<Command> selectedCards, List<Player> allPLayersInGame ) {
+    @Transactional
+    public void submitSelectedCards(UUID gameId, UUID playerId, List<Command> selectedCards, List<Command> discardedCards) {
+
+        try {
+            playerService.AddPlayerDiscardedCards(playerId, gameId,discardedCards);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to discard cards: " + e.getMessage(), e);
+        }
 
         Player player = playerService.getPlayerById(playerId);
 
@@ -85,7 +90,7 @@ public class RoundService {
         // Set selected cards and mark as submitted
         PlayerMat playerMat = playerMatService.setSelectedCards(playerId, activeRound, selectedCards);
 
-        var allPlayers = allPLayersInGame;
+        var allPlayers = gameService.getAllPlayersInGame(gameId);
         var allMats = playerMatService.getAllMatsForRound(activeRound);
         // when a player submits, there we create a playerMat and then set
         // the cards and submitted=true
@@ -96,10 +101,19 @@ public class RoundService {
         if (sameCount && everyoneSubmitted) {
             setRoundPhase(gameId, activeRound.getId(), Phase.ACTIVATION);
             allMats.forEach(m -> m.setLocked(true));
-            startActivationPhase(gameId, allPLayersInGame);
+            startActivationPhase(gameId, allPlayers);
         }
 
     }
+
+    public Round getRoundById(UUID roundId) {
+        return roundRepo.findById(roundId).get();
+    }
+    public void endRound(Round round) {
+        round.setActive(false);
+        roundRepo.save(round);
+    }
+
 
     //    @Transactional
     public void startActivationPhase(UUID gameId, List<Player> allPLayersInGame) {

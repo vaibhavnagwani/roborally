@@ -42,10 +42,15 @@ public class Game {
     private static final int MIN_PLAYERS = 2;
 
     @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-//    @JsonManagedReference
     @JsonIgnore
     private List<Round> rounds = new ArrayList<>();
 
+/*
+    @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PlayerDeck> playerDecks = new ArrayList<>();
+
+
+ */
     private Instant createTime;
 
     private String name;

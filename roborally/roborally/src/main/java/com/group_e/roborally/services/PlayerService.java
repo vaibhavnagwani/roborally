@@ -1,14 +1,13 @@
 package com.group_e.roborally.services;
 
-import com.group_e.roborally.model.Board;
-import com.group_e.roborally.model.Player;
+import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.GameRepo;
+import com.group_e.roborally.repositories.PlayerDeckRepo;
 import com.group_e.roborally.repositories.PlayerRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class PlayerService {
@@ -17,12 +16,12 @@ public class PlayerService {
     PlayerRepo playerRepo;
     @Autowired
     GameRepo gameRepo;
+    @Autowired
+    private PlayerDeckRepo playerDeckRepo;
 
     public Player createPlayer(Player player) {
         return playerRepo.save(player);
     }
-
-
 
 
     public List<Player> getAllPlayersInGame(Board board) {
@@ -33,4 +32,60 @@ public class PlayerService {
     public Player getPlayerById(UUID playerId) {
         return playerRepo.findById(playerId).orElseThrow(() -> new IllegalArgumentException("Player not found"));
     }
+
+    public void generateDeckForPlayer(Player player, Game game) {
+        Random rand = new Random();
+        ArrayList<Command> cards = new ArrayList<>();
+        int numberOfCards = 20;
+
+        // Generate 20 random cards for the player's deck
+        for(int i = 0; i < numberOfCards; i++){
+            int randomIndex = rand.nextInt(Command.values().length);
+            cards.add(Command.values()[randomIndex]);
+        }
+
+        // Create and save the deck entity
+        PlayerDeck deck = new PlayerDeck();
+        deck.setPlayer(player);
+        deck.setGame(game);
+        deck.setCards(cards);
+        deck.setCreatedAt(new Date());
+
+        playerDeckRepo.save(deck);
+    }
+
+    public void AddPlayerDiscardedCards(UUID playerId, UUID gameId, List<Command> discardedCards) {
+        Optional<PlayerDeck> optionalDeck = playerDeckRepo.findByPlayer_IdAndGame_Id(playerId, gameId);
+        if(optionalDeck.isPresent()) {
+            PlayerDeck deck = optionalDeck.get();
+            List<Command> currentDiscarded = deck.getDiscardedCards();
+            currentDiscarded.addAll(discardedCards);
+            deck.setDiscardedCards(currentDiscarded);
+            playerDeckRepo.save(deck);
+        } else {
+            throw new IllegalArgumentException("Player deck not found for the given player and game.");
+        }
+    }
+
+    public List<Command> getPlayerDiscardedCards(UUID playerId, UUID gameId) {
+        Optional<PlayerDeck> optionalDeck = playerDeckRepo.findByPlayer_IdAndGame_Id(playerId, gameId);
+        if(optionalDeck.isPresent()) {
+            PlayerDeck deck = optionalDeck.get();
+            return deck.getDiscardedCards();
+        } else {
+            throw new IllegalArgumentException("Player deck not found for the given player and game.");
+        }
+    }
+
+
+    public void delete(PlayerDeck playerDeck) {
+        playerDeckRepo.delete(playerDeck);
+    }
+
+    public void deleteByPlayer_IdAndGame_Id(UUID playerId, UUID gameId) {
+        Optional<PlayerDeck> deck = playerDeckRepo.findByPlayer_IdAndGame_Id(playerId, gameId);
+        deck.ifPresent(playerDeck -> playerDeckRepo.delete(playerDeck));
+    }
+
+
 }

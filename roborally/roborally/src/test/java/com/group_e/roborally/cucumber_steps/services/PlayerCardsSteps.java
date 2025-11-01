@@ -7,6 +7,7 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.Assertions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -44,13 +45,15 @@ public class PlayerCardsSteps {
     private List<Command> ownerAvailableCards;
     private List<Command> ownerSelectedCards;
 
+    private List<Command> dealtCards;
+
     List<Player> playersInGame;
 
     @Given("a game exists with {int} players")
     public void a_game_exists_with_players(int int1) {
 
         owner = userService.createUser("hostuser", "hashedPassword123", "Host");
-        game = gameService.createGame(owner.getId(), "Funny Game", int1, BoardType.HIGH_OCTANE);
+        game = gameService.createGame(owner.getId(), "Funny Game", int1, BoardType.RISKY_CROSSING);
         guest = userService.createUser("guestuser", "hashedPassword123", "Guest");
         List<Colour> availableColours = gameService.getAvailableColours(game);
         var pickedColour = availableColours.stream().findFirst().get();
@@ -84,7 +87,7 @@ public class PlayerCardsSteps {
         playersInGame = gameService.getAllPlayersInGame(game.getId());
 
         for (Player player : playersInGame) {
-            var cardsForPlayer = playerMatService.getRandomCardsForAPlayer();
+            var cardsForPlayer = playerMatService.getRandomCardsForAPlayer(player.getId(), game.getId());
             assert (cardsForPlayer.size() == int1);
         }
 
@@ -98,9 +101,14 @@ public class PlayerCardsSteps {
         if (playersInGame == null) {
             playersInGame = gameService.getAllPlayersInGame(game.getId());
         }
-        // Assuming the first player is the owner
-        Player player = playersInGame.get(0); // Use get(0) instead of getFirst()
-        ownerAvailableCards = playerMatService.getRandomCardsForAPlayer();
+
+        Player player = playersInGame.get(0);
+
+        // Only get cards if not already dealt
+        if (ownerAvailableCards == null || ownerAvailableCards.isEmpty()) {
+            ownerAvailableCards = playerMatService.getRandomCardsForAPlayer(player.getId(), game.getId());
+        }
+
         // Ensure the player has the expected number of cards
         assert (ownerAvailableCards.size() == arg0);
     }
@@ -113,6 +121,7 @@ public class PlayerCardsSteps {
         }
         playersInGame = gameService.getAllPlayersInGame(game.getId());
         Player player = playersInGame.get(0);
+
 
         // NEW: round-aware API
         playerMatService.setSelectedCards(player.getId(), round, ownerSelectedCards);
@@ -134,24 +143,126 @@ public class PlayerCardsSteps {
     }
 
 
+    @When("the player selects {int} programming cards and rest discarded")
+    public void thePlayerSelectsProgrammingCardsAndRestDiscarded(int arg0) {
+
+        ownerSelectedCards = new ArrayList<>();
+        for (int i = 0; i < arg0; i++){
+            ownerSelectedCards.add(ownerAvailableCards.get(i));
+        }
+        playersInGame = gameService.getAllPlayersInGame(game.getId());
+        Player player = playersInGame.get(0);
+
+        List<Command> discardedCards = new ArrayList<>();
+
+        for (int i = 0; i < 4; i++){
+            discardedCards.add(ownerAvailableCards.get(i));
+        }
+        playerService.AddPlayerDiscardedCards(player.getId(), game.getId(), discardedCards);
+
+        // NEW: round-aware API
+        playerMatService.setSelectedCards(player.getId(), round, ownerSelectedCards);
+
+        assertEquals(arg0, ownerSelectedCards.size(), "Selected cards count should match");
+        assertEquals(4, discardedCards.size(), "Discarded cards count should match");
+
+    }
+
+
+
+
+
+    @And("a new round starts")
+    public void aNewRoundStarts() {
+        // Get the player
+        if (playersInGame == null) {
+            playersInGame = gameService.getAllPlayersInGame(game.getId());
+        }
+
+        // End current round and start new round
+        roundService.endRound(round);
+        round = roundService.createRound(game.getId());
+
+        // Clear the temporary card lists for the new round
+        ownerAvailableCards = null;
+        ownerSelectedCards = null;
+    }
+
+
+
+
+    @Then("the player can still draw {int} cards from deck and discard pile combined")
+    public void thePlayerCanStillDrawCardsFromDeckAndDiscardPileCombined(int expectedCards) {
+        // Get the player
+        if (playersInGame == null) {
+            playersInGame = gameService.getAllPlayersInGame(game.getId());
+        }
+        Player player = playersInGame.get(0);
+
+        // Try to draw cards (this should trigger discard pile shuffle if needed)
+        List<Command> drawnCards = playerMatService.getRandomCardsForAPlayer(player.getId(), game.getId());
+
+        // Verify we got the expected number of cards
+        assertEquals(expectedCards, drawnCards.size(),
+                "Player should be able to draw " + expectedCards + " cards even with low deck by using discard pile");
+    }
+
+    @Then("the player selects last {int} programming cards")
+    public void thePlayerSelectsLastProgrammingCards(int expectedCards) {
+
+        // Get the player
+        if (playersInGame == null) {
+            playersInGame = gameService.getAllPlayersInGame(game.getId());
+        }
+        Player player = playersInGame.get(0);
+
+        // Try to draw cards (this should trigger discard pile shuffle if needed)
+        List<Command> drawnCards = playerMatService.getRandomCardsForAPlayer(player.getId(), game.getId());
+
+        // Verify we got the expected number of cards
+        assertEquals(expectedCards, drawnCards.size(),
+                "Player should be able to draw " + expectedCards + " cards even with low deck by using discard pile");
+    }
+
+    @Then("the player can only draw {int} cards from remaining deck and discard pile")
+    public void thePlayerCanOnlyDrawCardsFromRemainingDeckAndDiscardPile(int expectedCards) {
+        // Get the player
+        if (playersInGame == null) {
+            playersInGame = gameService.getAllPlayersInGame(game.getId());
+        }
+        Player player = playersInGame.get(0);
+
+        // Try to draw cards - should get less than 9 because deck is almost empty
+        List<Command> drawnCards = playerMatService.getRandomCardsForAPlayer(player.getId(), game.getId());
+
+        // Verify we got exactly the expected number of cards (not 9!)
+        assertEquals(expectedCards, drawnCards.size(),
+                "Player should only be able to draw " + expectedCards + " cards when deck+discard has only " + expectedCards + " cards total");
+
+        // Verify it's less than the normal 9
+        Assertions.assertTrue(drawnCards.size() < 9,
+                "Player should receive fewer than 9 cards when deck is nearly depleted");
+    }
 
     @After
-    public void cleanUp() {
+    public void CleanUp() {
         if (owner != null) {
             userService.removeUser(owner);
             owner = null;
         }
-
         if (guest != null) {
             userService.removeUser(guest);
             guest = null;
         }
-
-        if (game != null) {
+        // no need to delete game separately as cascade delete should handle it from user removal
+        /*
+        if(game != null) {
             gameService.deleteGame(game);
             game = null;
         }
+         */
     }
+
 
 
 }

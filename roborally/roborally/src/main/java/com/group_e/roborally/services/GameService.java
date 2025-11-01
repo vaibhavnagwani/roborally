@@ -1,24 +1,18 @@
 package com.group_e.roborally.services;
 
-import java.sql.SQLOutput;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.BoardElementRepo;
 import com.group_e.roborally.repositories.GameRepo;
+import com.group_e.roborally.repositories.PlayerDeckRepo;
 import com.group_e.roborally.repositories.UserRepo;
 import com.group_e.roborally.services.factories.BoardFactoryService;
-import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
-
-import java.util.Objects;
-import java.util.UUID;
-
-import static com.group_e.roborally.model.Command.*;
 
 @Service
 public class GameService {
@@ -37,8 +31,13 @@ public class GameService {
     private UserRepo userRepo;
     @Autowired
     private WSService wsService;
+
+    private final RoundService roundService;
     @Autowired
-    private RoundService roundService;
+    public GameService(@Lazy RoundService roundService) {
+        this.roundService = roundService;
+    }
+
     @Autowired
     private BoardFactoryService boardFactoryService;
     @Autowired
@@ -150,6 +149,9 @@ public class GameService {
             board.assignPLayerToColour(newPlayer, colour);
         }
         newPlayer = playerService.createPlayer(newPlayer);
+
+        playerService.generateDeckForPlayer(newPlayer, game);
+
         availableGear.setAssignedPlayer(newPlayer);
         boardElementRepo.save(availableGear);
 

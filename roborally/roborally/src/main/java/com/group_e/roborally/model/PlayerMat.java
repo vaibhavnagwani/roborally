@@ -23,11 +23,13 @@ public class PlayerMat {
     @JoinColumn(name = "round_id", nullable = false)
     private Round round;
 
-    @ElementCollection
-    @CollectionTable(name = "player_mat_commands",
-            joinColumns = @JoinColumn(name = "player_mat_id"))
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "player_mat_Register_commands", joinColumns = @JoinColumn(name = "player_mat_id"))
     @Enumerated(EnumType.STRING)
+    @Column(name = "command")
     private List<Command> programRegisters = new ArrayList<>();
+
 
     private boolean submitted = false;       // this player has finalized their 5
     private boolean locked = false;          // becomes true when phase flips
@@ -81,6 +83,8 @@ public class PlayerMat {
     public void setLocked(boolean locked) {
         this.locked = locked;
     }
+
+
 }
 
 
