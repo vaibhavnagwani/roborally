@@ -12,6 +12,5 @@ public interface RoundRepo extends JpaRepository<Round, UUID> {
     Optional<Round> findByGame_IdAndActiveTrue(UUID gameId);
     Optional<Round> findTopByGame_IdOrderByRoundNumberDesc(UUID gameId);
     Optional<Round> findTopByGame_IdAndActiveTrueOrderByRoundNumberDesc(UUID gameId);
-
     void deleteByGame_Id(UUID id);
 }

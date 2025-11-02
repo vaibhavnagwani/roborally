@@ -10,11 +10,12 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
-
+@SpringBootTest
 public class RoundServiceSteps {
 
     @Autowired
@@ -35,7 +36,7 @@ public class RoundServiceSteps {
     public void aGameThatHas2Players(int numberOfPlayers) {
         host = userService.createUser("hostuser", "hashedPassword123", "Host");
         guest = userService.createUser("guestuser", "hashedPassword123", "Guest");
-        game = gameService.createGame(host.getId(), "New Game", numberOfPlayers, BoardType.HIGH_OCTANE);
+        game = gameService.createGame(host.getId(), "New Game", numberOfPlayers, BoardType.RISKY_CROSSING);
 
         gameService.joinGame(guest, game, null);
 
@@ -75,10 +76,22 @@ public class RoundServiceSteps {
     public void thePlayersEachHaveProgrammingCards(int arg0) {
     }
 
+    @When("I request round information for a round")
+    public void iRequestRoundInformationForARound() {
+    }
+
     @Then("the round's Activation phase starts")
     public void theRoundSActivationPhaseStarts() {
         latestGameRound = roundService.getRoundById(roundId);
         assertEquals(Phase.ACTIVATION, latestGameRound.getPhase());
+    }
+
+
+    @Then("I should see the information")
+    public void iShouldSeeTheInformation() {
+        Round fetchedRound = roundService.getRoundById(roundId);
+        assertNotNull(fetchedRound);
+        assertEquals(roundId, fetchedRound.getId());
     }
 
     @After
@@ -96,4 +109,7 @@ public class RoundServiceSteps {
             game = null;
         }
     }
+
+
+
 }
