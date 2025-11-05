@@ -1,6 +1,8 @@
 package com.group_e.roborally.model;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.*;
 
 @Entity
@@ -12,7 +14,7 @@ public class PlayerColourMapping {
 
     @ManyToOne
     @JoinColumn(name = "board_id")
-    @JsonBackReference
+    @JsonIgnore
     private Board board;
 
     @Enumerated(EnumType.STRING)

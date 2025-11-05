@@ -32,16 +32,32 @@ export default function GamesPage() {
   useEffect(() => {
     if (user === undefined) return // still determining
     if (!user) { router.replace('/login'); return }
-
+  
     let active = true
     const load = async () => {
       try {
         const data = await gameService.list()
-        if (active) setGames(data)
+        console.log("Data: ", data)
+  
+        if (!active) return
+  
+        if (Array.isArray(data)) {
+          setGames(data)
+        } else if (Array.isArray((data as any)?.games)) {
+          setGames((data as any).games)
+        } else {
+          console.warn("Unexpected data response:", data)
+          setGames([])
+        }
+  
+      } catch (err) {
+        console.error("Loading games error:", err)
+        if (active) setGames([])
       } finally {
         if (active) setLoading(false)
       }
     }
+  
     load()
     return () => { active = false }
   }, [router, user])

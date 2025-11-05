@@ -23,7 +23,7 @@ public class BoardFactoryService {
     public Board createBoardOfType(Game game, BoardType boardType) {
 
         switch (boardType) {
-            case BoardType.RISKY_CROSSING:
+            case RISKY_CROSSING:
                 return createRiskyCrossingBoard(game);
         }
 

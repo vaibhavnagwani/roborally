@@ -4,6 +4,18 @@
 
 :root {
   /* ===== COLOR SYSTEM ===== */
+
+  /* Belt Color */
+  --color-belt-white: hsl(0, 0%, 100%);
+  --color-belt-white-light: hsla(0, 0%, 100%, 0.7);
+  --color-belt-white-arrow: hsla(0, 0%, 100%, 0.9);
+  --color-belt-control: hsl(0, 3%, 37%);
+
+  /* Laser */
+  --color-laser-device:rgb(194, 133, 21);
+  --color-laser-fire:rgb(195, 40, 40);
+
+
   /* Dark Industrial Core */
   --color-bg-primary: hsl(220, 15%, 8%);
   --color-bg-secondary: hsl(220, 15%, 15%);

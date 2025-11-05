@@ -41,12 +41,12 @@ public class User {
     @Column(nullable = false, length = 60)
     @NotBlank(message = "Nickname is required")
     @Size(min = 2, max = 60, message = "Nickname must be between 2 and 60 characters")
-    private String nickname;
+    private String nick_name;
 
-    public User(String username, String password, String nickname) {
+    public User(String username, String password, String nick_name) {
         this.username = username;
         this.password = password;
-        this.nickname = nickname;
+        this.nick_name = nick_name;
         this.games = new ArrayList<>();
     }
 
@@ -71,11 +71,11 @@ public class User {
     }
 
     public String getNickName() {
-        return nickname;
+        return nick_name;
     }
 
-    public void setNickname(String nickname) {
-        this.nickname = nickname;
+    public void setNickname(String nick_name) {
+        this.nick_name = nick_name;
     }
 
     public void addGame(Game game){

@@ -390,8 +390,10 @@ export default function Gamify() {
       padding: "var(--space-6) var(--space-2)",
       maxWidth: "1400px",
     }}>
+      
       {/* Game Board */}
       <GameBoard board={board!} players={players} />
+      
 
       {user && board && user.user.id === board.ownerId && board.status === 'LOBBY' && players.length >= 2 && (
         <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
@@ -402,6 +404,7 @@ export default function Gamify() {
             Start Game
           </button>
         </div>
+        
       )
       }
 
@@ -475,6 +478,14 @@ export default function Gamify() {
           />
         )
       }
+
+
+      {/* --- UI Sanity Check START --- */}
+      {/* <div style={{ position: 'relative', color: 'red', fontSize: '24px', fontWeight: 'bold', zIndex: 1 }}>
+        UI Sanity Check
+      </div> */}
+      {/* --- UI Sanity Check END --- */}
+
 
       {/* Execute Button */}
       {activePlayer && board && board.status === 'IN_PROGRESS' && displayCards && (

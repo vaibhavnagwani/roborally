@@ -14,10 +14,11 @@ public class BoardElementPosition {
     private Long id;
 
     @ManyToOne
-    @JsonBackReference
+    @JsonIgnore
     private BoardElement boardElement;
 
     @ManyToOne
+    @JsonIgnore
     private Space space;
 
     private int roundNo;
@@ -26,7 +27,6 @@ public class BoardElementPosition {
 
     @ManyToOne
     @JsonIgnore
-    @JsonBackReference
     private Board board;
 
     public BoardElementPosition(BoardElement boardElement, Space space, int roundNo, int step, Board board) {

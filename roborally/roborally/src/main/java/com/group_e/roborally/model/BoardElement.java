@@ -19,7 +19,7 @@ public abstract class BoardElement {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "board_id", nullable = false)
-    @JsonBackReference
+    @JsonIgnore
     private Board board;
 
     private String type;
