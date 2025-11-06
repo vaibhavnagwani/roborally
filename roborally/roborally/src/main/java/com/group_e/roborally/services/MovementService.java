@@ -16,6 +16,7 @@ import java.util.UUID;
 import java.util.List;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Collections;
 import java.util.ArrayList;
 import java.util.AbstractMap.SimpleEntry;
 
@@ -43,19 +44,29 @@ public class MovementService {
     }
 
     // Round number → (Player ID → List of Movements)
-    @Getter
-    private final Map<Integer, Map<String, List<SimpleEntry<SimpleEntry<Integer, Integer>, SimpleEntry<Integer, Integer>>>>> roundPlayerPositions = new HashMap<>();
+    public Map<Integer, Map<String, List<SimpleEntry<SimpleEntry<Integer, Integer>, SimpleEntry<Integer, Integer>>>>> getAllRecordedMovements() {
+        Map<Integer, Map<String, List<SimpleEntry<SimpleEntry<Integer, Integer>, SimpleEntry<Integer, Integer>>>>> result = new HashMap<>();
 
-    public void recordPlayerMovement(int roundNumber, String playerName,
-                                     BoardElementPosition from, BoardElementPosition to) {
-        System.out.println("Made it here");
-        SimpleEntry<Integer, Integer> fromPos = new SimpleEntry<>(from.getSpace().getX(), from.getSpace().getY());
-        SimpleEntry<Integer, Integer> toPos = new SimpleEntry<>(to.getSpace().getX(), to.getSpace().getY());
+        List<Movement> allMovements = movementRepo.findAll();
 
-        roundPlayerPositions
-                .computeIfAbsent(roundNumber, r -> new HashMap<>())
-                .computeIfAbsent(playerName, p -> new ArrayList<>())
-                .add(new SimpleEntry<>(fromPos, toPos));
+        for (Movement m : allMovements) {
+            int roundNumber = m.getRound().getRoundNumber();
+            String playerName = m.getRound().getGame().getPlayers()
+                    .stream()
+                    .filter(p -> p.equals(m.getFrom().getPlayer())) // or another reliable relation
+                    .findFirst()
+                    .map(Player::getName)
+                    .orElse("Unknown");
+
+            SimpleEntry<Integer, Integer> fromPos = new SimpleEntry<>(m.getFrom().getSpace().getX(), m.getFrom().getSpace().getY());
+            SimpleEntry<Integer, Integer> toPos = new SimpleEntry<>(m.getTo().getSpace().getX(), m.getTo().getSpace().getY());
+
+            result.computeIfAbsent(roundNumber, r -> new HashMap<>())
+                    .computeIfAbsent(playerName, p -> new ArrayList<>())
+                    .add(new SimpleEntry<>(fromPos, toPos));
+        }
+
+        return result;
     }
 
     //    @Transactional

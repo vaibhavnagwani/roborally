@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 import java.util.List;
 import java.util.UUID;
+import java.util.Collections;
 import java.util.AbstractMap.SimpleEntry;
 
 @RestController
@@ -26,7 +27,14 @@ public class MovementController {
     }
 
     @GetMapping("/movementHistory")
-    public Map<Integer, Map<String, List<SimpleEntry<SimpleEntry<Integer, Integer>, SimpleEntry<Integer, Integer>>>>> getMovementHistory() {
-        return movementService.getRoundPlayerPositions();
+    public Map<String, List<SimpleEntry<SimpleEntry<Integer, Integer>, SimpleEntry<Integer, Integer>>>> getMovementHistoryForRound(
+            int roundNumber
+    ) {
+        // Get everything for one round — all players included
+        Map<Integer, Map<String, List<SimpleEntry<SimpleEntry<Integer, Integer>, SimpleEntry<Integer, Integer>>>>> allMovements =
+                movementService.getAllRecordedMovements();
+
+        // Return only the selected round (or empty if not found)
+        return allMovements.getOrDefault(roundNumber, Collections.emptyMap());
     }
 }

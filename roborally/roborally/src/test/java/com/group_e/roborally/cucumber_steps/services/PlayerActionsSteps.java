@@ -19,8 +19,7 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
-public class PlayerActionsTest {
-
+public class PlayerActionsSteps {
     @Autowired
     private GameService gameService;
     @Autowired
@@ -87,13 +86,15 @@ public class PlayerActionsTest {
 
     @Then("I should be able to GET all players' movements from the API")
     public void i_should_be_able_to_get_all_players_movements_from_the_api() {
-        String url = "http://localhost:8080/api/movement/movementHistory";
+        int roundNumber = latestRound.getRoundNumber();
+        String url = "http://localhost:8080/api/movement/movementHistory?roundNumber=" + roundNumber;
+
         @SuppressWarnings("unchecked")
         Map<String, Object> response = restTemplate.getForObject(url, Map.class);
 
-        System.out.println("📦 API movement history: " + response);
-        assertNotNull(response);
-        assertFalse(response.isEmpty(), "Expected movement history not to be empty");
+        System.out.println("📦 API movement history for round " + roundNumber + ": " + response);
+        assertNotNull(response, "Expected non-null API response");
+        assertFalse(response.isEmpty(), "Expected movement history not to be empty for round " + roundNumber);
     }
 
     @After
