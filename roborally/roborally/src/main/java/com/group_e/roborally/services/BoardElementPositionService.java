@@ -28,12 +28,14 @@ public class BoardElementPositionService {
     private MovementService movementService;
     @Autowired
     private SpaceRepo spaceRepo;
+    @Autowired
+    private BoardElementService boardElementService;
 
     public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, int step) {
         BoardElement element = previousPosition.getBoardElement();
         Board board = previousPosition.getBoard();
-        BoardElementPosition pos = new BoardElementPosition(element, newSpace, roundNo, step, board);
-        return boardElementPositionRepo.save(pos);
+        BoardElementPosition pos = setElementOnPosition(board, element, newSpace.x, newSpace.y, roundNo, step);
+        return pos;
     }
 
     public BoardElementPosition getBoardElementPositionForASpecificRound(UUID boardElementId, UUID roundId) {
@@ -147,14 +149,19 @@ public class BoardElementPositionService {
         return spaceRepo.findByBoard_IdAndXAndY(board.getId(), x, y).orElse(null);
     }
 
-    public Board setElementOnPosition(Board board, BoardElement element, int spacex, int spacey){
+    public BoardElementPosition setElementOnPosition(Board board, BoardElement element, int spacex, int spacey, int roundNo, int stepNumber) {
         Space space = getSpaceByCoords(board, spacex, spacey);
 
-        var boardElementPosition = new BoardElementPosition(element, space, 0, 0, board);
+        boardElementService.checkForEnergyCubes(board, space, element, stepNumber);
+
+
+        var boardElementPosition = new BoardElementPosition(element, space, roundNo, stepNumber, board);
+
         boardElementPositionRepo.save(boardElementPosition);
         board.addPosition(boardElementPosition);
-        board = boardRepo.save(board);
-
-        return board;
+        boardRepo.save(board);
+        return boardElementPosition;
     }
+
+
 }

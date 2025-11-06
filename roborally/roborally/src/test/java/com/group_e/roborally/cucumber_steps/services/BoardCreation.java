@@ -128,4 +128,16 @@ public class BoardCreation {
         assertNotNull(boardElementPositions.getBoardElement());
         assertEquals("priority_antenna", boardElementPositions.getBoardElement().getType());
     }
+
+    @And("the board has {int} energy spaces")
+    public void theBoardHasEnergySpaces(int arg0) {
+        var energySpaces = board.getSpaces().stream().filter(s -> s.getSpaceType() == SpaceType.ENERGY).toList();
+        assertEquals(arg0, energySpaces.size());
+    }
+
+    @And("there are {int} energy cubes on the board")
+    public void thereAreEnergyCubesOnTheBoard(int arg0) {
+        var energyCubes = board.getElements().stream().filter(e -> e instanceof  EnergyCube).toList();
+        assertEquals(arg0, energyCubes.size());
+    }
 }

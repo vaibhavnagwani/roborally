@@ -67,6 +67,9 @@ public class Player extends BoardElement { // aka the robot
 
     private Heading heading;
 
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    private List<EnergyCube> energyCubes = new ArrayList<>();
+
     public Player(String name, User user) {
         super();
         this.name = name;
@@ -114,5 +117,17 @@ public class Player extends BoardElement { // aka the robot
 
     public void setHeading(Heading heading) {
         this.heading = heading;
+    }
+
+    public void addEnergyCube(EnergyCube energyCube) {
+        this.energyCubes.add(energyCube);
+    }
+
+    public List<EnergyCube> getEnergyCubes() {
+        return energyCubes;
+    }
+
+    public void setEnergyCubes(List<EnergyCube> energyCubes) {
+        this.energyCubes = energyCubes;
     }
 }
