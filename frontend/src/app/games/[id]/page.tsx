@@ -5,7 +5,7 @@ import Figure from "../pion"
 import { defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard } from "@/services/cardService"
 import { GameExecutionService } from "./services/gameExecutionService"
-import { GameBoard, RobotControls, PlayerHand, ExecuteButton, EndGameButton, GameEndedModal } from "./components"
+import { GameBoard, RobotControls, PlayerHand, RegisterArea, ExecuteButton, EndGameButton, GameEndedModal } from "./components"
 import { getSession } from "@/app/services/auth"
 import type { UserSession } from "@/types/api"
 import { useRouter, useParams } from "next/navigation"
@@ -13,15 +13,18 @@ import { boardService } from "@/services/boardService"
 import { Board, BoardPlayer } from "@/types/api"
 import { wsClient } from "@/app/services/websocket/wsClient"
 import { gameService } from "@/services/gameService"
+import { roundService } from "@/services/roundService"
 
 export default function Gamify() {
   const params = useParams()
   const routeGameId = (params?.id as string) ?? defaultGameVariable.gameId
   const [loading, setLoading] = useState(true)
+  const [displayCards, setDisplayCards] = useState(true)
   const [board, setBoard] = useState<Board | null>(null)
   const [players, setPlayers] = useState<BoardPlayer[]>([])
   const [activePlayer, setActivePlayer] = useState<BoardPlayer | null>(null)
   const [playerHand, setPlayerHand] = useState<HandCard[]>([])
+  const [registerSlots, setRegisterSlots] = useState<(HandCard | null)[]>([null, null, null, null, null])
   const [isProgrammingLocked, setProgrammingLocked] = useState(false)
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
   const [gameEnded, setGameEnded] = useState(false)
@@ -41,6 +44,13 @@ export default function Gamify() {
     }
   }, [])
 
+  const orientations = {
+    'SOUTH': 0,
+    'EAST': 1,
+    'NORTH': 2,
+    'WEST': 3,
+  }
+
   useEffect(() => {
     const unsubscribeCallbacks: (() => void)[] = []
     const unsubscribeGame = wsClient.subscribeToGame(routeGameId, (event) => {
@@ -57,22 +67,63 @@ export default function Gamify() {
         }
 
         // Check if game was ended and current user is not the host
-        if (event.payload.status === 'FINISHED' && user && board && user.user.id !== board.ownerId) {
-          setGameEnded(true)
+        if (payload.status === 'FINISHED' && user) {
+            setGameEnded(true)
         }
       }
 
       // Handle explicit game ended event
-      if (event.type === 'GAME_ENDED' && user && board && user.user.id !== board.ownerId) {
-        setGameEnded(true)
+      if (event.type === 'GAME_ENDED' && user) {
+        if (board && user.user.id !== board.ownerId) {
+          setGameEnded(true)
+        }
       }
     })
     unsubscribeCallbacks.push(unsubscribeGame)
 
+    const unsubscribeRound = wsClient.subscribeToRound(routeGameId, async (event) => {
+      console.log(`📡 Round Event for game ${routeGameId}:`, event)
+
+      if (event.type === 'ROUND_PHASE_CHANGED') {
+        if (event.phase === 'ACTIVATION') {
+          try {
+            // wait 3 seconds before proceeding (so animations/updates can settle)
+            await new Promise(resolve => setTimeout(resolve, 3000))
+            const data = await boardService.getBoard({ gameId: routeGameId })
+            setBoard(data)
+
+            const gamePlayers: BoardPlayer[] = data.players ?? []
+
+            // map players from backend to local Player[] with Figure placed from positions
+            const playersFromBoard: BoardPlayer[] = gamePlayers.map((gp, idx) => {
+              const pos = (data.positions ?? [])
+                .filter(p => p.boardElementId === gp.id)
+                .sort((a, b) => {
+                  if (b.roundNo !== a.roundNo) return b.roundNo - a.roundNo
+                  return b.step - a.step
+                })[0]
+              const startPos: [number, number] = pos ? [pos.space.x, pos.space.y] : [idx, idx]
+              const headingKey = ((gp.heading ?? 'SOUTH') as keyof typeof orientations)
+              const fig = new Figure(orientations[headingKey], startPos, [data.width ?? 20, data.height ?? 8])
+              return { ...gp, pion: fig }
+            })
+
+            setPlayers(playersFromBoard)
+          } catch (err) {
+            console.error('Failed to fetch board on ACTIVATION phase', err)
+          }
+        } else if (event.phase === 'PROGRAMMING') {
+          setDisplayCards(true)
+        }
+      }
+    })
+    unsubscribeCallbacks.push(unsubscribeRound)
+
+
     return () => {
       unsubscribeCallbacks.forEach(unsubscribe => unsubscribe())
     }
-  }, [routeGameId])
+  }, [routeGameId, user])
 
   useEffect(() => {
     setUser(getSession())
@@ -90,13 +141,24 @@ export default function Gamify() {
         if (active) {
           setBoard(data)
 
+          // Check if game is finished and user is not the host
+          if (data.status === 'FINISHED' && user && user.user.id !== data.ownerId) {
+            setGameEnded(true)
+          }
+
           const gamePlayers: BoardPlayer[] = data.players ?? []
 
           // map players from backend to local Player[] with Figure placed from positions
           const playersFromBoard: BoardPlayer[] = gamePlayers.map((gp, idx) => {
-            const pos = (data.positions ?? []).find(p => p.boardElementId === gp.id)
+            const pos = (data.positions ?? [])
+              .filter(p => p.boardElementId === gp.id)
+              .sort((a, b) => {
+                if (b.roundNo !== a.roundNo) return b.roundNo - a.roundNo
+                return b.step - a.step
+              })[0]
             const startPos: [number, number] = pos ? [pos.space.x, pos.space.y] : [idx, idx]
-            const fig = new Figure(0, startPos, [data.width ?? 20, data.height ?? 8])
+            const headingKey = ((gp.heading ?? 'SOUTH') as keyof typeof orientations)
+            const fig = new Figure(orientations[headingKey], startPos, [data.width ?? 20, data.height ?? 8])
             return { ...gp, pion: fig }
           })
 
@@ -165,11 +227,15 @@ export default function Gamify() {
     }
 
     const playerHand = cardService.getPlayerHand(activePlayer!.id)
-    let selectedCards = playerHand.filter((card: HandCard) => card.selected)
+    let selectedCards = registerSlots.filter(slot => slot !== null).map(card => ({
+      ...card,
+      selected: true
+    })) as HandCard[]
 
     // Auto-fill remaining cards if less than 5 selected
     if (selectedCards.length < 5) {
-      const unselectedCards = playerHand.filter((card: HandCard) => !card.selected)
+      const usedCardIds = new Set(selectedCards.map(card => card.id))
+      const unselectedCards = playerHand.filter((card: HandCard) => !usedCardIds.has(card.id))
       const neededCards = 5 - selectedCards.length
 
       // Randomly select from unselected cards
@@ -184,13 +250,6 @@ export default function Gamify() {
 
       // Combine manually selected + auto-selected cards
       selectedCards = [...selectedCards, ...autoSelected]
-
-      // Update the player's hand with auto-selections
-      const updatedHand = playerHand.map((card: HandCard) => {
-        const isAutoSelected = autoSelected.some(autoCard => autoCard.id === card.id)
-        return isAutoSelected ? { ...card, selected: true } : card
-      })
-      cardService.updatePlayerHand(activePlayer!.id, updatedHand)
     }
 
     const programming = cardService.getProgrammingCards(selectedCards)
@@ -207,7 +266,7 @@ export default function Gamify() {
     console.log(`Executing ${programming.length} cards for Player ${activePlayer!.id}:`, programming)
 
     // Execute all 5 cards for this player
-    for (let round = 0; round < programming.length; round++) {
+    /*for (let round = 0; round < programming.length; round++) {
       const card = programming[round]
       if (!card) continue
 
@@ -229,7 +288,9 @@ export default function Gamify() {
       updatePlayer(activePlayer!.id, currentPlayer.pion)
       // small delay so animation can be perceived
       await new Promise(r => setTimeout(r, 300))
-    }
+    }*/
+
+    setDisplayCards(false)
 
     try {
       // pass the routeGameId so backend canonical playermat endpoints can be used
@@ -243,21 +304,63 @@ export default function Gamify() {
 
     const refreshedHand = cardService.getPlayerHand(activePlayer!.id)
     setPlayerHand(refreshedHand)
+    setRegisterSlots([null, null, null, null, null]) // Reset register slots
 
     setProgrammingLocked(false)
   }
 
-  const handleCardSelect = (cardId: string) => {
+  const handleCardDrop = (cardId: string, slotIndex: number) => {
     if (!activePlayer || isProgrammingLocked) return
-    const selectedCount = playerHand.filter((card: HandCard) => card.selected).length
-    const isSelected = playerHand.find((card: HandCard) => card.id === cardId)?.selected
-    if (!isSelected && selectedCount < 5) {
-      const updatedHand = cardService.selectCardForPlayer(activePlayer.id, cardId, selectedCount + 1)
-      setPlayerHand(updatedHand)
-    } else if (isSelected) {
-      const updatedHand = cardService.deselectCardForPlayer(activePlayer.id, cardId)
-      setPlayerHand(updatedHand)
-    }
+    
+    const card = playerHand.find(c => c.id === cardId)
+    if (!card) return
+    
+    // Check if card is already in another slot
+    const currentSlotIndex = registerSlots.findIndex(slot => slot?.id === cardId)
+    
+    setRegisterSlots(prev => {
+      const newSlots = [...prev]
+      
+      // Remove from current slot if exists
+      if (currentSlotIndex !== -1) {
+        newSlots[currentSlotIndex] = null
+      }
+      
+      // Add to new slot
+      newSlots[slotIndex] = { ...card, register: slotIndex + 1 }
+      
+      return newSlots
+    })
+  }
+
+  const handleCardRemove = (slotIndex: number) => {
+    if (!activePlayer || isProgrammingLocked) return
+    
+    setRegisterSlots(prev => {
+      const newSlots = [...prev]
+      newSlots[slotIndex] = null
+      return newSlots
+    })
+  }
+
+  const handleCardReorder = (fromSlot: number, toSlot: number) => {
+    if (!activePlayer || isProgrammingLocked) return
+    
+    setRegisterSlots(prev => {
+      const newSlots = [...prev]
+      const temp = newSlots[fromSlot]
+      newSlots[fromSlot] = newSlots[toSlot]
+      newSlots[toSlot] = temp
+      
+      // Update register numbers
+      newSlots.forEach((slot, index) => {
+        if (slot) {
+          slot.register = index + 1
+        }
+      })
+      
+      return newSlots
+    })
   }
 
   async function startGame(gameId: string) {
@@ -268,17 +371,43 @@ export default function Gamify() {
         alert(`Failed to start game`)
         return
       }
-      router.push(`/games/${gameId}`)
     } catch (e) {
       console.error('Start failed', e)
       alert('Failed to start game')
     }
   }
 
-  const handleEndGame = () => {
-    // TODO: Call backend endpoint when implemented
-    // For now, just redirect the host to games list
-    router.push('/games')
+  async function startNextRound(gameId: string) {
+
+    try {
+      const res = await roundService.startRound(gameId)
+      if (res.status !== 200) {
+        alert(`Failed to start next round`)
+        return
+      }
+    } catch (e) {
+      console.error('Start failed', e)
+      alert('Failed to start game')
+    }
+  }
+
+  const handleEndGame = async () => {
+    if (!user || !board) return
+
+    try {
+      const res = await gameService.end({ 
+        gameId: routeGameId, 
+        userId: user.user.id 
+      })
+      if (res.status === 200) {
+        router.push('/games')
+      } else {
+        alert('Failed to end game')
+      }
+    } catch (e) {
+      console.error('End game failed', e)
+      alert('Failed to end game')
+    }
   }
 
   if (loading) {
@@ -316,6 +445,18 @@ export default function Gamify() {
       )
       }
 
+      {user && board && user.user.id === board.ownerId && board.status === 'IN_PROGRESS' && players.length >= 2 && (
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
+          <button
+            className="btn btn-primary"
+            onClick={() => { startNextRound(routeGameId) }}
+          >
+            Start Next round
+          </button>
+        </div>
+      )
+      }
+
       {/* End Game Button - visible to host only */}
       {user && board && user.user.id === board.ownerId && (
         <EndGameButton
@@ -343,30 +484,48 @@ export default function Gamify() {
           Waiting for the game to start...
         </div>
       )}
-      {/* Controls for active player */}
-      {activePlayer && board && board.status === 'IN_PROGRESS' && (
-        <RobotControls
-          activePlayer={activePlayer}
-          onMove={handleMove}
-          onRotate={handleOrientation}
-        />
+      {board && board.status === 'IN_PROGRESS' && !displayCards && (
+        <div style={{
+          margin: '1rem 0',
+          padding: '0.75rem 1rem',
+          borderRadius: '6px',
+          background: 'rgba(0,0,0,0.04)',
+          textAlign: 'center',
+          fontSize: '2rem'
+        }}>
+          Waiting for the next round to start...
+        </div>
       )}
+      
+
+      {/* Register Area */}
+      {
+        activePlayer && board && board.status === 'IN_PROGRESS' && displayCards && (
+          <RegisterArea
+            activePlayer={activePlayer}
+            registerSlots={registerSlots}
+            onCardDrop={handleCardDrop}
+            onCardRemove={handleCardRemove}
+            onCardReorder={handleCardReorder}
+          />
+        )
+      }
 
       {/* Player Hand */}
       {
-        activePlayer && board && board.status === 'IN_PROGRESS' && (
+        activePlayer && board && board.status === 'IN_PROGRESS' && displayCards && (
           <PlayerHand
             activePlayer={activePlayer}
             playerHand={playerHand}
-            onCardSelect={handleCardSelect}
+            registerSlots={registerSlots}
           />
         )
       }
 
       {/* Execute Button */}
-      {activePlayer && board && board.status === 'IN_PROGRESS' && (
+      {activePlayer && board && board.status === 'IN_PROGRESS' && displayCards && (
         <ExecuteButton
-          playerHand={playerHand}
+          registerSlots={registerSlots}
           onExecute={handleExecute}
         />
       )}

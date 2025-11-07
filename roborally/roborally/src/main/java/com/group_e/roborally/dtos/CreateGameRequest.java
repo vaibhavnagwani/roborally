@@ -1,13 +1,14 @@
 package com.group_e.roborally.dtos;
 
+import com.group_e.roborally.model.BoardType;
+
 import java.util.UUID;
 
 public class CreateGameRequest {
     private UUID userId;
     private String name;
-    private int width;
-    private int height;
     private int numberOfPlayers;
+    private BoardType boardType;
 
     // getters and setters
     public UUID getUserId() {
@@ -26,27 +27,19 @@ public class CreateGameRequest {
         this.name = name;
     }
 
-    public int getWidth() {
-        return width;
-    }
-
-    public void setWidth(int width) {
-        this.width = width;
-    }
-
-    public int getHeight() {
-        return height;
-    }
-
-    public void setHeight(int height) {
-        this.height = height;
-    }
-
     public int getNumberOfPlayers() {
         return numberOfPlayers;
     }
 
     public void setNumberOfPlayers(int numberOfPlayers) {
         this.numberOfPlayers = numberOfPlayers;
+    }
+
+    public BoardType getBoardType() {
+        return boardType;
+    }
+
+    public void setBoardType(BoardType boardType) {
+        this.boardType = boardType;
     }
 }

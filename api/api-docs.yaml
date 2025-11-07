@@ -44,42 +44,41 @@ paths:
   /api/playermat/{gameId}/players/{playerId}/register-cards:
     post:
       tags:
-      - player-mat-controller
+        - player-mat-controller
       operationId: registerCards
       parameters:
-      - name: gameId
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: playerId
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: playerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       requestBody:
         content:
           application/json:
             schema:
-              type: array
-              items:
-                type: string
-                enum:
-                - FORWARD
-                - FAST_FORWARD
-                - FF_FORWARD
-                - RIGHT
-                - LEFT
-                - MOVE_BACKWARD
-                - U_TURN
-                - POWER_UP
-                - AGAIN
+              $ref: "#/components/schemas/RegisterCardsRequest"
         required: true
       responses:
         "200":
-          description: OK
+          description: Cards successfully registered
+        "400":
+          description: Bad Request - Invalid card selection or validation error
+          content:
+            '*/*':
+              schema:
+                type: string
+        "500":
+          description: Internal Server Error
+
+
+
   /api/game:
     post:
       tags:
@@ -98,6 +97,31 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CreateGameResponse"
+  /api/game/{gameId}/end/{userId}:
+    post:
+      tags:
+      - game-controller
+      operationId: endGame
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: string
   /api/game/start:
     post:
       tags:
@@ -115,7 +139,7 @@ paths:
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/StartGameResponse"
+                type: object
   /api/game/join:
     post:
       tags:
@@ -234,11 +258,45 @@ paths:
             '*/*':
               schema:
                 type: string
-  /api/playermat/random-cards:
+  /api/round/player_moves:
     get:
       tags:
-      - player-mat-controller
+      - round-controller
+      operationId: getPlayerMoves
+      parameters:
+      - name: roundId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlayerMovementDTO"
+  /api/playermat/random-cards/{gameId}/{playerId}:
+    get:
+      tags:
+        - player-mat-controller
       operationId: getRandomCardsForAPlayer
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: playerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: OK
@@ -248,16 +306,17 @@ paths:
                 type: array
                 items:
                   type: string
-                    enum:
+                  enum:
                     - FORWARD
                     - FAST_FORWARD
                     - FF_FORWARD
                     - RIGHT
                     - LEFT
-                    - MOVE_BACKWARD
                     - U_TURN
                     - POWER_UP
                     - AGAIN
+                    - MOVE_BACKWARD
+
   /api/movement/commands:
     get:
       tags:
@@ -274,9 +333,13 @@ paths:
                   type: string
                   enum:
                   - FORWARD
+                  - FAST_FORWARD
+                  - FF_FORWARD
                   - RIGHT
                   - LEFT
-                  - FAST_FORWARD
+                  - U_TURN
+                  - POWER_UP
+                  - AGAIN
                   - MOVE_BACKWARD
   /api/health:
     get:
@@ -334,11 +397,11 @@ paths:
                   - YELLOW
                   - PURPLE
                   - PINK
-  /api/board/player_position:
+  /api/board/latest_player_position:
     get:
       tags:
       - board-controller
-      operationId: getAllPlayersOnTheBoard
+      operationId: getLatestPositionsForPlayers
       parameters:
       - name: boardId
         in: header
@@ -423,6 +486,12 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PlayerColourMapping"
+        boardType:
+          type: string
+          enum:
+          - RISKY_CROSSING
+          - HIGH_OCTANE
+          - SPRINT_CRAMP
         id:
           type: string
           format: uuid
@@ -431,6 +500,8 @@ components:
       properties:
         board:
           $ref: "#/components/schemas/Board"
+        type:
+          type: string
         id:
           type: string
           format: uuid
@@ -448,6 +519,9 @@ components:
         space:
           $ref: "#/components/schemas/Space"
         roundNo:
+          type: integer
+          format: int32
+        step:
           type: integer
           format: int32
         time:
@@ -492,9 +566,13 @@ components:
           type: string
           enum:
           - FORWARD
+          - FAST_FORWARD
+          - FF_FORWARD
           - RIGHT
           - LEFT
-          - FAST_FORWARD
+          - U_TURN
+          - POWER_UP
+          - AGAIN
           - MOVE_BACKWARD
         from:
           $ref: "#/components/schemas/BoardElementPosition"
@@ -511,6 +589,8 @@ components:
       properties:
         board:
           $ref: "#/components/schemas/Board"
+        type:
+          type: string
         name:
           type: string
         colour:
@@ -556,6 +636,34 @@ components:
           $ref: "#/components/schemas/Player"
         free:
           type: boolean
+    PlayerMat:
+      type: object
+      properties:
+        matId:
+          type: string
+          format: uuid
+        player:
+          $ref: "#/components/schemas/Player"
+        round:
+          $ref: "#/components/schemas/Round"
+        programRegisters:
+          type: array
+          items:
+            type: string
+            enum:
+            - FORWARD
+            - FAST_FORWARD
+            - FF_FORWARD
+            - RIGHT
+            - LEFT
+            - U_TURN
+            - POWER_UP
+            - AGAIN
+            - MOVE_BACKWARD
+        submitted:
+          type: boolean
+        locked:
+          type: boolean
     Round:
       type: object
       properties:
@@ -582,6 +690,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Movement"
+        playerMats:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlayerMat"
     Space:
       type: object
       properties:
@@ -591,6 +703,11 @@ components:
         "y":
           type: integer
           format: int32
+        spaceType:
+          type: string
+          enum:
+          - PRIMARY
+          - SECONDARY
         id:
           type: integer
           format: int32
@@ -624,15 +741,15 @@ components:
           format: uuid
         name:
           type: string
-        width:
-          type: integer
-          format: int32
-        height:
-          type: integer
-          format: int32
         numberOfPlayers:
           type: integer
           format: int32
+        boardType:
+          type: string
+          enum:
+          - RISKY_CROSSING
+          - HIGH_OCTANE
+          - SPRINT_CRAMP
     CreateGameResponse:
       type: object
       properties:
@@ -663,25 +780,6 @@ components:
           type: string
           format: uuid
         gameId:
-          type: string
-          format: uuid
-    StartGameResponse:
-      type: object
-      properties:
-        name:
-          type: string
-        ownerId:
-          type: string
-          format: uuid
-        status:
-          type: string
-          enum:
-          - LOBBY
-          - IN_PROGRESS
-          - FINISHED
-        board:
-          $ref: "#/components/schemas/Board"
-        id:
           type: string
           format: uuid
     JoinGameRequest:
@@ -733,6 +831,25 @@ components:
           type: string
         password:
           type: string
+    PlayerMovementDTO:
+      type: object
+      properties:
+        playerId:
+          type: string
+          format: uuid
+        movements:
+          type: array
+          items:
+            $ref: "#/components/schemas/PositionTransitionDTO"
+    PositionTransitionDTO:
+      type: object
+      properties:
+        fromSpaceId:
+          type: integer
+          format: int32
+        toSpaceId:
+          type: integer
+          format: int32
     GetGameBoard:
       type: object
       properties:
@@ -777,6 +894,49 @@ components:
           - UPGRADE
           - PROGRAMMING
           - ACTIVATION
+        latestRoundId:
+          type: string
+          format: uuid
+
+    RegisterCardsRequest:
+      type: object
+      required:
+        - selectedCards
+        - discardedCards
+      properties:
+        selectedCards:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            type: string
+            enum:
+              - FORWARD
+              - FAST_FORWARD
+              - FF_FORWARD
+              - RIGHT
+              - LEFT
+              - U_TURN
+              - POWER_UP
+              - AGAIN
+              - MOVE_BACKWARD
+          description: Exactly 5 cards must be selected
+        discardedCards:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            enum:
+              - FORWARD
+              - FAST_FORWARD
+              - FF_FORWARD
+              - RIGHT
+              - LEFT
+              - U_TURN
+              - POWER_UP
+              - AGAIN
+              - MOVE_BACKWARD
+          description: Up to 4 cards can be discarded
   securitySchemes:
     bearerAuth:
       type: http

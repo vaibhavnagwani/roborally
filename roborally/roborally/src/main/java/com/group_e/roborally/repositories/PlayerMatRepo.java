@@ -16,4 +16,6 @@ public interface PlayerMatRepo extends JpaRepository<PlayerMat, UUID> {
     Optional<PlayerMat> findFirstByPlayer_IdOrderByRound_StartedAtDesc(UUID playerId);
 
     List<PlayerMat> findByRound_Id(UUID roundId);
+
+    void deleteByPlayerId(UUID playerId);
 }

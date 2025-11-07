@@ -108,7 +108,7 @@
         source: build
         build:
           path: "{{ repo_dir }}/frontend"
-          dockerfile: "{{ repo_dir }}/frontend/Dockerfile"
+          dockerfile: Dockerfile
           args:
             NEXT_PUBLIC_API_BASE: "{{ frontend_backend_url }}"
         force_source: true
@@ -120,7 +120,7 @@
         source: build
         build:
           path: "{{ repo_dir }}/roborally/roborally"
-          dockerfile: "{{ repo_dir }}/roborally/roborally/Dockerfile"
+          dockerfile: Dockerfile
         force_source: true
         state: present
 
@@ -136,11 +136,20 @@
         files: ["{{ compose_file_path }}"]
         state: absent
         project_name: "{{ project_name }}"
+        remove_volumes: true
+        remove_orphans: true
       ignore_errors: true
 
-    - name: Remove existing docker networks forcefully
+    - name: Force remove any remaining containers with project name
       ansible.builtin.shell: |
-        docker network ls --filter name={{ network_name }} --format "{{ '{{' }}.ID{{ '}}' }}" | xargs -r docker network rm
+        docker ps -aq --filter "label=com.docker.compose.project={{ project_name }}" | xargs -r docker rm -f
+      ignore_errors: true
+
+    - name: Force remove specific environment containers by exact names
+      ansible.builtin.shell: |
+        for container in backend-{{ env | default('staging') }} frontend-{{ env | default('staging') }} db-{{ env | default('staging') }} traefik-{{ env | default('staging') }}; do
+          docker rm -f "$container" 2>/dev/null || true
+        done
       ignore_errors: true
 
     - name: Remove existing docker network if it exists (to avoid label conflicts)

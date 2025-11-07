@@ -18,10 +18,17 @@ public class BoardController {
     @Autowired
     private BoardService boardService;
 
-    @GetMapping("/player_position")
-    public List<BoardElementPosition> getAllPlayersOnTheBoard(@RequestHeader UUID boardId) {
-        return boardService.getPlayerPositionsOnBoard(boardId);
+//    @GetMapping("/player_position")
+//    public List<BoardElementPosition> getAllPlayersOnTheBoard(@RequestHeader UUID boardId) {
+//        return boardService.getPlayerPositionsOnBoard(boardId);
+//    }
+
+    @GetMapping("/latest_player_position")
+    public List<BoardElementPosition> getLatestPositionsForPlayers(@RequestHeader UUID boardId) {
+//        return boardService.getPlayerPositionsOnBoard(boardId);
+        return boardService.getLatestPositionsForPlayers(boardId);
     }
+
 
     @GetMapping("/game_board")
     public GetGameBoard getGameBoard(@RequestHeader UUID gameId) {

@@ -1,6 +1,7 @@
 package com.group_e.roborally.services;
 
 import com.group_e.roborally.model.*;
+import com.group_e.roborally.repositories.PlayerDeckRepo;
 import com.group_e.roborally.repositories.PlayerMatRepo;
 import com.group_e.roborally.repositories.PlayerRepo;
 import jakarta.transaction.Transactional;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 
 @Service
+@Transactional
 public class PlayerMatService {
 
     @Autowired
@@ -18,24 +20,59 @@ public class PlayerMatService {
     @Autowired
     private PlayerRepo playerRepo;
 
-    public void createPlayerMatForPlayer(Player player) {
-            PlayerMat playerMat = new PlayerMat(player);
-            playerMatRepo.save(playerMat);
-    }
+    @Autowired
+    private PlayerDeckRepo playerDeckRepo;
+
+    @Autowired
+    private PlayerService playerService;
 
 
+    @Transactional
+    // Replace the random card generation with deck-based card dealing
+    public ArrayList<Command> getRandomCardsForAPlayer(UUID playerId, UUID gameId) {
+        PlayerDeck deck = playerDeckRepo.findByPlayer_IdAndGame_Id(playerId, gameId)
+                .orElseThrow(() -> new RuntimeException("No deck found for player"));
 
-    public ArrayList<Command> getRandomCardsForAPlayer() {
-        Random rand = new Random();
-        int numberOfCards = 9;
+        //first we add 9 cards to dealtCards from step 1.
         ArrayList<Command> dealtCards = new ArrayList<>();
-        for (int i = 0; i < numberOfCards; i++) {
-            int randomIndex = rand.nextInt(Command.values().length);
-            Command randomCommand = Command.values()[randomIndex];
-            dealtCards.add(randomCommand);
+        //assign deck to availableCards
+        List<Command> availableCards = new ArrayList<>(deck.getCards());
+        Random random = new Random();
+        int cardsNeeded = 9;
+
+        // STEP 1: Draw as many cards as possible from current deck
+        while (cardsNeeded > 0 && !availableCards.isEmpty()) {
+            int rand = random.nextInt(availableCards.size());
+            dealtCards.add(availableCards.get(rand));
+            availableCards.remove(rand);
+            cardsNeeded--;
         }
-        return dealtCards;
+
+        // STEP 2: Here we shuffle discard pile into deck
+        if (cardsNeeded > 0 && !deck.getDiscardedCards().isEmpty()) {
+            List<Command> discardedCards = new ArrayList<>(deck.getDiscardedCards());
+            Collections.shuffle(discardedCards);
+            availableCards.addAll(discardedCards);
+            deck.getDiscardedCards().clear();
+
+            // STEP 3: Draw remaining cards needed
+            while (cardsNeeded > 0 && !availableCards.isEmpty()) {
+                int rand = random.nextInt(availableCards.size());
+                dealtCards.add(availableCards.get(rand));
+                availableCards.remove(rand);
+                cardsNeeded--;
+            }
+        }
+
+        // Update the deck with remaining cards
+        deck.setCards(availableCards);
+        playerDeckRepo.save(deck);
+
+        return dealtCards; // May be less than 9 if both deck + discard < 9
     }
+
+
+
 
     public PlayerMat createMatForRoundIfNotExists(UUID playerId, Round round) {
         PlayerMat existing = playerMatRepo.findByPlayer_IdAndRound_Id(playerId, round.getId()).orElse(null);
@@ -75,4 +112,6 @@ public class PlayerMatService {
     public List<PlayerMat> getAllMatsForRound(Round activeRound) {
         return playerMatRepo.findAllByRound_Id(activeRound.getId());
     }
+
+
 }
