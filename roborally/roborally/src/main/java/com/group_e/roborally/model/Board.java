@@ -23,6 +23,7 @@ package com.group_e.roborally.model;/*
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.group_e.roborally.services.BoardElementPositionService;
 import jakarta.persistence.*;
 import jakarta.persistence.Id;
 import lombok.*;
@@ -69,16 +70,15 @@ public class Board  {
     @JsonManagedReference
     private List<BoardElementPosition> positions = new ArrayList<>();
 
-    // I have deleted from here ---> private Phase phase = Phase.PROGRAMMING;   this is moved to round object since the round has the phases
-
     @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<PlayerColourMapping> colourSlots = new ArrayList<>();
 
+    private BoardType boardType;
 
     public Board(int width, int height,  String boardName) {
         this.boardName = boardName;
-        this.width = width + 2;
+        this.width = width;
         this.height = height;
         for (int x = 0; x < this.width; x++) {
             for(int y = 0; y < this.height; y++) {
@@ -196,4 +196,21 @@ public class Board  {
     public List<PlayerColourMapping> getColourSlots() {
         return colourSlots;
     }
+
+    public void setColourSlots(List<PlayerColourMapping> colourSlots) {
+        this.colourSlots = colourSlots;
+    }
+
+    public BoardType getBoardType() {
+        return boardType;
+    }
+
+    public void setBoardType(BoardType boardType) {
+        this.boardType = boardType;
+    }
+
+    public void addPosition(BoardElementPosition position) {
+        this.positions.add(position);
+    }
+
 }
