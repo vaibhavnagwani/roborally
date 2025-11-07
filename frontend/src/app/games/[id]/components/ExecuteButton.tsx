@@ -3,13 +3,13 @@
 import { type HandCard } from "@/types/cards"
 
 interface ExecuteButtonProps {
-  playerHand: HandCard[]
+  registerSlots: (HandCard | null)[]
   onExecute: () => void
 }
 
-export default function ExecuteButton({ playerHand, onExecute }: ExecuteButtonProps) {
-  // Check if any player has selected cards
-  const totalSelectedCards = playerHand.filter(card => card.selected).length
+export default function ExecuteButton({ registerSlots, onExecute }: ExecuteButtonProps) {
+  // Check if any cards are placed in register slots
+  const totalSelectedCards = registerSlots.filter(slot => slot !== null).length
 
   const isDisabled = totalSelectedCards === 0
 

@@ -5,7 +5,7 @@ import Figure from "../pion"
 import { defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard } from "@/services/cardService"
 import { GameExecutionService } from "./services/gameExecutionService"
-import { GameBoard, RobotControls, PlayerHand, ExecuteButton, EndGameButton, GameEndedModal } from "./components"
+import { GameBoard, RobotControls, PlayerHand, RegisterArea, ExecuteButton, EndGameButton, GameEndedModal } from "./components"
 import { getSession } from "@/app/services/auth"
 import type { UserSession } from "@/types/api"
 import { useRouter, useParams } from "next/navigation"
@@ -24,6 +24,7 @@ export default function Gamify() {
   const [players, setPlayers] = useState<BoardPlayer[]>([])
   const [activePlayer, setActivePlayer] = useState<BoardPlayer | null>(null)
   const [playerHand, setPlayerHand] = useState<HandCard[]>([])
+  const [registerSlots, setRegisterSlots] = useState<(HandCard | null)[]>([null, null, null, null, null])
   const [isProgrammingLocked, setProgrammingLocked] = useState(false)
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
   const [gameEnded, setGameEnded] = useState(false)
@@ -226,11 +227,15 @@ export default function Gamify() {
     }
 
     const playerHand = cardService.getPlayerHand(activePlayer!.id)
-    let selectedCards = playerHand.filter((card: HandCard) => card.selected)
+    let selectedCards = registerSlots.filter(slot => slot !== null).map(card => ({
+      ...card,
+      selected: true
+    })) as HandCard[]
 
     // Auto-fill remaining cards if less than 5 selected
     if (selectedCards.length < 5) {
-      const unselectedCards = playerHand.filter((card: HandCard) => !card.selected)
+      const usedCardIds = new Set(selectedCards.map(card => card.id))
+      const unselectedCards = playerHand.filter((card: HandCard) => !usedCardIds.has(card.id))
       const neededCards = 5 - selectedCards.length
 
       // Randomly select from unselected cards
@@ -245,13 +250,6 @@ export default function Gamify() {
 
       // Combine manually selected + auto-selected cards
       selectedCards = [...selectedCards, ...autoSelected]
-
-      // Update the player's hand with auto-selections
-      const updatedHand = playerHand.map((card: HandCard) => {
-        const isAutoSelected = autoSelected.some(autoCard => autoCard.id === card.id)
-        return isAutoSelected ? { ...card, selected: true } : card
-      })
-      cardService.updatePlayerHand(activePlayer!.id, updatedHand)
     }
 
     const programming = cardService.getProgrammingCards(selectedCards)
@@ -306,21 +304,63 @@ export default function Gamify() {
 
     const refreshedHand = cardService.getPlayerHand(activePlayer!.id)
     setPlayerHand(refreshedHand)
+    setRegisterSlots([null, null, null, null, null]) // Reset register slots
 
     setProgrammingLocked(false)
   }
 
-  const handleCardSelect = (cardId: string) => {
+  const handleCardDrop = (cardId: string, slotIndex: number) => {
     if (!activePlayer || isProgrammingLocked) return
-    const selectedCount = playerHand.filter((card: HandCard) => card.selected).length
-    const isSelected = playerHand.find((card: HandCard) => card.id === cardId)?.selected
-    if (!isSelected && selectedCount < 5) {
-      const updatedHand = cardService.selectCardForPlayer(activePlayer.id, cardId, selectedCount + 1)
-      setPlayerHand(updatedHand)
-    } else if (isSelected) {
-      const updatedHand = cardService.deselectCardForPlayer(activePlayer.id, cardId)
-      setPlayerHand(updatedHand)
-    }
+    
+    const card = playerHand.find(c => c.id === cardId)
+    if (!card) return
+    
+    // Check if card is already in another slot
+    const currentSlotIndex = registerSlots.findIndex(slot => slot?.id === cardId)
+    
+    setRegisterSlots(prev => {
+      const newSlots = [...prev]
+      
+      // Remove from current slot if exists
+      if (currentSlotIndex !== -1) {
+        newSlots[currentSlotIndex] = null
+      }
+      
+      // Add to new slot
+      newSlots[slotIndex] = { ...card, register: slotIndex + 1 }
+      
+      return newSlots
+    })
+  }
+
+  const handleCardRemove = (slotIndex: number) => {
+    if (!activePlayer || isProgrammingLocked) return
+    
+    setRegisterSlots(prev => {
+      const newSlots = [...prev]
+      newSlots[slotIndex] = null
+      return newSlots
+    })
+  }
+
+  const handleCardReorder = (fromSlot: number, toSlot: number) => {
+    if (!activePlayer || isProgrammingLocked) return
+    
+    setRegisterSlots(prev => {
+      const newSlots = [...prev]
+      const temp = newSlots[fromSlot]
+      newSlots[fromSlot] = newSlots[toSlot]
+      newSlots[toSlot] = temp
+      
+      // Update register numbers
+      newSlots.forEach((slot, index) => {
+        if (slot) {
+          slot.register = index + 1
+        }
+      })
+      
+      return newSlots
+    })
   }
 
   async function startGame(gameId: string) {
@@ -459,14 +499,20 @@ export default function Gamify() {
           Waiting for the next round to start...
         </div>
       )}
-      {/* Controls for active player */}
-      {activePlayer && board && board.status === 'IN_PROGRESS' && displayCards && (
-        <RobotControls
-          activePlayer={activePlayer}
-          onMove={handleMove}
-          onRotate={handleOrientation}
-        />
-      )}
+      
+
+      {/* Register Area */}
+      {
+        activePlayer && board && board.status === 'IN_PROGRESS' && displayCards && (
+          <RegisterArea
+            activePlayer={activePlayer}
+            registerSlots={registerSlots}
+            onCardDrop={handleCardDrop}
+            onCardRemove={handleCardRemove}
+            onCardReorder={handleCardReorder}
+          />
+        )
+      }
 
       {/* Player Hand */}
       {
@@ -474,7 +520,7 @@ export default function Gamify() {
           <PlayerHand
             activePlayer={activePlayer}
             playerHand={playerHand}
-            onCardSelect={handleCardSelect}
+            registerSlots={registerSlots}
           />
         )
       }
@@ -490,7 +536,7 @@ export default function Gamify() {
       {/* Execute Button */}
       {activePlayer && board && board.status === 'IN_PROGRESS' && displayCards && (
         <ExecuteButton
-          playerHand={playerHand}
+          registerSlots={registerSlots}
           onExecute={handleExecute}
         />
       )}

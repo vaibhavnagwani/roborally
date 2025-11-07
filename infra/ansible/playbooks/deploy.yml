@@ -108,7 +108,7 @@
         source: build
         build:
           path: "{{ repo_dir }}/frontend"
-          dockerfile: "{{ repo_dir }}/frontend/Dockerfile"
+          dockerfile: Dockerfile
           args:
             NEXT_PUBLIC_API_BASE: "{{ frontend_backend_url }}"
         force_source: true
@@ -120,7 +120,7 @@
         source: build
         build:
           path: "{{ repo_dir }}/roborally/roborally"
-          dockerfile: "{{ repo_dir }}/roborally/roborally/Dockerfile"
+          dockerfile: Dockerfile
         force_source: true
         state: present
 
