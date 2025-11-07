@@ -37,7 +37,7 @@ public class ActivationPhaseSteps {
     @Given("game exists with {int} players")
     public void a_game_exists_with_players(Integer numberOfPlayers) {
         User owner = userService.createUser("owner", "password", "owner");
-        game = gameService.createGame(owner.getId(), "testGame", numberOfPlayers, BoardType.HIGH_OCTANE);
+        game = gameService.createGame(owner.getId(), "testGame", numberOfPlayers, BoardType.RISKY_CROSSING);
 
         players = gameService.getAllPlayersInGame(game.getId());
         while (players.size() < numberOfPlayers) {

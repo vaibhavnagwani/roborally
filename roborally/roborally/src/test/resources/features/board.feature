@@ -14,6 +14,8 @@ Feature: Create Board
     And the board has 46 conveyor belts
     And the board has a reboot token on position 4 x 9
     And the board has a priority antenna on position 0 x 4
+    And the board has 3 energy spaces
+    And there are 3 energy cubes on the board
 
 
 

@@ -5,10 +5,7 @@ import java.util.*;
 
 
 import com.group_e.roborally.model.*;
-import com.group_e.roborally.repositories.BoardElementRepo;
-import com.group_e.roborally.repositories.GameRepo;
-import com.group_e.roborally.repositories.PlayerDeckRepo;
-import com.group_e.roborally.repositories.UserRepo;
+import com.group_e.roborally.repositories.*;
 import com.group_e.roborally.services.factories.BoardFactoryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -33,6 +30,9 @@ public class GameService {
     private WSService wsService;
 
     private final RoundService roundService;
+    @Autowired
+    private BoardRepo boardRepo;
+
     @Autowired
     public GameService(@Lazy RoundService roundService) {
         this.roundService = roundService;
@@ -155,11 +155,13 @@ public class GameService {
         availableGear.setAssignedPlayer(newPlayer);
         boardElementRepo.save(availableGear);
 
+        board.addElement(newPlayer);
+        var newBoard = boardRepo.save(board);
+
         var gearPosition = board.getPositions().stream().filter(p -> p.getBoardElement()==availableGear).findFirst().get();
 
 //        var freeSpace = playerPositionService.getFreeSpaceInTheStartingArea(board);
         playerPositionService.addPlayerToPosition(newPlayer, gearPosition.getSpace(), 0, 0, board);
-
     }
 
     public List<Colour> getAvailableColours(Game game) {

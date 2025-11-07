@@ -55,6 +55,14 @@ public class BoardFactoryService {
 
         board = boardService.setSecondarySpaces(board, 0, 2, 0, 9);
 
+        boardService.setEnergySpaceOnPosition(board, 7,2);
+        boardService.setEnergySpaceOnPosition(board, 6,5);
+        boardService.setEnergySpaceOnPosition(board, 9,4);
+
+        addElement(board, new EnergyCube(), 7,2);
+        addElement(board, new EnergyCube(), 6,5);
+        addElement(board, new EnergyCube(), 9,4);
+
         // Gears
         addElement(board, new Gear(), 1, 1);
         addElement(board, new Gear(), 0, 3);
@@ -143,7 +151,7 @@ public class BoardFactoryService {
 
         addElement(board, new PriorityAntenna(), 0, 4);
 
-        boardRepo.save(board);
+        board = boardRepo.save(board);
 
         return board;
     }
