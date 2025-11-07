@@ -7,6 +7,7 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import org.springframework.transaction.annotation.Transactional;
 import org.junit.jupiter.api.Assertions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -43,7 +44,8 @@ public class PlayerActionsSteps {
 
         players = gameService.getAllPlayersInGame(game.getId());
         while (players.size() < numberOfPlayers) {
-            User u = userService.createUser("user" + (players.size() + 1), "password", "user");
+            String uniqueUsername = "user" + (players.size() + 1) + "_" + UUID.randomUUID();
+            User u = userService.createUser(uniqueUsername, "password", uniqueUsername);
             gameService.joinGame(u, game, null);
             players = gameService.getAllPlayersInGame(game.getId());
         }
@@ -80,6 +82,7 @@ public class PlayerActionsSteps {
         }
     }
 
+    @Transactional
     @And("all players play their selected prog cards")
     public void all_players_play_their_selected_programming_cards() {
         for (Player player : players) {
@@ -93,7 +96,8 @@ public class PlayerActionsSteps {
             );
             // Fetch the player's latest board position (starting point)
             BoardElementPosition previousPosition = new BoardElementPosition();
-            previousPosition.setSpace(game.getBoard().getSpaces().getFirst());
+            Space startSpace = new Space(game.getBoard(), 1, 1);
+            previousPosition.setSpace(startSpace);
 
             // Execute each selected command and record the movement
             for (int cardIndex = 0; cardIndex < selectedCards.size(); cardIndex++) {
@@ -135,11 +139,19 @@ public class PlayerActionsSteps {
 
     @After
     public void cleanup() {
-        if (game != null) gameService.deleteGame(game);
+        try {
+            if (game != null) gameService.deleteGame(game);
+        } catch (Exception e) {
+            System.err.println("⚠️ Cleanup warning: " + e.getMessage());
+        }
+
         if (players != null) {
-            for (Player p : players)
-                if (p.getUser() != null)
-                    userService.removeUser(p.getUser());
+            for (Player p : players) {
+                try {
+                    if (p.getUser() != null)
+                        userService.removeUser(p.getUser());
+                } catch (Exception ignored) {}
+            }
         }
     }
 }
