@@ -1,6 +1,7 @@
 package com.group_e.roborally.security;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
@@ -122,5 +123,16 @@ public class JwtUtil {
      */
     public JwtDecoder getJwtDecoder() {
         return jwtDecoder;
+    }
+
+    /**
+     * Extract JWT token from Authorization header,
+     */
+    public String extractTokenFromRequest(HttpServletRequest request) {
+        String authHeader = request.getHeader("Authorization");
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            return authHeader.substring(7);
+        }
+        return null;
     }
 }

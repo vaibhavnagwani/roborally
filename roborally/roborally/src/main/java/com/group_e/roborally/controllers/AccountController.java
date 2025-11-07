@@ -1,5 +1,6 @@
 package com.group_e.roborally.controllers;
 
+import com.group_e.roborally.dtos.DeleteAccountRequest;
 import com.group_e.roborally.dtos.responses.DeleteAccountResponse;
 import com.group_e.roborally.dtos.responses.ErrorResponse;
 import com.group_e.roborally.security.JwtUtil;
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Optional;
 
 @RestController
-@RequestMapping("api/account")
+@RequestMapping("/api/account")
 public class AccountController {
 
     @Autowired
@@ -35,6 +36,8 @@ public class AccountController {
             @RequestHeader(value = "password") String password,
             @RequestHeader(value = "confirmation") String confirmation)
         {
+        //DeleteAccountRequest deleteRequest = new DeleteAccountRequest(password, confirmation);
+
         // -- Validate the password and confirmation headers
         if (password == null || password.isEmpty()) {
             return ResponseEntity.badRequest().body(
@@ -47,7 +50,7 @@ public class AccountController {
         }
 
         // -- Validate the JWT token and the password
-        String token = extractTokenFromRequest(request);
+        String token = jwtUtil.extractTokenFromRequest(request);
         if (token == null || !jwtUtil.validateToken(token)) {
             return ResponseEntity.status(401).body(
                     new ErrorResponse("Authentication required", "UNAUTHORIZED"));
@@ -74,17 +77,6 @@ public class AccountController {
         catch(Exception e) {
             return ResponseEntity.status(500).build();
         }
-    }
-
-    /** CODE IS DUPLICATED, can a controller import another controller?
-     * Extract JWT token from Authorization header,
-     */
-    private String extractTokenFromRequest(HttpServletRequest request) {
-        String authHeader = request.getHeader("Authorization");
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            return authHeader.substring(7);
-        }
-        return null;
     }
 }
 
