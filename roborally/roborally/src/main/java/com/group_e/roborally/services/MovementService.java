@@ -51,12 +51,7 @@ public class MovementService {
 
         for (Movement m : allMovements) {
             int roundNumber = m.getRound().getRoundNumber();
-            String playerName = m.getRound().getGame().getPlayers()
-                    .stream()
-                    .filter(p -> p.equals(m.getFrom().getPlayer())) // or another reliable relation
-                    .findFirst()
-                    .map(Player::getName)
-                    .orElse("Unknown");
+            String playerName = m.getPlayerName();
 
             SimpleEntry<Integer, Integer> fromPos = new SimpleEntry<>(m.getFrom().getSpace().getX(), m.getFrom().getSpace().getY());
             SimpleEntry<Integer, Integer> toPos = new SimpleEntry<>(m.getTo().getSpace().getX(), m.getTo().getSpace().getY());
@@ -70,13 +65,14 @@ public class MovementService {
     }
 
     //    @Transactional
-    public Movement recordMovement(Round round, Command cmd, BoardElementPosition from, BoardElementPosition to, int orderInRound) {
+    public Movement recordMovement(Round round, Command cmd, BoardElementPosition from, BoardElementPosition to, int orderInRound, String playerName) {
         Movement m = new Movement();
         m.setRound(round);
         m.setCommand(cmd);
         m.setFrom(from);
         m.setTo(to);
         m.setOrderInRound(orderInRound);
+        m.setPlayerName(playerName);
         return movementRepo.save(m);
     }
 }

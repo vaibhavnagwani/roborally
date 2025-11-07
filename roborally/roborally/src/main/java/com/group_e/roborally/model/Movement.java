@@ -14,6 +14,8 @@ public class Movement {
     @JoinColumn(name = "round_id") // Round table will have game_id FK
     private Round round;
 
+    private String playerName;
+
     @Enumerated(EnumType.STRING)
     private Command command;
 
@@ -27,10 +29,11 @@ public class Movement {
     // Can be between 1 and 5
     private int orderInRound;
 
-    public Movement(Round round, BoardElementPosition from, int orderInRound){
+    public Movement(Round round, BoardElementPosition from, int orderInRound, String playerName) {
         this.round = round;
         this.from = from;
         this.orderInRound = orderInRound;
+        this.playerName = playerName;
     }
 
     public Movement() {}
@@ -82,4 +85,8 @@ public class Movement {
     public void setOrderInRound(int orderInRound) {
         this.orderInRound = orderInRound;
     }
+
+    public void setPlayerName(String playerName) { this.playerName = playerName; }
+
+    public String getPlayerName() { return playerName; }
 }

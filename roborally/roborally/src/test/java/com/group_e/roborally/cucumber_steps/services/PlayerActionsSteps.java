@@ -35,9 +35,10 @@ public class PlayerActionsSteps {
 
     private final RestTemplate restTemplate = new RestTemplate();
 
-    @Given("game exists with {int} players")
+    @Given("a game is existing with {int} players")
     public void a_game_exists_with_players(Integer numberOfPlayers) {
-        User owner = userService.createUser("owner", "password", "owner");
+        String uniqueOwnerName = "owner_" + UUID.randomUUID();
+        User owner = userService.createUser(uniqueOwnerName, "password", uniqueOwnerName);
         game = gameService.createGame(owner.getId(), "apiTestGame", 6, 6, numberOfPlayers);
 
         players = gameService.getAllPlayersInGame(game.getId());
@@ -50,13 +51,13 @@ public class PlayerActionsSteps {
         assertEquals(numberOfPlayers.intValue(), players.size());
     }
 
-    @And("game has started")
+    @And("the game started")
     public void the_game_has_started() {
         game = gameService.startGame(game.getOwner().getId(), game.getId());
         assertEquals(GameStatus.IN_PROGRESS, game.getStatus());
     }
 
-    @And("game has an active round in the Programming phase")
+    @And("the game has an active round in the Programming phase")
     public void the_game_has_an_active_round_in_the_programming_phase() {
         latestRound = game.getRounds().getLast();
         latestRound.setActive(true);
@@ -65,7 +66,7 @@ public class PlayerActionsSteps {
             playerMatService.createMatForRoundIfNotExists(p.getId(), latestRound);
     }
 
-    @And("each player has {int} programming cards selected for the round")
+    @And("each player has {int} prog cards selected for the round")
     public void each_player_has_programming_cards_selected_for_the_round(Integer cardCount) {
         Command[] allCommands = Command.values();
         Random random = new Random();
@@ -79,7 +80,42 @@ public class PlayerActionsSteps {
         }
     }
 
-    @When("activation phase is started for the active round")
+    @And("all players play their selected prog cards")
+    public void all_players_play_their_selected_programming_cards() {
+        for (Player player : players) {
+            List<Command> selectedCards = new ArrayList<>();
+            player.setHeading(Heading.SOUTH);
+            for(int i = 0; i < 3; i++){ selectedCards.add(Command.FORWARD); }
+            PlayerMat mat = playerMatService.setSelectedCards(
+                    player.getId(),
+                    latestRound,
+                    selectedCards
+            );
+            // Fetch the player's latest board position (starting point)
+            BoardElementPosition previousPosition = new BoardElementPosition();
+            previousPosition.setSpace(game.getBoard().getSpaces().getFirst());
+
+            // Execute each selected command and record the movement
+            for (int cardIndex = 0; cardIndex < selectedCards.size(); cardIndex++) {
+                Command cmd = selectedCards.get(cardIndex);
+                BoardElementPosition newPosition = gameService.executeCardForAPlayerInRound(
+                        mat, latestRound.getId(), cardIndex, game, previousPosition);
+
+                movementService.recordMovement(
+                        latestRound,
+                        cmd,
+                        previousPosition,
+                        newPosition,
+                        cardIndex + 1,
+                        player.getName()
+                );
+
+                previousPosition = newPosition; // update position for next move
+            }
+        }
+    }
+
+    @When("the activation phase is started for the active round")
     public void the_activation_phase_is_started_for_the_active_round() {
         gameService.startActivationPhase(game.getId());
     }

@@ -279,6 +279,7 @@ public class GameService {
                 .orElseThrow(() -> new IllegalArgumentException("Round not found: " + roundId));
 
         int currentRoundNo = round.getRoundNumber();
+        String playerName = player.getName();
         List<Command> registers = playerMat.getProgramRegisters();
         Command cmd = registers.get(cardIndex);
 
@@ -304,7 +305,7 @@ public class GameService {
 
 //        boardElementPositionService.saveBoardElementPosition(newPosition);
 
-        Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber);
+        Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName);
         round.getMovements().add(movement);
         return newPosition;
     }
