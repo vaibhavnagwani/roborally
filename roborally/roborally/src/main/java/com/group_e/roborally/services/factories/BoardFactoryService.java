@@ -30,13 +30,6 @@ public class BoardFactoryService {
         return null;
     }
 
-//    private Board addElement(Board board, BoardElement element, int x, int y) {
-//        element.setBoard(board);
-//        board.addElement(element);
-//        element = boardElementRepo.save(element);
-//        return boardElementPositionService.setElementOnPosition(board, element, x, y);
-//    }
-
     private void addElement(Board board, BoardElement element, int x, int y) {
         element.setBoard(board);
 
