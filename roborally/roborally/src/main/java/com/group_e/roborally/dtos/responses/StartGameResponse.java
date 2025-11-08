@@ -10,7 +10,7 @@ public class StartGameResponse {
     private String name;
     private UUID ownerId;
     private GameStatus status;
-    private Board board;
+    private GetGameBoard board;
 
 
     public UUID getId() {
@@ -45,11 +45,11 @@ public class StartGameResponse {
         this.status = status;
     }
 
-    public Board getBoard() {
+    public GetGameBoard getBoard() {
         return board;
     }
 
-    public void setBoard(Board board) {
+    public void setBoard(GetGameBoard board) {
         this.board = board;
     }
 }
