@@ -66,7 +66,7 @@ public class AccountController {
 
         String storedPassword = user.getPassword();
         if (!passwordEncoder.matches(password, storedPassword)) {
-            return ResponseEntity.status(401).body(
+            return ResponseEntity.status(403).body(
                     new ErrorResponse("Password is incorrect", "password", "INCORRECT_PASSWORD"));
         }
 
