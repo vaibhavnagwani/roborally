@@ -62,6 +62,11 @@ public class Player extends BoardElement { // aka the robot
     @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PlayerDeck> playerDecks = new ArrayList<>();
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lobby_id")
+    @JsonIgnore
+    private Lobby lobby;
+
 
     private Colour colour;
 
@@ -129,5 +134,13 @@ public class Player extends BoardElement { // aka the robot
 
     public void setEnergyCubes(List<EnergyCube> energyCubes) {
         this.energyCubes = energyCubes;
+    }
+
+    public Lobby getLobby() {
+        return lobby;
+    }
+
+    public void setLobby(Lobby lobby) {
+        this.lobby = lobby;
     }
 }

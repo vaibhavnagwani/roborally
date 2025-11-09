@@ -120,14 +120,7 @@ public class StartGameSteps {
             userService.removeUser(host);
             host = null;
         }
-        if (guest != null) {
-            userService.removeUser(guest);
-            guest = null;
-        }
-        if(game != null) {
-            gameService.deleteGame(game);
-            game = null;
-        }
+
     }
 
 
