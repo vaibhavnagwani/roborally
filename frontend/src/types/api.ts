@@ -172,3 +172,24 @@ export type ProfileError = {
   code: string
   timestamp: number
 }
+
+export interface BoardElementDto {
+  id: string
+  type: "player" | "wall" | "conveyor" | "laser" | "energy_cube" | "gear" | string
+  direction?: "NORTH" | "SOUTH" | "EAST" | "WEST"
+  heading?: "NORTH" | "SOUTH" | "EAST" | "WEST"
+  wallPositions?: "NORTH" | "SOUTH" | "EAST" | "WEST"
+  colour?: "BLUE" | "RED" | "GREEN" | "YELLOW"
+  taken?: boolean
+  player?: BoardElementDto
+  userId?: string
+}
+
+export interface SpaceDto {
+  x: number
+  y: number
+  spaceType: string
+  elements: BoardElementDto[]
+}
+
+
