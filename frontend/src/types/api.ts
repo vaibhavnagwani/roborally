@@ -57,18 +57,18 @@ export type BoardPlayer = {
 }
 
 export type Board = {
-  id?: UUID
+  id?: string
   boardName?: string
   width?: number
   height?: number
   players?: BoardPlayer[]
   current?: BoardPlayer | null
-  elements?: Array<BoardElement>
+  elements?: BoardElement[]
   positions?: Position[]
   status?: string
-  ownerId?: UUID
+  ownerId?: string
   checkpoints?: CheckpointData[]
-  latestRoundId?: UUID
+  latestRoundId?: string
   spaces?: Space[]
 }
 
@@ -95,8 +95,12 @@ export type Game = {
   name?: string
 }
 
-export type Space = { x: number; y: number; spaceType: string; elements: BoardElement[] }
-
+export type Space = {
+  x: number
+  y: number
+  spaceType: string
+  elements: BoardElement[]
+}
 export type Position = {
   id: number
   space: Space
@@ -173,23 +177,36 @@ export type ProfileError = {
   timestamp: number
 }
 
-export interface BoardElementDto {
-  id: string
-  type: "player" | "wall" | "conveyor" | "laser" | "energy_cube" | "gear" | string
-  direction?: "NORTH" | "SOUTH" | "EAST" | "WEST"
-  heading?: "NORTH" | "SOUTH" | "EAST" | "WEST"
-  wallPositions?: "NORTH" | "SOUTH" | "EAST" | "WEST"
-  colour?: "BLUE" | "RED" | "GREEN" | "YELLOW"
-  taken?: boolean
-  player?: BoardElementDto
-  userId?: string
+export type Direction = "NORTH" | "SOUTH" | "EAST" | "WEST"
+export type Colour = "BLUE" | "RED" | "GREEN" | "YELLOW"
+export type ElementType = "player" | "wall" | "conveyor" | "laser" | "energy_cube" | "gear"
+
+
+export type BoardElementDto = Omit<BoardElement, "direction" | "wallPositions" | "colour"> & {
+  type: ElementType
+  direction?: Direction
+  wallPositions?: Direction
+  colour?: Colour
 }
 
-export interface SpaceDto {
-  x: number
-  y: number
-  spaceType: string
-  elements: BoardElementDto[]
-}
+
+// export interface BoardElementDto {
+//   id: string
+//   type: "player" | "wall" | "conveyor" | "laser" | "energy_cube" | "gear" | string
+//   direction?: "NORTH" | "SOUTH" | "EAST" | "WEST"
+//   heading?: "NORTH" | "SOUTH" | "EAST" | "WEST"
+//   wallPositions?: "NORTH" | "SOUTH" | "EAST" | "WEST"
+//   colour?: "BLUE" | "RED" | "GREEN" | "YELLOW"
+//   taken?: boolean
+//   player?: BoardElementDto
+//   userId?: string
+// }
+
+// export interface SpaceDto {
+//   x: number
+//   y: number
+//   spaceType: string
+//   elements: BoardElementDto[]
+// }
 
 

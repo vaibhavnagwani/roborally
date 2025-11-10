@@ -50,44 +50,83 @@ export default function Gamify() {
 
   useEffect(() => {
     const unsubscribeCallbacks: (() => void)[] = []
+  
     const unsubscribeGame = wsClient.subscribeToGame(routeGameId, (event) => {
-      console.log(`📡 Game Event for ${routeGameId}:`, event)
-
+      console.log(`Game Event for ${routeGameId}:`, event)
+  
       if (event.type === "GAME_STATUS_CHANGED" && hasStatusPayload(event.payload)) {
         const payload = event.payload as { status: string }
-        console.log("🎮 Game Status Changed:", {
+        console.log("Game Status Changed:", {
           gameId: event.gameId,
           status: payload.status,
         })
+  
         if (payload.status) {
           setBoard((prev) => (prev ? { ...prev, status: payload.status } : prev))
         }
-
+  
         if (payload.status === "FINISHED" && user) {
           setGameEnded(true)
         }
       }
-
+  
       if (event.type === "GAME_ENDED" && user) {
         if (board && user.user.id !== board.ownerId) {
           setGameEnded(true)
         }
       }
+  
+      if (
+        event.type === "PLAYER_JOINED" ||
+        event.type === "GAME_STATUS_CHANGED" ||
+        event.type === "ROUND_PHASE_CHANGED"
+      ) {
+        console.log("Re-fetching board after WS event:", event.type)
+        boardService
+          .getBoard({ gameId: routeGameId })
+          .then((data) => {
+            setBoard(data)
+            console.log("Board updated from backend after", event.type)
+  
+            const gamePlayers: BoardPlayer[] = data.players ?? []
+            const spaces = data.spaces || []
+            const updatedPlayers: BoardPlayer[] = []
+  
+            for (const s of spaces) {
+              const els = Array.isArray(s.elements) ? s.elements : []
+              const playerElement = els.find((e) => e.type === "player")
+              if (playerElement) {
+                const gp = gamePlayers.find((gp) => gp.user?.id === playerElement.userId)
+                if (gp) {
+                  const startPos: [number, number] = [s.x, s.y]
+                  const headingKey = (gp.heading ?? "SOUTH") as keyof typeof orientations
+                  const fig = new Figure(orientations[headingKey], startPos, [
+                    data.width ?? 20,
+                    data.height ?? 8,
+                  ])
+                  updatedPlayers.push({ ...gp, id: playerElement.id, heading: headingKey, pion: fig })
+                }
+              }
+            }
+  
+            setPlayers(updatedPlayers)
+          })
+          .catch((err) => console.error("Failed to refresh board", err))
+      }
     })
     unsubscribeCallbacks.push(unsubscribeGame)
-
+  
     const unsubscribeRound = wsClient.subscribeToRound(routeGameId, async (event) => {
-      console.log(`📡 Round Event for game ${routeGameId}:`, event)
-
+      console.log(`Round Event for game ${routeGameId}:`, event)
+  
       if (event.type === "ROUND_PHASE_CHANGED") {
         if (event.phase === "ACTIVATION") {
           try {
             await new Promise((resolve) => setTimeout(resolve, 3000))
             const data = await boardService.getBoard({ gameId: routeGameId })
             setBoard(data)
-
+  
             const gamePlayers: BoardPlayer[] = data.players ?? []
-
             const playersFromBoard: BoardPlayer[] = gamePlayers.map((gp, idx) => {
               const pos = (data.positions ?? [])
                 .filter((p) => p.boardElementId === gp.id)
@@ -95,12 +134,16 @@ export default function Gamify() {
                   if (b.roundNo !== a.roundNo) return b.roundNo - a.roundNo
                   return b.step - a.step
                 })[0]
+  
               const startPos: [number, number] = pos ? [pos.space.x, pos.space.y] : [idx, idx]
               const headingKey = (gp.heading ?? "SOUTH") as keyof typeof orientations
-              const fig = new Figure(orientations[headingKey], startPos, [data.width ?? 20, data.height ?? 8])
+              const fig = new Figure(orientations[headingKey], startPos, [
+                data.width ?? 20,
+                data.height ?? 8,
+              ])
               return { ...gp, pion: fig }
             })
-
+  
             setPlayers(playersFromBoard)
           } catch (err) {
             console.error("Failed to fetch board on ACTIVATION phase", err)
@@ -111,11 +154,80 @@ export default function Gamify() {
       }
     })
     unsubscribeCallbacks.push(unsubscribeRound)
-
+  
     return () => {
       unsubscribeCallbacks.forEach((unsubscribe) => unsubscribe())
     }
   }, [routeGameId, user])
+
+  // useEffect(() => {
+  //   const unsubscribeCallbacks: (() => void)[] = []
+  //   const unsubscribeGame = wsClient.subscribeToGame(routeGameId, (event) => {
+  //     console.log(`📡 Game Event for ${routeGameId}:`, event)
+
+  //     if (event.type === "GAME_STATUS_CHANGED" && hasStatusPayload(event.payload)) {
+  //       const payload = event.payload as { status: string }
+  //       console.log("🎮 Game Status Changed:", {
+  //         gameId: event.gameId,
+  //         status: payload.status,
+  //       })
+  //       if (payload.status) {
+  //         setBoard((prev) => (prev ? { ...prev, status: payload.status } : prev))
+  //       }
+
+  //       if (payload.status === "FINISHED" && user) {
+  //         setGameEnded(true)
+  //       }
+  //     }
+
+  //     if (event.type === "GAME_ENDED" && user) {
+  //       if (board && user.user.id !== board.ownerId) {
+  //         setGameEnded(true)
+  //       }
+  //     }
+  //   })
+  //   unsubscribeCallbacks.push(unsubscribeGame)
+
+  //   const unsubscribeRound = wsClient.subscribeToRound(routeGameId, async (event) => {
+  //     console.log(`Round Event for game ${routeGameId}:`, event)
+
+  //     if (event.type === "ROUND_PHASE_CHANGED") {
+  //       if (event.phase === "ACTIVATION") {
+  //         try {
+  //           await new Promise((resolve) => setTimeout(resolve, 3000))
+  //           const data = await boardService.getBoard({ gameId: routeGameId })
+  //           setBoard(data)
+
+  //           const gamePlayers: BoardPlayer[] = data.players ?? []
+
+  //           const playersFromBoard: BoardPlayer[] = gamePlayers.map((gp, idx) => {
+  //             const pos = (data.positions ?? [])
+  //               .filter((p) => p.boardElementId === gp.id)
+  //               .sort((a, b) => {
+  //                 if (b.roundNo !== a.roundNo) return b.roundNo - a.roundNo
+  //                 return b.step - a.step
+  //               })[0]
+  //             const startPos: [number, number] = pos ? [pos.space.x, pos.space.y] : [idx, idx]
+  //             const headingKey = (gp.heading ?? "SOUTH") as keyof typeof orientations
+  //             const fig = new Figure(orientations[headingKey], startPos, [data.width ?? 20, data.height ?? 8])
+  //             return { ...gp, pion: fig }
+  //           })
+
+  //           setPlayers(playersFromBoard)
+  //         } catch (err) {
+  //           console.error("Failed to fetch board on ACTIVATION phase", err)
+  //         }
+  //       } else if (event.phase === "PROGRAMMING") {
+  //         setDisplayCards(true)
+  //       }
+  //     }
+  //   })
+  //   unsubscribeCallbacks.push(unsubscribeRound)
+
+  //   return () => {
+  //     unsubscribeCallbacks.forEach((unsubscribe) => unsubscribe())
+  //   }
+  // }, [routeGameId, user])
 
   useEffect(() => {
     setUser(getSession())
