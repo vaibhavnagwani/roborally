@@ -134,7 +134,8 @@ export default function Gamify() {
                   if (b.roundNo !== a.roundNo) return b.roundNo - a.roundNo
                   return b.step - a.step
                 })[0]
-  
+              
+              // TRYING TO FIND THE LATEST PLAYER POSITION, BUT CAN NOT!
               const startPos: [number, number] = pos ? [pos.space.x, pos.space.y] : [idx, idx]
               const headingKey = (gp.heading ?? "SOUTH") as keyof typeof orientations
               const fig = new Figure(orientations[headingKey], startPos, [
@@ -243,34 +244,39 @@ export default function Gamify() {
     let active = true
     const load = async () => {
       try {
-        console.log("🎯 Fetching board for gameId:", routeGameId)
+        console.log("Board gameId:", routeGameId)
         const data = await boardService.getBoard({ gameId: routeGameId })
-        console.log("🧩 Board fetched from backend:", data)
-
+        console.log("Board from backend:", data)
+    
         if (active && data) {
           setBoard(data)
-
+    
           if (data.status === "FINISHED" && user && user.user.id !== data.ownerId) {
             setGameEnded(true)
           }
-
+    
           const gamePlayers: BoardPlayer[] = data.players ?? []
-          const playersFromBoard: BoardPlayer[] = []
-          const spaces = data.spaces || []
-          for (const s of spaces) {
-            const els = Array.isArray(s.elements) ? s.elements : []
-            const player = els.find((e) => e.type === "player")
-            if (player) {
-              const gp = gamePlayers.find((gp) => gp.user?.id === player.userId)
-              if (gp) {
-                const startPos: [number, number] = [s.x, s.y]
-                const headingKey = (gp.heading ?? "SOUTH") as keyof typeof orientations
-                const fig = new Figure(orientations[headingKey], startPos, [data.width ?? 20, data.height ?? 8])
-                playersFromBoard.push({ ...gp, id: player.id, heading: headingKey, pion: fig })
-              }
-            }
-          }
-
+          const positions = data.positions ?? []
+    
+          const playersFromBoard: BoardPlayer[] = gamePlayers.map((gp, idx) => {
+            const pos = positions
+              .filter(p => p.boardElementId === gp.id)
+              .sort((a, b) => {
+                if (b.roundNo !== a.roundNo) return b.roundNo - a.roundNo
+                return b.step - a.step
+              })[0]
+    
+            const startPos: [number, number] = pos ? [pos.space.x, pos.space.y] : [idx, idx]
+            const headingKey = (gp.heading ?? "SOUTH") as keyof typeof orientations
+            const fig = new Figure(
+              orientations[headingKey],
+              startPos,
+              [data.width ?? 20, data.height ?? 8]
+            )
+    
+            return { ...gp, pion: fig }
+          })
+    
           setPlayers(playersFromBoard)
 
           const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
@@ -498,7 +504,7 @@ export default function Gamify() {
             gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
           }}
         >
-          {players.map((p) => {
+          {players?.map((p,i) => {
             const name = p.name
             const color = p.color
             const isActive = activePlayer?.id === p.id
@@ -511,7 +517,7 @@ export default function Gamify() {
 
             return (
               <div
-                key={p.id ?? name}
+                key={`player-${p.id || i}`} 
                 title={name}
                 style={{
                   display: "flex",
