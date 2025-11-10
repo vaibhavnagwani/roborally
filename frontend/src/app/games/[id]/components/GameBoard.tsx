@@ -1,6 +1,15 @@
 "use client"
 
 import { Board, BoardPlayer, BoardElementDto, Direction, Colour } from "@/types/api"
+import ConveyorTile from "./BoardConveyor"
+import BoardLaser from "./BoardLaser"
+import BoardWall from "./BoardWall"
+import BoardEnergyCube from "./BoardEnergyCube"
+import BoardGear from "./BoardGear"
+import BoardPlayerVisual from "./BoardPlayerVisual"
+import BoardLimit from "./BoardLimit"
+
+
 
 interface GameBoardProps {
   board: Board
@@ -10,7 +19,12 @@ interface GameBoardProps {
 export default function GameBoard({ board, players }: GameBoardProps) {
   const rows = board?.height ?? 10
   const cols = board?.width ?? 10
-  const spaces = board?.spaces ?? []
+
+  // SANITY TO KEEP IT ON THE TOP LEFT
+  const spaces = (board?.spaces ?? []).sort((a, b) => {
+    if (a.y !== b.y) return a.y - b.y;
+    return a.x - b.x;
+  });
 
 
   const playerColors: Record<Colour, string> = {
@@ -34,52 +48,26 @@ export default function GameBoard({ board, players }: GameBoardProps) {
     switch (element.type) {
       case "player": {
         const player = players.find(p => p.id === element.id || p.user?.id === element.userId)
-        const color =
-          playerColors[(player?.color as Colour) ?? "BLUE"] ?? "var(--color-accent-blue)"
+        const color = (player?.color as Colour) ?? "BLUE"
         const heading = (player?.heading as Direction) ?? "EAST"
-
-        return (
-          <svg width="32" height="32" style={{ transform: getRotation(heading), zIndex: 10 }}>
-            <polygon points="16,4 28,28 4,28" fill={color} stroke="white" strokeWidth="3" />
-          </svg>
-        )
+      
+        return <BoardPlayerVisual color={color} heading={heading} />
       }
 
-      case "conveyor": {
-        const arrows: Record<Direction, string> = {
-          NORTH: "↑",
-          SOUTH: "↓",
-          EAST: "→",
-          WEST: "←",
-        }
-        return (
-          <div style={{ fontSize: "20px", color: "dodgerblue" }}>
-            {arrows[element.direction ?? "NORTH"]}
-          </div>
-        )
-      }
+      case "conveyor": // Modeled
+        return <ConveyorTile direction={element.direction ?? "NORTH"} />
 
-      case "wall": {
-        const side = element.wallPositions ?? "NORTH"
-        const wallStyles: Record<Direction, React.CSSProperties> = {
-          NORTH: { top: 0, left: 0, right: 0, height: 5 },
-          SOUTH: { bottom: 0, left: 0, right: 0, height: 5 },
-          EAST: { top: 0, right: 0, bottom: 0, width: 5 },
-          WEST: { top: 0, left: 0, bottom: 0, width: 5 },
-        }
-        return (
-          <div style={{ position: "absolute", background: "black", ...wallStyles[side] }} />
-        )
-      }
+      case "wall": // Modelled
+        return <BoardWall wallPositions={element.wallPositions ?? "NORTH"} />
 
       case "energy_cube":
-        return <div style={{ fontSize: "22px" }}>💎</div>
+        return <BoardEnergyCube />
 
       case "gear":
-        return <div style={{ fontSize: "22px", color: "#999" }}>⚙️</div>
+        return <BoardGear />
 
       case "laser":
-        return <div style={{ width: 6, height: 6, borderRadius: "50%", background: "red" }} />
+        return <BoardLaser direction={element.direction ?? "NORTH"} />
 
       default:
         return null
@@ -123,9 +111,10 @@ export default function GameBoard({ board, players }: GameBoardProps) {
                 justifyContent: "center",
               }}
             >
+              {space.x === 2 && <BoardLimit x={space.x} y={space.y} />}
               {space.elements?.map((el, j) => (
-              <div key={j}>{renderElement(toDto(el))}</div>
-            ))}
+                <div key={j}>{renderElement(toDto(el))}</div>
+              ))}
             </div>
           ))}
         </div>

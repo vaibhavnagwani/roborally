@@ -133,7 +133,6 @@ export type StartRoundResponse = {
   playerMats: string[]
 }
 
-// Helper type for checkpoint data
 export type CheckpointData = {
   id: UUID
   number: number
