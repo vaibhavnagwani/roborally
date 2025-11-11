@@ -55,6 +55,8 @@ public class Board  {
 
     public String boardName;
 
+    public int checkpointNo = 0;
+
     @OneToOne(mappedBy = "board")
     @JsonBackReference
     public Game game;
@@ -213,4 +215,9 @@ public class Board  {
         this.positions.add(position);
     }
 
+    public int getBoardCheckpointNo() { return checkpointNo; }
+
+    public void setBoardCheckpointNo(int checkpointNo) {
+        this.checkpointNo = checkpointNo;
+    }
 }

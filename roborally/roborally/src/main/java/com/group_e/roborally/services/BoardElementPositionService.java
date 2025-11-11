@@ -21,7 +21,6 @@ public class BoardElementPositionService {
     private RoundRepo roundRepo;
     @Autowired
     private BoardRepo boardRepo;
-
     @Autowired
     private MovementRepo movementRepo;
     @Autowired
@@ -31,10 +30,12 @@ public class BoardElementPositionService {
     @Autowired
     private BoardElementService boardElementService;
 
-    public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, int step) {
+    private Player player;
+
+    public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, Player player, int step) {
         BoardElement element = previousPosition.getBoardElement();
         Board board = previousPosition.getBoard();
-        BoardElementPosition pos = setElementOnPosition(board, element, newSpace.x, newSpace.y, roundNo, step);
+        BoardElementPosition pos = setElementOnPosition(board, element, newSpace.x, newSpace.y, roundNo, player, step);
         return pos;
     }
 
@@ -102,19 +103,19 @@ public class BoardElementPositionService {
 
         if (cmd == Command.LEFT) {
             player.setHeading(player.getHeading().prev());
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(),currentRoundNo, stepNumber);
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(),currentRoundNo, player, stepNumber);
         } else if (cmd == Command.RIGHT) {
             player.setHeading(player.getHeading().next());
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, player, stepNumber );
         } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD || cmd == Command.FF_FORWARD) {
             int movementSteps = 1;
             if (cmd == Command.FORWARD) movementSteps = 1;
             else if (cmd == Command.FAST_FORWARD) movementSteps = 2; // existing FAST_FORWARD kept as 2-step
             else if (cmd == Command.FF_FORWARD) movementSteps = 3; // new 3-step fast-forward
             Space targetSpace = computeTargetSpaceForPlayer(player, game.getBoard(), movementSteps, previousPosition);
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber);
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, player, stepNumber);
         } else {        // added else block so that it is easier for future command additions
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber);
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, player, stepNumber);
         }
 
         Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber);
@@ -149,11 +150,11 @@ public class BoardElementPositionService {
         return spaceRepo.findByBoard_IdAndXAndY(board.getId(), x, y).orElse(null);
     }
 
-    public BoardElementPosition setElementOnPosition(Board board, BoardElement element, int spacex, int spacey, int roundNo, int stepNumber) {
+    public BoardElementPosition setElementOnPosition(Board board, BoardElement element, int spacex, int spacey, int roundNo, Player player, int stepNumber) {
         Space space = getSpaceByCoords(board, spacex, spacey);
 
         boardElementService.checkForEnergyCubes(board, space, element, stepNumber);
-
+        boardElementService.checkForCheckpoints(board, space, element, player, stepNumber);
 
         var boardElementPosition = new BoardElementPosition(element, space, roundNo, stepNumber, board);
 

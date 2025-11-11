@@ -32,7 +32,7 @@ public class EnergyCubeSteps {
     BoardElement energyCube;
     Space randomEnergySpace;
     UUID playerId;
-
+    Player randomPlayer;
 
     @Given("a game is created with 2 players and the game is started")
     public void gameCreatedWithTwoPLayers(){
@@ -53,7 +53,7 @@ public class EnergyCubeSteps {
 
         playerId = randomPLayer.getId();
 
-        boardElementPositionService.setElementOnPosition(board, randomPLayer, randomEnergySpace.x, randomEnergySpace.y, 1,1);
+        boardElementPositionService.setElementOnPosition(board, randomPLayer, randomEnergySpace.x, randomEnergySpace.y, 1, randomPlayer, 1);
     }
 
     @And("there is an energy cube on the energy space")

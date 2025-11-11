@@ -63,13 +63,15 @@ public class Player extends BoardElement { // aka the robot
     @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PlayerDeck> playerDecks = new ArrayList<>();
 
-
     private Colour colour;
 
     private Heading heading;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<EnergyCube> energyCubes = new ArrayList<>();
+
+    @ManyToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    private List<Checkpoint> checkpoints = new ArrayList<>();
 
     public Player(String name, User user) {
         super();
@@ -130,5 +132,17 @@ public class Player extends BoardElement { // aka the robot
 
     public void setEnergyCubes(List<EnergyCube> energyCubes) {
         this.energyCubes = energyCubes;
+    }
+
+    public List<Integer> getCheckpointsCollected() {
+        return checkpoints.stream().map(Checkpoint::getNumber).toList();
+    }
+
+    public int getCheckpointsCollectedCount() {
+        return checkpoints.size();
+    }
+
+    public void addCheckpoint(Checkpoint checkpoint) {
+        this.checkpoints.add(checkpoint);
     }
 }

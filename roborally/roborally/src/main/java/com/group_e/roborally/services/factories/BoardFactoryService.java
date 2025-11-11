@@ -46,6 +46,8 @@ public class BoardFactoryService {
         Board board = boardService.createBoardForTheGame(game, 13, 10);
         board.setBoardType(BoardType.RISKY_CROSSING);
 
+        board.setBoardCheckpointNo(2);
+
         board = boardService.setSecondarySpaces(board, 0, 2, 0, 9);
 
         boardService.setEnergySpaceOnPosition(board, 7,2);

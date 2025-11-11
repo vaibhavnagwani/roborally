@@ -1,5 +1,6 @@
 package com.group_e.roborally.services;
 
+import com.group_e.roborally.dtos.CheckpointEvent;
 import com.group_e.roborally.dtos.EnergyCubeEvent;
 import com.group_e.roborally.dtos.GameEvent;
 import com.group_e.roborally.dtos.RoundEvent;
@@ -57,5 +58,15 @@ public class WSService {
                 playerId.toString()
         );
         msg.convertAndSend("/topic/"+gameId+"/energy-cube/", event);
+    }
+
+    public void checkpointCollected(UUID gameId, UUID checkpointId, UUID playerId) {
+        CheckpointEvent event = new CheckpointEvent(
+                "CHECKPOINT_COLLECTED_EVENT",
+                gameId.toString(),
+                checkpointId.toString(),
+                playerId.toString()
+        );
+        msg.convertAndSend("/topic/"+gameId+"/checkpoint/", event);
     }
 }
