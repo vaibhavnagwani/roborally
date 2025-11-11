@@ -207,10 +207,16 @@ export default function Gamify() {
 
   const handleExecute = async () => {
     const playerHand = cardService.getPlayerHand(activePlayer!.id)
-    let selectedCards = registerSlots.filter((slot) => slot !== null).map((card) => ({
-      ...card,
-      selected: true,
-    })) as HandCard[]
+    const selectedCards = registerSlots.filter((slot) => slot !== null)
+    for (const sel of selectedCards) {
+      for (const card of playerHand) {
+        if (card.id === sel.id) {
+          card.selected = true
+          card.register = sel.register
+          break
+        }
+      }
+    }
 
     if (selectedCards.length < 5) {
       const usedCardIds = new Set(selectedCards.map((card) => card.id))
@@ -219,17 +225,22 @@ export default function Gamify() {
       const shuffledUnselected = [...unselectedCards].sort(() => Math.random() - 0.5)
       const autoSelected = shuffledUnselected.slice(0, neededCards).map((card: HandCard, i: number) => ({
         ...card,
-        selected: true,
         register: selectedCards.length + i + 1,
       }))
-      selectedCards = [...selectedCards, ...autoSelected]
+      for (const sel of autoSelected) {
+        for (const card of playerHand) {
+          if (card.id === sel.id) {
+            card.selected = true
+            card.register = sel.register
+            break
+          }
+        }
+      }
     }
-
-    const programming = cardService.getProgrammingCards(selectedCards)
 
     try {
       console.log(`Submitting programming cards for Player ${activePlayer!.id} to backend`)
-      await cardService.submitProgrammingCardsAsync(activePlayer!.id, selectedCards, routeGameId)
+      await cardService.submitProgrammingCardsAsync(activePlayer!.id, playerHand, routeGameId)
     } catch (err) {
       console.warn("Backend programming submit failed; continuing with local execution", err)
     }
