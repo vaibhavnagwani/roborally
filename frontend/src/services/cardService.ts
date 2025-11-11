@@ -108,7 +108,10 @@ class CardServiceImplementation implements CardService {
     // If a gameId is provided, prefer the canonical playermat endpoint to get random cards
     if (gameId) {
       try {
-        const res = await http.get<string[]>(`/api/playermat/random-cards`)
+        const res = await http.get<string[]>(`/api/playermat/random-cards`, {
+          params: { gameId: gameId, playerId: playerId },
+          headers: { 'Cache-Control': 'no-cache' }
+        })
         const cmds = res.data || []
         // Map server command enums to client card types
         const serverToClientMap: Record<string, string> = {
@@ -180,7 +183,14 @@ class CardServiceImplementation implements CardService {
           .map(c => ({ type: c.type, register: c.register }))
 
         const commands = selectedProgramming.map(p => clientToServerMap[p.type] ?? 'FORWARD')
-        const res = await http.post(`/api/playermat/${gameId}/players/${playerId}/register-cards`, commands)
+        const discarded = selectedCards
+          .filter(c => !c.selected)
+          .map(c => clientToServerMap[c.type] ?? 'FORWARD')
+
+        const res = await http.post(
+          `/api/playermat/${gameId}/players/${playerId}/register-cards`,
+          { selectedCards: commands, discardedCards: discarded }
+        )
         return res.data
       }
 

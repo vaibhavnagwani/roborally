@@ -32,6 +32,8 @@ export default function GameBoard({ board, players }: GameBoardProps) {
     GREEN: "var(--color-accent-green)",
     YELLOW: "var(--color-accent-yellow)",
     RED: "var(--color-accent-red)",
+    PINK: "var(--color-accent-pink)",
+    PURPLE: "var(--color-accent-purple)",
   }
 
   const getRotation = (orientation?: Direction) => {
@@ -50,7 +52,7 @@ export default function GameBoard({ board, players }: GameBoardProps) {
         const player = players.find(p => p.id === element.id || p.user?.id === element.userId)
         const color = (player?.color as Colour) ?? "BLUE"
         const heading = (player?.heading as Direction) ?? "EAST"
-      
+
         return <BoardPlayerVisual color={color} heading={heading} />
       }
 

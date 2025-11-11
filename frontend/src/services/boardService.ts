@@ -1,5 +1,5 @@
 import { http } from './http'
-import type { GameBoardResponse, Board, BoardPlayer, Position } from '@/types/api'
+import type { GameBoardResponse, Board, BoardPlayer } from '@/types/api'
 
 export const boardService = {
   // --- existing main board loader ---
@@ -10,24 +10,13 @@ export const boardService = {
     })
     const resp = res.data
 
-
-    let latestPositions: Position[] = []
-    try {
-      const posRes = await http.get<Position[]>('/api/board/latest_player_position', {
-        headers: { 'Cache-Control': 'no-cache', gameId: input.gameId }
-      })
-      latestPositions = posRes.data
-    } catch (err) {
-      console.warn('⚠️ Failed to fetch latest player positions:', err)
-    }
-
     const players: BoardPlayer[] = []
-    Object.entries(resp.colourUsers || {}).map(([color, user]) => {
-      if (user) {
+    Object.entries(resp.colourUsers || {}).map(([color, info]) => {
+      if (info) {
         const player: BoardPlayer = {
-          id: '',
-          user: user,
-          name: user.nickName,
+          id: info.playerId,
+          user: info.user,
+          name: info.user.nickName,
           color: color,
         }
         players.push(player)
@@ -44,8 +33,7 @@ export const boardService = {
       ownerId: resp.ownerId ?? undefined,
       status: resp.status ?? undefined,
       latestRoundId: resp.latestRoundId ?? undefined,
-      spaces: resp.spaces ?? undefined,
-      positions: latestPositions.length ? latestPositions : undefined, // ⬅️ attach live positions here
+      spaces: resp.spaces ?? undefined
     }
 
     return board
