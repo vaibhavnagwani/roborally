@@ -28,6 +28,7 @@
 //import java.util.UUID;
 //
 //import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+//import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 //import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 //
 ///**
@@ -94,8 +95,8 @@
 //        testGame = new Game(testUser, "Test Game", 8, 8, 4);
 //        testGame = gameRepository.save(testGame);
 //    }
-//
-//    // Test CREATE GAME endpoint protection
+
+    // Test CREATE GAME endpoint protection
 //    @Test
 //    public void testCreateGameWithoutAuthentication() throws Exception {
 //        CreateGameRequest request = new CreateGameRequest();
@@ -274,8 +275,8 @@
 //                .andExpect(status().isOk())
 //                .andExpect(jsonPath("$").isArray());
 //    }
-//
-//    // Test expired token handling
+
+    // Test expired token handling
 //    @Test
 //    public void testCreateGameWithExpiredToken() throws Exception {
 //        // Create an expired token (this is a simplified test - in real scenario you'd need to wait or mock time)
@@ -320,5 +321,23 @@
 //                .contentType(MediaType.APPLICATION_JSON)
 //                .content(objectMapper.writeValueAsString(request)))
 //                .andExpect(status().isUnauthorized());
+//    }
+//
+//    @Test
+//    public void testMovementHistoryEndpoint() throws Exception {
+//        User user = userRepository.findByUsername("testuser")
+//                .orElseGet(() -> {
+//                    User newUser = new User("testuser", "password", "nickname");
+//                    return userRepository.save(newUser);
+//                });
+//
+//        String jwt = jwtUtil.generateToken(user.getUsername());
+//        Game game = gameRepository.save(new Game(user, "Movement Test Game", 8, 8, 2));
+//
+//        mockMvc.perform(get("/api/movement/movementHistory")
+//                        .param("roundNumber", "1")
+//                        .header("Authorization", "Bearer " + jwt))
+//                .andDo(print())
+//                .andExpect(status().isOk());
 //    }
 //}

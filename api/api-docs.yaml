@@ -341,6 +341,53 @@ paths:
                   - POWER_UP
                   - AGAIN
                   - MOVE_BACKWARD
+
+  /api/movement/movementHistory:
+    get:
+      tags:
+        - movement-controller
+      summary: Get structured movement history for the latest round
+      operationId: getLatestMovementHistory
+      description: Returns a structured list of all player movements for the most recent round in the game.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  roundNumber:
+                    type: integer
+                    example: 3
+                  playerCount:
+                    type: integer
+                    example: 2
+                  players:
+                    type: object
+                    description: A mapping of player names to their recorded movements.
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          command:
+                            type: string
+                            example: FORWARD
+                          stepNumber:
+                            type: integer
+                            example: 2
+                          from:
+                            type: object
+                            properties:
+                              x: { type: integer, example: 1 }
+                              y: { type: integer, example: 1 }
+                          to:
+                            type: object
+                            properties:
+                              x: { type: integer, example: 1 }
+                              y: { type: integer, example: 2 }
+
   /api/health:
     get:
       tags:
