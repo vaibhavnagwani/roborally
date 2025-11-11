@@ -20,7 +20,9 @@ public class GetGameBoard {
     private List<SpaceDto> spaces;
 
     // NEW FIELD
-    private Map<Colour, User> colourUsers;
+//    private Map<Colour, User> colourUsers;
+//    private List<BoardPlayerRepresentationDto> colourUsers;
+    private Map<Colour, BoardPlayerRepresentationDto> colourUsers;
 
     public UUID getGameId() {
         return gameId;
@@ -94,11 +96,12 @@ public class GetGameBoard {
         this.latestRoundId = latestRoundId;
     }
 
-    public Map<Colour, User> getColourUsers() {
+
+    public Map<Colour, BoardPlayerRepresentationDto> getColourUsers() {
         return colourUsers;
     }
 
-    public void setColourUsers(Map<Colour, User> colourUsers) {
+    public void setColourUsers(Map<Colour, BoardPlayerRepresentationDto> colourUsers) {
         this.colourUsers = colourUsers;
     }
 }

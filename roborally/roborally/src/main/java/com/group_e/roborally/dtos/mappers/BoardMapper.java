@@ -2,6 +2,7 @@ package com.group_e.roborally.dtos.mappers;
 
 import com.group_e.roborally.dtos.BoardCellDto;
 import com.group_e.roborally.dtos.boardElementDtos.*;
+import com.group_e.roborally.dtos.responses.BoardPlayerRepresentationDto;
 import com.group_e.roborally.dtos.responses.GetGameBoard;
 import com.group_e.roborally.model.*;
 import org.mapstruct.Mapper;
@@ -130,25 +131,28 @@ public interface BoardMapper {
                 .orElse(null);
     }
 
-    default Map<Colour, User> toColourUsers(Board board) {
-        if (board.getColourSlots() == null) {
+    default Map<Colour, BoardPlayerRepresentationDto> toColourUsers(Board board) {
+        if (board.getColourSlots() == null || board.getColourSlots().isEmpty()) {
             return Map.of();
         }
 
-        Map<Colour, User> result = new EnumMap<>(Colour.class);
+        Map<Colour, BoardPlayerRepresentationDto> result = new EnumMap<>(Colour.class);
 
         for (PlayerColourMapping slot : board.getColourSlots()) {
-            if (slot.getColour() == null)
+            if (slot.getColour() == null || slot.getPlayer() == null)
                 continue;
 
-            User user = (slot.getPlayer() != null)
-                    ? slot.getPlayer().getUser()
-                    : null;
+            UUID playerId = slot.getPlayer().getId();
+            User user = slot.getPlayer().getUser();
 
-            result.put(slot.getColour(), user);
+            result.put(
+                    slot.getColour(),
+                    new BoardPlayerRepresentationDto(user, playerId)
+            );
         }
 
         return result;
     }
+
 
 }
