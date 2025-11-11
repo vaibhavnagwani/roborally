@@ -47,10 +47,10 @@ public class BoardElementService {
                 if(!isReached){
                     ((Player) element).addCheckpoint((Checkpoint) boardElement);
                     ((Checkpoint) boardElement).setReached(true);
+                    board.setBoardCheckpointNo(board.getBoardCheckpointNo() - 1);
+                    playerRepo.save(player);
                     boardElementRepo.save(boardElement);
                     boardRepo.save(board);
-                    playerRepo.save(player);
-                    board.setBoardCheckpointNo(board.getBoardCheckpointNo() - 1);
                     wsService.checkpointCollected(board.getGame().getId(), boardElement.getId(), element.getId());
                 }
             }
@@ -59,26 +59,22 @@ public class BoardElementService {
         }
     }
 
-    public List<Player> checkWinner (Board board, Space space, BoardElement element, List<Player> players, int stepNumber){
-        List<Player> winner = new ArrayList<>();
-        int mx_checkpoint = 0;
+    public boolean checkWinner (Board board, Space space, BoardElement element, List<Player> players, int stepNumber){
+        if (board.getBoardCheckpointNo() == 0) {
+            int mx_checkpoint = players.stream()
+                    .mapToInt(Player::getCheckpointsCollectedCount)
+                    .max()
+                    .orElse(0);
 
-        if(board.getBoardCheckpointNo() == 0){
-            for (Player player : players) {
-                mx_checkpoint = Math.max(mx_checkpoint, player.getCheckpointsCollectedCount());
-            }
-            for (Player player : players) {
-                if (player.getCheckpointsCollectedCount() == mx_checkpoint){
-                    winner.add(player);
-                }
-            }
+            List<String> winnerMessages = players.stream()
+                    .filter(p -> p.getCheckpointsCollectedCount() == mx_checkpoint)
+                    .map(p -> p.getName() + " has won the game with " + p.getCheckpointsCollectedCount() + " checkpoints collected!")
+                    .toList();
+
+            wsService.winnerSelected(board.getGame().getId(), winnerMessages);
+            return true;
         }
-
-        for(Player wn : winner){
-            wsService.winnerSelected(board.getGame().getId(), wn.getId());
-        }
-
-        return winner;
+        return false;
     }
 
     public BoardElement getElementOnPosition(Board board, int spacex, int spacey){

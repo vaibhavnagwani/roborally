@@ -158,7 +158,9 @@ public class BoardElementPositionService {
 
         boardElementService.checkForEnergyCubes(board, space, element, stepNumber);
         boardElementService.checkForCheckpoints(board, space, element, player, stepNumber);
-        boardElementService.checkWinner(board, space, element, players, stepNumber);
+        if(boardElementService.checkWinner(board, space, element, players, stepNumber)){
+            gameService.endGame(board.getGame().getId(), board.getGame().getOwner().getId());
+        }
 
         var boardElementPosition = new BoardElementPosition(element, space, roundNo, stepNumber, board);
 

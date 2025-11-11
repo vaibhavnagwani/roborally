@@ -185,7 +185,6 @@ public class GameService {
                 .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));
     }
 
-
     public Game endGame(UUID gameId, UUID userId) {
         Game game = gameRepo.findById(gameId).orElse(null);
         if(game != null && game.getOwner().getId().equals(userId)) {

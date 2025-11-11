@@ -1,9 +1,6 @@
 package com.group_e.roborally.services;
 
-import com.group_e.roborally.dtos.CheckpointEvent;
-import com.group_e.roborally.dtos.EnergyCubeEvent;
-import com.group_e.roborally.dtos.GameEvent;
-import com.group_e.roborally.dtos.RoundEvent;
+import com.group_e.roborally.dtos.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
@@ -11,6 +8,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import java.util.List;
 
 @Service
 public class WSService {
@@ -70,12 +68,11 @@ public class WSService {
         msg.convertAndSend("/topic/"+gameId+"/checkpoint/", event);
     }
 
-    public void winnerSelected(UUID gameId, UUID playerId) {
-        GameEvent event = new GameEvent(
+    public void winnerSelected(UUID gameId, List<String> winners) {
+        WinnerEvent event = new WinnerEvent(
                 "WINNER_SELECTED",
                 gameId.toString(),
-                playerId.toString(),
-                Instant.now()
+                winners
         );
         msg.convertAndSend("/topic/"+gameId+"/winner/", event);
     }
