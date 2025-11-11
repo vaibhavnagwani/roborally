@@ -29,12 +29,43 @@ public interface BoardMapper {
         var elements = board.getElements();
         var positions = board.getPositions();
 
+        // 1. Group positions by Player, find the newest position per player
+        //    (largest roundNo, then largest step)
+        Map<UUID, BoardElementPosition> latestPlayerPositions =
+                positions.stream()
+                        .filter(p -> p.getBoardElement() instanceof Player)
+                        .collect(Collectors.toMap(
+                                p -> ((Player)p.getBoardElement()).getId(),
+                                p -> p,
+                                (p1, p2) -> {
+                                    // choose latest by (roundNo, step)
+                                    if (p1.getRoundNo() > p2.getRoundNo()) return p1;
+                                    if (p1.getRoundNo() < p2.getRoundNo()) return p2;
+                                    return p1.getStep() >= p2.getStep() ? p1 : p2;
+                                }
+                        ));
+
+        // 2. Build a filtered list:
+        //    - keep all non-player positions
+        //    - keep only the latest position per player
+        List<BoardElementPosition> filtered =
+                positions.stream()
+                        .filter(pos -> {
+                            if (!(pos.getBoardElement() instanceof Player)) {
+                                return true; // keep non-player positions untouched
+                            }
+                            var player = (Player) pos.getBoardElement();
+                            var latest = latestPlayerPositions.get(player.getId());
+                            return pos == latest;
+                        })
+                        .toList();
+
+        // 3. Build spaces with filtered player positions
         return board.getSpaces()
                 .stream()
-                .map(space -> toSpaceDto(space, elements, positions))  // <-- right here
+                .map(space -> toSpaceDto(space, elements, filtered))
                 .toList();
     }
-
 
     default SpaceDto toSpaceDto(Space space, List<BoardElement> allElements, List<BoardElementPosition> positions) {
 
