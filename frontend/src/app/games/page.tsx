@@ -1,9 +1,8 @@
 "use client"
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { getUser } from '../services/auth'
-import type { User } from '@/types/api'
 import { useRouter } from 'next/navigation'
+import { useAuth } from '../contexts/AuthContext'
 import type { Game, JoinGameInput } from '@/types/api'
 import { gameService } from '@/services/gameService'
 import { wsClient } from '../services/websocket/wsClient'
@@ -19,21 +18,22 @@ function hasStatusPayload(p: unknown): p is { status: string } {
 const ITEMS_PER_PAGE = 10
 
 export default function AllGamesPage() {
+  const { user, isLoggedIn, isLoading } = useAuth()
+  const router = useRouter()
   const [games, setGames] = useState<Game[]>([])
   const [loading, setLoading] = useState(true)
-  const router = useRouter()
-  const [user, setUser] = useState<User | null | undefined>(undefined)
   const [remainingColours, setRemainingColours] = useState<Record<string, string[]>>({})
   const [showJoinableOnly, setShowJoinableOnly] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
 
   useEffect(() => {
-    setUser(getUser())
-  }, [])
+    if (!isLoading && !isLoggedIn) {
+      router.push('/login')
+    }
+  }, [isLoggedIn, isLoading, router])
 
   useEffect(() => {
-    if (user === undefined) return // still determining
-    if (!user) { router.replace('/login'); return }
+    if (!isLoggedIn || !user) return
 
     let active = true
     const load = async () => {
@@ -46,7 +46,7 @@ export default function AllGamesPage() {
     }
     load()
     return () => { active = false }
-  }, [router, user])
+  }, [isLoggedIn, user])
 
   useEffect(() => {
     if (!games.length) return
@@ -92,6 +92,8 @@ export default function AllGamesPage() {
   }, [games])
 
   async function joinGame(gameId: string) {
+    if (!user) return
+
     const coloursLeft = remainingColours[gameId] ?? []
     if (coloursLeft.length === 0) {
       alert('Game is full')
@@ -100,7 +102,7 @@ export default function AllGamesPage() {
 
     const randomColour = coloursLeft[Math.floor(Math.random() * coloursLeft.length)]
     const input: JoinGameInput = {
-      userId: user!.id,
+      userId: user.id,
       gameId,
       colour: randomColour
     }
@@ -138,15 +140,19 @@ export default function AllGamesPage() {
     setCurrentPage(page)
   }
 
+  if (isLoading || !user) {
+    return (
+      <div className={styles.container}>
+        <div className="text-center padding-large">Loading...</div>
+      </div>
+    )
+  }
+
   return (
     <div className={styles.container}>
       <div className={styles.header}>
         <h1>All Games</h1>
         <Link href="/games/create" className="btn btn-primary">Create Game</Link>
-      </div>
-      
-      <div className={styles.userInfo}>
-        {user && (<span>Welcome, <strong>{user.nickName}</strong></span>)}
       </div>
 
       <div className={styles.filterContainer}>
@@ -171,7 +177,7 @@ export default function AllGamesPage() {
         <>
           <GameList
             games={paginatedGames}
-            currentUser={user || null}
+            currentUser={user}
             onJoinGame={joinGame}
           />
           
