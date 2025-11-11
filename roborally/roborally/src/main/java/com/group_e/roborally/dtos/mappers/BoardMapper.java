@@ -25,45 +25,41 @@ public interface BoardMapper {
     @Mapping(target = "colourUsers", expression = "java(toColourUsers(board))")
     GetGameBoard gameBoardToGetGameBoard(Board board);
 
+
     default List<SpaceDto> buildBoardCells(Board board) {
         var elements = board.getElements();
         var positions = board.getPositions();
 
-        // 1. Group positions by Player, find the newest position per player
-        //    (largest roundNo, then largest step)
-        Map<UUID, BoardElementPosition> latestPlayerPositions =
-                positions.stream()
-                        .filter(p -> p.getBoardElement() instanceof Player)
-                        .collect(Collectors.toMap(
-                                p -> ((Player)p.getBoardElement()).getId(),
-                                p -> p,
-                                (p1, p2) -> {
-                                    // choose latest by (roundNo, step)
-                                    if (p1.getRoundNo() > p2.getRoundNo()) return p1;
-                                    if (p1.getRoundNo() < p2.getRoundNo()) return p2;
-                                    return p1.getStep() >= p2.getStep() ? p1 : p2;
-                                }
-                        ));
+        // store latest per player
+        Map<UUID, BoardElementPosition> latest = new HashMap<>();
 
-        // 2. Build a filtered list:
-        //    - keep all non-player positions
-        //    - keep only the latest position per player
-        List<BoardElementPosition> filtered =
-                positions.stream()
-                        .filter(pos -> {
-                            if (!(pos.getBoardElement() instanceof Player)) {
-                                return true; // keep non-player positions untouched
-                            }
-                            var player = (Player) pos.getBoardElement();
-                            var latest = latestPlayerPositions.get(player.getId());
-                            return pos == latest;
-                        })
-                        .toList();
+        // also store non-player positions directly
+        List<BoardElementPosition> nonPlayerPositions = new ArrayList<>();
 
-        // 3. Build spaces with filtered player positions
+        for (var pos : positions) {
+            var element = pos.getBoardElement();
+
+            if (element instanceof Player player) {
+                latest.merge(
+                        player.getId(),
+                        pos,
+                        (oldPos, newPos) -> {
+                            if (newPos.getRoundNo() > oldPos.getRoundNo()) return newPos;
+                            if (newPos.getRoundNo() < oldPos.getRoundNo()) return oldPos;
+                            return newPos.getStep() >= oldPos.getStep() ? newPos : oldPos;
+                        }
+                );
+            } else {
+                nonPlayerPositions.add(pos);
+            }
+        }
+
+        // Now merge latest player positions + non-player positions
+        nonPlayerPositions.addAll(latest.values());
+
         return board.getSpaces()
                 .stream()
-                .map(space -> toSpaceDto(space, elements, filtered))
+                .map(space -> toSpaceDto(space, elements, nonPlayerPositions))
                 .toList();
     }
 
