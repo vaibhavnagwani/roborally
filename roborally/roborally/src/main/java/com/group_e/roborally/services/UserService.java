@@ -104,4 +104,11 @@ public class UserService {
         User user = getUserById(id);
         userRepo.delete(user);
     }
+
+    /**
+     * Update user's data
+     */
+    public User saveUser(User user) {
+        return userRepo.save(user);
+    }
 }
