@@ -29,6 +29,7 @@ export default function NavBar() {
               Signed in as <strong>{user.nickName}</strong>
               <span style={{ fontSize: '0.85em', opacity: 0.7 }}> (@{user.username})</span>
             </span>
+            <Link href="/profile" className="btn" style={{ textDecoration: 'none' }}>Profile</Link>
             <button onClick={handleLogout} className="btn btn-secondary">Logout</button>
           </>
         ) : (
