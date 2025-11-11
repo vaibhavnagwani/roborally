@@ -7,6 +7,9 @@ import com.group_e.roborally.repositories.PlayerRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.ArrayList;
+
 @Service
 public class BoardElementService {
 
@@ -54,6 +57,28 @@ public class BoardElementService {
         }else{
             return;
         }
+    }
+
+    public List<Player> checkWinner (Board board, Space space, BoardElement element, List<Player> players, int stepNumber){
+        List<Player> winner = new ArrayList<>();
+        int mx_checkpoint = 0;
+
+        if(board.getBoardCheckpointNo() == 0){
+            for (Player player : players) {
+                mx_checkpoint = Math.max(mx_checkpoint, player.getCheckpointsCollectedCount());
+            }
+            for (Player player : players) {
+                if (player.getCheckpointsCollectedCount() == mx_checkpoint){
+                    winner.add(player);
+                }
+            }
+        }
+
+        for(Player wn : winner){
+            wsService.winnerSelected(board.getGame().getId(), wn.getId());
+        }
+
+        return winner;
     }
 
     public BoardElement getElementOnPosition(Board board, int spacex, int spacey){

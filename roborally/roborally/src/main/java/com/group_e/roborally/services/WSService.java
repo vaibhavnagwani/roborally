@@ -69,4 +69,14 @@ public class WSService {
         );
         msg.convertAndSend("/topic/"+gameId+"/checkpoint/", event);
     }
+
+    public void winnerSelected(UUID gameId, UUID playerId) {
+        GameEvent event = new GameEvent(
+                "WINNER_SELECTED",
+                gameId.toString(),
+                playerId.toString(),
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/"+gameId+"/winner/", event);
+    }
 }
