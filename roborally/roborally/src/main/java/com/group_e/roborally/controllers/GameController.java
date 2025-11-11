@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -46,7 +47,7 @@ public class GameController {
             CreateGameResponse dto = GameMapper.INSTANCE.toResponse(game);
             return ResponseEntity.ok(dto);
         } catch (Exception e) {
-            throw new RuntimeException("User not found with ID: " + request.getUserId());
+            throw new RuntimeException("Failed to create game", e);
         }
 
     }
@@ -94,9 +95,21 @@ public class GameController {
 
 
     @GetMapping("/getAllGames")
-    public ResponseEntity<List<Game>>getAllGames() {
+    public ResponseEntity<List<CreateGameResponse>>getAllGames() {
         try {
-          return ResponseEntity.ok(gameService.getAllGames());
+            List<CreateGameResponse> list = new ArrayList<>();
+            var allGames = gameService.getAllGames();
+
+            if(allGames.isEmpty()){
+                return ResponseEntity.badRequest().body(list);
+            }
+
+            for(Game game : allGames){
+                CreateGameResponse dto = GameMapper.INSTANCE.toResponse(game);
+                list.add(dto);
+            }
+
+          return ResponseEntity.ok(list);
         } catch (Exception e) {
             throw new RuntimeException("No games found");
         }
