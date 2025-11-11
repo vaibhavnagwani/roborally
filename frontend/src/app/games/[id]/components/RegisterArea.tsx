@@ -1,7 +1,7 @@
 "use client"
 
 import { type HandCard } from "@/types/cards"
-import { BoardPlayer } from "@/types/api"
+import { BoardPlayer, Colour } from "@/types/api"
 
 interface RegisterAreaProps {
   activePlayer: BoardPlayer | null
@@ -11,21 +11,23 @@ interface RegisterAreaProps {
   onCardReorder: (fromSlot: number, toSlot: number) => void
 }
 
-export default function RegisterArea({ 
-  activePlayer, 
-  registerSlots, 
-  onCardDrop, 
-  onCardRemove, 
-  onCardReorder 
+export default function RegisterArea({
+  activePlayer,
+  registerSlots,
+  onCardDrop,
+  onCardRemove,
+  onCardReorder
 }: RegisterAreaProps) {
   if (!activePlayer) return null
 
   // Unique colors for each player from styleguide
-  const playerColors = {
+  const playerColors: Record<Colour, string> = {
     'BLUE': "var(--color-accent-blue)",
     'GREEN': "var(--color-accent-green)",
     'YELLOW': "var(--color-accent-yellow)",
     'RED': "var(--color-accent-red)",
+    'PINK': "var(--color-accent-pink)",
+    'PURPLE': "var(--color-accent-purple)",
   }
 
   const playerColor = playerColors[activePlayer.color as keyof typeof playerColors]
@@ -90,11 +92,11 @@ export default function RegisterArea({
               height: "150px",
               minHeight: "150px",
               position: "relative",
-              backgroundColor: card 
-                ? `${playerColor}20` 
+              backgroundColor: card
+                ? `${playerColor}20`
                 : "var(--color-bg-secondary)",
-              border: card 
-                ? `2px solid ${playerColor}` 
+              border: card
+                ? `2px solid ${playerColor}`
                 : `2px dashed ${playerColor}40`,
               borderRadius: "8px",
               display: "flex",

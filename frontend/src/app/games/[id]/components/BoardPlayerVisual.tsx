@@ -14,13 +14,15 @@ const playerColors: Record<Colour, string> = {
   GREEN: "var(--color-accent-green)",
   YELLOW: "var(--color-accent-yellow)",
   RED: "var(--color-accent-red)",
+  PINK: "var(--color-accent-pink)",
+  PURPLE: "var(--color-accent-purple)",
 }
 
 const getRotation = (heading: Direction): string => {
   const map: Record<Direction, string> = {
-    SOUTH: "rotate(0deg)",
+    SOUTH: "rotate(180deg)",
     EAST: "rotate(90deg)",
-    NORTH: "rotate(180deg)",
+    NORTH: "rotate(0deg)",
     WEST: "rotate(-90deg)",
   }
   return map[heading] || "rotate(90deg)"
@@ -47,12 +49,12 @@ export default function BoardPlayer({ color, heading }: BoardPlayerProps) {
     >
       <defs>
         <filter id="glow">
-          <feGaussianBlur stdDeviation="3" result="blur"/>
-          <feFlood floodColor="currentColor" floodOpacity="0.8"/>
-          <feComposite in2="blur" operator="in"/>
+          <feGaussianBlur stdDeviation="3" result="blur" />
+          <feFlood floodColor="currentColor" floodOpacity="0.8" />
+          <feComposite in2="blur" operator="in" />
           <feMerge>
-            <feMergeNode/>
-            <feMergeNode in="SourceGraphic"/>
+            <feMergeNode />
+            <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
       </defs>

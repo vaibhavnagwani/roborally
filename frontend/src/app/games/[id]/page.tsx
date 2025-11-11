@@ -7,7 +7,7 @@ import { cardService, type HandCard } from "@/services/cardService"
 import { GameExecutionService } from "./services/gameExecutionService"
 import { GameBoard, RobotControls, PlayerHand, RegisterArea, ExecuteButton, EndGameButton, GameEndedModal } from "./components"
 import { getSession } from "@/app/services/auth"
-import type { UserSession } from "@/types/api"
+import type { Colour, UserSession } from "@/types/api"
 import { useRouter, useParams } from "next/navigation"
 import { boardService } from "@/services/boardService"
 import { Board, BoardPlayer } from "@/types/api"
@@ -29,7 +29,7 @@ export default function Gamify() {
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
   const [gameEnded, setGameEnded] = useState(false)
   const router = useRouter()
-  
+
   function hasStatusPayload(p: unknown): p is { status: string } {
     return typeof p === "object" && p !== null && typeof (p as Record<string, unknown>).status === "string"
   }
@@ -49,102 +49,63 @@ export default function Gamify() {
   }
 
   useEffect(() => {
+    if (user === undefined) return
+
     const unsubscribeCallbacks: (() => void)[] = []
-  
+
     const unsubscribeGame = wsClient.subscribeToGame(routeGameId, (event) => {
-      console.log(`Game Event for ${routeGameId}:`, event)
-  
+      console.log(`📡 Game Event for ${routeGameId}:`, event)
+
       if (event.type === "GAME_STATUS_CHANGED" && hasStatusPayload(event.payload)) {
         const payload = event.payload as { status: string }
-        console.log("Game Status Changed:", {
+        console.log("🎮 Game Status Changed:", {
           gameId: event.gameId,
           status: payload.status,
         })
-  
+
         if (payload.status) {
           setBoard((prev) => (prev ? { ...prev, status: payload.status } : prev))
         }
-  
+
         if (payload.status === "FINISHED" && user) {
           setGameEnded(true)
         }
       }
-  
+
       if (event.type === "GAME_ENDED" && user) {
         if (board && user.user.id !== board.ownerId) {
           setGameEnded(true)
         }
       }
-  
-      if (
-        event.type === "PLAYER_JOINED" ||
-        event.type === "GAME_STATUS_CHANGED" ||
-        event.type === "ROUND_PHASE_CHANGED"
-      ) {
-        console.log("Re-fetching board after WS event:", event.type)
-        boardService
-          .getBoard({ gameId: routeGameId })
-          .then((data) => {
-            setBoard(data)
-            console.log("Board updated from backend after", event.type)
-  
-            const gamePlayers: BoardPlayer[] = data.players ?? []
-            const spaces = data.spaces || []
-            const updatedPlayers: BoardPlayer[] = []
-  
-            for (const s of spaces) {
-              const els = Array.isArray(s.elements) ? s.elements : []
-              const playerElement = els.find((e) => e.type === "player")
-              if (playerElement) {
-                const gp = gamePlayers.find((gp) => gp.user?.id === playerElement.userId)
-                if (gp) {
-                  const startPos: [number, number] = [s.x, s.y]
-                  const headingKey = (gp.heading ?? "SOUTH") as keyof typeof orientations
-                  const fig = new Figure(orientations[headingKey], startPos, [
-                    data.width ?? 20,
-                    data.height ?? 8,
-                  ])
-                  updatedPlayers.push({ ...gp, id: playerElement.id, heading: headingKey, pion: fig })
-                }
-              }
-            }
-  
-            setPlayers(updatedPlayers)
-          })
-          .catch((err) => console.error("Failed to refresh board", err))
-      }
     })
     unsubscribeCallbacks.push(unsubscribeGame)
-  
+
     const unsubscribeRound = wsClient.subscribeToRound(routeGameId, async (event) => {
       console.log(`Round Event for game ${routeGameId}:`, event)
-  
+
       if (event.type === "ROUND_PHASE_CHANGED") {
         if (event.phase === "ACTIVATION") {
           try {
             await new Promise((resolve) => setTimeout(resolve, 3000))
             const data = await boardService.getBoard({ gameId: routeGameId })
             setBoard(data)
-  
+
             const gamePlayers: BoardPlayer[] = data.players ?? []
-            const playersFromBoard: BoardPlayer[] = gamePlayers.map((gp, idx) => {
-              const pos = (data.positions ?? [])
-                .filter((p) => p.boardElementId === gp.id)
-                .sort((a, b) => {
-                  if (b.roundNo !== a.roundNo) return b.roundNo - a.roundNo
-                  return b.step - a.step
-                })[0]
-              
-              // TRYING TO FIND THE LATEST PLAYER POSITION, BUT CAN NOT!
-              const startPos: [number, number] = pos ? [pos.space.x, pos.space.y] : [idx, idx]
-              const headingKey = (gp.heading ?? "SOUTH") as keyof typeof orientations
-              const fig = new Figure(orientations[headingKey], startPos, [
-                data.width ?? 20,
-                data.height ?? 8,
-              ])
-              return { ...gp, pion: fig }
-            })
-  
+
+            const playersFromBoard: BoardPlayer[] = []
+            const spaces = data.spaces || []
+            for (const s of spaces) {
+              const els = Array.isArray(s.elements) ? s.elements : []
+              const player = els.find(e => e.type === 'player')
+              if (player) {
+                const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
+                if (gp) {
+                  const direction = player.heading ?? 'SOUTH'
+                  playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+                }
+              }
+            }
+
             setPlayers(playersFromBoard)
           } catch (err) {
             console.error("Failed to fetch board on ACTIVATION phase", err)
@@ -155,80 +116,11 @@ export default function Gamify() {
       }
     })
     unsubscribeCallbacks.push(unsubscribeRound)
-  
+
     return () => {
       unsubscribeCallbacks.forEach((unsubscribe) => unsubscribe())
     }
   }, [routeGameId, user])
-
-  // useEffect(() => {
-  //   const unsubscribeCallbacks: (() => void)[] = []
-  //   const unsubscribeGame = wsClient.subscribeToGame(routeGameId, (event) => {
-  //     console.log(`📡 Game Event for ${routeGameId}:`, event)
-
-  //     if (event.type === "GAME_STATUS_CHANGED" && hasStatusPayload(event.payload)) {
-  //       const payload = event.payload as { status: string }
-  //       console.log("🎮 Game Status Changed:", {
-  //         gameId: event.gameId,
-  //         status: payload.status,
-  //       })
-  //       if (payload.status) {
-  //         setBoard((prev) => (prev ? { ...prev, status: payload.status } : prev))
-  //       }
-
-  //       if (payload.status === "FINISHED" && user) {
-  //         setGameEnded(true)
-  //       }
-  //     }
-
-  //     if (event.type === "GAME_ENDED" && user) {
-  //       if (board && user.user.id !== board.ownerId) {
-  //         setGameEnded(true)
-  //       }
-  //     }
-  //   })
-  //   unsubscribeCallbacks.push(unsubscribeGame)
-
-  //   const unsubscribeRound = wsClient.subscribeToRound(routeGameId, async (event) => {
-  //     console.log(`Round Event for game ${routeGameId}:`, event)
-
-  //     if (event.type === "ROUND_PHASE_CHANGED") {
-  //       if (event.phase === "ACTIVATION") {
-  //         try {
-  //           await new Promise((resolve) => setTimeout(resolve, 3000))
-  //           const data = await boardService.getBoard({ gameId: routeGameId })
-  //           setBoard(data)
-
-  //           const gamePlayers: BoardPlayer[] = data.players ?? []
-
-  //           const playersFromBoard: BoardPlayer[] = gamePlayers.map((gp, idx) => {
-  //             const pos = (data.positions ?? [])
-  //               .filter((p) => p.boardElementId === gp.id)
-  //               .sort((a, b) => {
-  //                 if (b.roundNo !== a.roundNo) return b.roundNo - a.roundNo
-  //                 return b.step - a.step
-  //               })[0]
-  //             const startPos: [number, number] = pos ? [pos.space.x, pos.space.y] : [idx, idx]
-  //             const headingKey = (gp.heading ?? "SOUTH") as keyof typeof orientations
-  //             const fig = new Figure(orientations[headingKey], startPos, [data.width ?? 20, data.height ?? 8])
-  //             return { ...gp, pion: fig }
-  //           })
-
-  //           setPlayers(playersFromBoard)
-  //         } catch (err) {
-  //           console.error("Failed to fetch board on ACTIVATION phase", err)
-  //         }
-  //       } else if (event.phase === "PROGRAMMING") {
-  //         setDisplayCards(true)
-  //       }
-  //     }
-  //   })
-  //   unsubscribeCallbacks.push(unsubscribeRound)
-
-  //   return () => {
-  //     unsubscribeCallbacks.forEach((unsubscribe) => unsubscribe())
-  //   }
-  // }, [routeGameId, user])
 
   useEffect(() => {
     setUser(getSession())
@@ -244,39 +136,32 @@ export default function Gamify() {
     let active = true
     const load = async () => {
       try {
-        console.log("Board gameId:", routeGameId)
         const data = await boardService.getBoard({ gameId: routeGameId })
-        console.log("Board from backend:", data)
-    
+
         if (active && data) {
           setBoard(data)
-    
+
           if (data.status === "FINISHED" && user && user.user.id !== data.ownerId) {
             setGameEnded(true)
           }
-    
+
           const gamePlayers: BoardPlayer[] = data.players ?? []
-          const positions = data.positions ?? []
-    
-          const playersFromBoard: BoardPlayer[] = gamePlayers.map((gp, idx) => {
-            const pos = positions
-              .filter(p => p.boardElementId === gp.id)
-              .sort((a, b) => {
-                if (b.roundNo !== a.roundNo) return b.roundNo - a.roundNo
-                return b.step - a.step
-              })[0]
-    
-            const startPos: [number, number] = pos ? [pos.space.x, pos.space.y] : [idx, idx]
-            const headingKey = (gp.heading ?? "SOUTH") as keyof typeof orientations
-            const fig = new Figure(
-              orientations[headingKey],
-              startPos,
-              [data.width ?? 20, data.height ?? 8]
-            )
-    
-            return { ...gp, pion: fig }
-          })
-    
+
+          const playersFromBoard: BoardPlayer[] = []
+          const spaces = data.spaces || []
+          for (const s of spaces) {
+            const els = Array.isArray(s.elements) ? s.elements : []
+            const player = els.find(e => e.type === 'player')
+            if (player) {
+              const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
+              if (gp) {
+                const direction = player.heading ?? 'SOUTH'
+                playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+              }
+            }
+          }
+
+
           setPlayers(playersFromBoard)
 
           const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
@@ -321,20 +206,6 @@ export default function Gamify() {
   }
 
   const handleExecute = async () => {
-    const playersCopy = players.map((p) => ({
-      ...p,
-      pion: Object.assign(Object.create(Object.getPrototypeOf(p.pion)), p.pion),
-    }))
-
-    const getOccupied = (excludePlayerId?: string) => {
-      const s = new Set<string>()
-      for (const pl of playersCopy) {
-        if (pl.id === excludePlayerId) continue
-        s.add(`${pl.pion.position[0]},${pl.pion.position[1]}`)
-      }
-      return s
-    }
-
     const playerHand = cardService.getPlayerHand(activePlayer!.id)
     let selectedCards = registerSlots.filter((slot) => slot !== null).map((card) => ({
       ...card,
@@ -504,20 +375,22 @@ export default function Gamify() {
             gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
           }}
         >
-          {players?.map((p,i) => {
+          {players?.map((p, i) => {
             const name = p.name
             const color = p.color
             const isActive = activePlayer?.id === p.id
-            const playerColors = {
+            const playerColors: Record<Colour, string> = {
               BLUE: "var(--color-accent-blue)",
               GREEN: "var(--color-accent-green)",
               YELLOW: "var(--color-accent-yellow)",
               RED: "var(--color-accent-red)",
+              PINK: "var(--color-accent-pink)",
+              PURPLE: "var(--color-accent-purple)",
             }
 
             return (
               <div
-                key={`player-${p.id || i}`} 
+                key={`player-${p.id || i}`}
                 title={name}
                 style={{
                   display: "flex",

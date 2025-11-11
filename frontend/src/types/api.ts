@@ -74,14 +74,15 @@ export type Board = {
 
 export type BoardElement = {
   id: UUID
-  colour?: string
+  colour?: Colour
   name?: string
   userId?: UUID | null
   type?: string
   number?: number // For checkpoint sequence number
   player?: BoardElement // For gear elements
-  wallPositions: string // For wall elements
+  wallPositions?: string // For wall elements
   direction?: string // For conveyor belts
+  heading?: string // For player elements
 }
 
 export type Game = {
@@ -116,7 +117,7 @@ export type GameBoardResponse = {
   height: number
   width: number
   boardName: string
-  colourUsers: Record<string, User | null>
+  colourUsers: Partial<Record<Colour, { user: User; playerId: UUID } | null>>
   spaces: Space[]
   ownerId: string
   status: string
@@ -177,7 +178,7 @@ export type ProfileError = {
 }
 
 export type Direction = "NORTH" | "SOUTH" | "EAST" | "WEST"
-export type Colour = "BLUE" | "RED" | "GREEN" | "YELLOW"
+export type Colour = "BLUE" | "RED" | "GREEN" | "YELLOW" | "PINK" | "PURPLE"
 export type ElementType = "player" | "wall" | "conveyor" | "laser" | "energy_cube" | "gear"
 
 
