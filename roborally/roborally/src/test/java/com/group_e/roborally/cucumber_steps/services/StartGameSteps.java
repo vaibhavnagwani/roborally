@@ -10,6 +10,7 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import jakarta.transaction.Transactional;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -59,7 +60,7 @@ public class StartGameSteps {
 
     @And("the host has created a new game with the name {string}, dimensions {int} x {int}, and a maximum of {int} players using the GameService")
     public void theHostHasCreatedANewGameWithTheNameDimensionsXAndAMaximumOfPlayersUsingTheGameService(String arg0, int arg1, int arg2, int arg3) {
-        game = gameService.createGame(host.getId(), arg0, arg3, BoardType.HIGH_OCTANE);
+        game = gameService.createGame(host.getId(), arg0, arg3, BoardType.RISKY_CROSSING);
     }
 
     @And("the game has a player with the name {string}")
@@ -115,19 +116,26 @@ public class StartGameSteps {
 
 
     @After
+    @Transactional
     public void removeNewlyCreatedUser() {
+        if (game != null) {
+            try {
+                // Refresh the game entity to get the latest version before deleting
+                Game gameToDelete = gameService.getGameById(game.getId());
+                if (gameToDelete != null) {
+                    gameService.deleteGame(gameToDelete);
+                }
+            } catch (Exception e) {
+                System.err.println("Could not clean up game: " + e.getMessage());
+            } finally {
+                game = null;
+            }
+        }
         if (host != null) {
             userService.removeUser(host);
             host = null;
         }
-        if (guest != null) {
-            userService.removeUser(guest);
-            guest = null;
-        }
-        if(game != null) {
-            gameService.deleteGame(game);
-            game = null;
-        }
+
     }
 
 

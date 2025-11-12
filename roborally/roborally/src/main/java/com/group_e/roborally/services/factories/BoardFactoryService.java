@@ -30,13 +30,6 @@ public class BoardFactoryService {
         return null;
     }
 
-//    private Board addElement(Board board, BoardElement element, int x, int y) {
-//        element.setBoard(board);
-//        board.addElement(element);
-//        element = boardElementRepo.save(element);
-//        return boardElementPositionService.setElementOnPosition(board, element, x, y);
-//    }
-
     private void addElement(Board board, BoardElement element, int x, int y) {
         element.setBoard(board);
 
@@ -54,6 +47,14 @@ public class BoardFactoryService {
         board.setBoardType(BoardType.RISKY_CROSSING);
 
         board = boardService.setSecondarySpaces(board, 0, 2, 0, 9);
+
+        boardService.setEnergySpaceOnPosition(board, 7,2);
+        boardService.setEnergySpaceOnPosition(board, 6,5);
+        boardService.setEnergySpaceOnPosition(board, 9,4);
+
+        addElement(board, new EnergyCube(), 7,2);
+        addElement(board, new EnergyCube(), 6,5);
+        addElement(board, new EnergyCube(), 9,4);
 
         // Gears
         addElement(board, new Gear(), 1, 1);
@@ -143,7 +144,7 @@ public class BoardFactoryService {
 
         addElement(board, new PriorityAntenna(), 0, 4);
 
-        boardRepo.save(board);
+        board = boardRepo.save(board);
 
         return board;
     }

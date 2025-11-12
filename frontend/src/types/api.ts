@@ -69,6 +69,7 @@ export type Board = {
   ownerId?: UUID
   checkpoints?: CheckpointData[]
   latestRoundId?: UUID
+  spaces?: Space[]
 }
 
 export type BoardElement = {
@@ -76,8 +77,11 @@ export type BoardElement = {
   colour?: string
   name?: string
   userId?: UUID | null
-  type?: string // For identifying checkpoints
+  type?: string
   number?: number // For checkpoint sequence number
+  player?: BoardElement // For gear elements
+  wallPositions: string // For wall elements
+  direction?: string // For conveyor belts
 }
 
 export type Game = {
@@ -87,9 +91,11 @@ export type Game = {
   board?: Board | null
   startedAt?: string | null
   rounds?: Array<{ id: UUID; roundNumber: number; startedAt: string }>
+  colourUsers?: Record<string, User | null>
+  name?: string
 }
 
-export type Space = { x: number; y: number; id: number }
+export type Space = { x: number; y: number; spaceType: string; elements: BoardElement[] }
 
 export type Position = {
   id: number
@@ -106,10 +112,8 @@ export type GameBoardResponse = {
   height: number
   width: number
   boardName: string
-  elements: Array<BoardElement & { heading?: string; boardElementId?: string; type?: string; number?: number }>
+  colourUsers: Record<string, User | null>
   spaces: Space[]
-  positions: Position[]
-  phase: unknown | null
   ownerId: string
   status: string
   latestRoundId: string
@@ -139,4 +143,32 @@ export type RoundPhaseChangedEvent = {
   roundId: string
   phase: string
   ts: string
+}
+
+// Profile Management Types
+export type UpdateProfileRequest = {
+  displayName?: string
+  currentPassword?: string
+  newPassword?: string
+}
+
+export type UpdateProfileResponse = {
+  user: User
+  message: string
+}
+
+export type DeleteAccountRequest = {
+  password: string
+  confirmation: string
+}
+
+export type DeleteAccountResponse = {
+  message: string
+}
+
+export type ProfileError = {
+  message: string
+  field?: string
+  code: string
+  timestamp: number
 }

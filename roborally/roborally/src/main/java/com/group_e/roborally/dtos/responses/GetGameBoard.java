@@ -1,8 +1,10 @@
 package com.group_e.roborally.dtos.responses;
 
+import com.group_e.roborally.dtos.boardElementDtos.SpaceDto;
 import com.group_e.roborally.model.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class GetGameBoard {
@@ -13,19 +15,14 @@ public class GetGameBoard {
     private int height;
     private int width;
     private String boardName;
-    private List<BoardElement> elements;
-    private List<Space> spaces;
-    private List<BoardElementPosition> positions;
-    private Phase phase;
     private UUID latestRoundId;
 
-    public UUID getLatestRoundId() {
-        return latestRoundId;
-    }
+    private List<SpaceDto> spaces;
 
-    public void setLatestRoundId(UUID latestRoundId) {
-        this.latestRoundId = latestRoundId;
-    }
+    // NEW FIELD
+//    private Map<Colour, User> colourUsers;
+//    private List<BoardPlayerRepresentationDto> colourUsers;
+    private Map<Colour, BoardPlayerRepresentationDto> colourUsers;
 
     public UUID getGameId() {
         return gameId;
@@ -41,6 +38,22 @@ public class GetGameBoard {
 
     public void setBoardId(UUID boardId) {
         this.boardId = boardId;
+    }
+
+    public UUID getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(UUID ownerId) {
+        this.ownerId = ownerId;
+    }
+
+    public GameStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(GameStatus status) {
+        this.status = status;
     }
 
     public int getHeight() {
@@ -67,51 +80,29 @@ public class GetGameBoard {
         this.boardName = boardName;
     }
 
-    public List<BoardElement> getElements() {
-        return elements;
-    }
-
-    public void setElements(List<BoardElement> elements) {
-        this.elements = elements;
-    }
-
-    public List<Space> getSpaces() {
+    public List<SpaceDto> getSpaces() {
         return spaces;
     }
 
-    public void setSpaces(List<Space> spaces) {
+    public void setSpaces(List<SpaceDto> spaces) {
         this.spaces = spaces;
     }
 
-    public List<BoardElementPosition> getPositions() {
-        return positions;
+    public UUID getLatestRoundId() {
+        return latestRoundId;
     }
 
-    public void setPositions(List<BoardElementPosition> positions) {
-        this.positions = positions;
+    public void setLatestRoundId(UUID latestRoundId) {
+        this.latestRoundId = latestRoundId;
     }
 
-    public Phase getPhase() {
-        return phase;
+
+    public Map<Colour, BoardPlayerRepresentationDto> getColourUsers() {
+        return colourUsers;
     }
 
-    public void setPhase(Phase phase) {
-        this.phase = phase;
-    }
-
-    public UUID getOwnerId() {
-        return ownerId;
-    }
-
-    public void setOwnerId(UUID ownerId) {
-        this.ownerId = ownerId;
-    }
-
-    public GameStatus getStatus() {
-        return status;
-    }
-
-    public void setStatus(GameStatus status) {
-        this.status = status;
+    public void setColourUsers(Map<Colour, BoardPlayerRepresentationDto> colourUsers) {
+        this.colourUsers = colourUsers;
     }
 }
+

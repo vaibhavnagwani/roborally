@@ -23,6 +23,8 @@ public class Movement {
     @ManyToOne
     private BoardElementPosition to;
 
+    private String playerName;
+
     // shows the order of this movement in the round.
     // Can be between 1 and 5
     private int orderInRound;
@@ -82,4 +84,8 @@ public class Movement {
     public void setOrderInRound(int orderInRound) {
         this.orderInRound = orderInRound;
     }
+
+    public void setPlayerName(String playerName) { this.playerName = playerName; }
+
+    public String getPlayerName() { return playerName; }
 }

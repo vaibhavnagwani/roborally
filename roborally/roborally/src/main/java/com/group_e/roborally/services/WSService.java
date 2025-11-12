@@ -1,5 +1,6 @@
 package com.group_e.roborally.services;
 
+import com.group_e.roborally.dtos.EnergyCubeEvent;
 import com.group_e.roborally.dtos.GameEvent;
 import com.group_e.roborally.dtos.RoundEvent;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +37,19 @@ public class WSService {
         gameStatusChanged(gameId, status);                           // new envelope
     }
 
+    public void userJoinedLobby(UUID gameId, UUID userId, String username) {
+        GameEvent event = new GameEvent(
+                "USER_JOINED_LOBBY",
+                gameId.toString(),
+                Map.of(
+                        "userId", userId.toString(),
+                        "username", username
+                ),
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/"+gameId+"/lobby/", event);
+    }
+
     public void roundPhaseChanged(UUID gameId, UUID roundId, String phase) {
         RoundEvent event = new RoundEvent(
                 "ROUND_PHASE_CHANGED",
@@ -46,5 +60,15 @@ public class WSService {
         );
 
         msg.convertAndSend("/topic/"+gameId+"/round-phase/", event);
+    }
+
+    public void energyCubeCollected(UUID gameId, UUID energyCubeId, UUID playerId) {
+        EnergyCubeEvent event = new EnergyCubeEvent(
+                "ENERGY_CUBE_COLLECTED_EVENT",
+                gameId.toString(),
+                energyCubeId.toString(),
+                playerId.toString()
+        );
+        msg.convertAndSend("/topic/"+gameId+"/energy-cube/", event);
     }
 }

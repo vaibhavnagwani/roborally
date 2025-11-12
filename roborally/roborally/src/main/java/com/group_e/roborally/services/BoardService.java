@@ -1,10 +1,7 @@
 package com.group_e.roborally.services;
 
 import com.group_e.roborally.model.*;
-import com.group_e.roborally.repositories.BoardElementRepo;
-import com.group_e.roborally.repositories.BoardRepo;
-import com.group_e.roborally.repositories.BoardElementPositionRepo;
-import com.group_e.roborally.repositories.GameRepo;
+import com.group_e.roborally.repositories.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +23,8 @@ public class BoardService {
     private BoardElementRepo boardElementRepo;
     @Autowired
     private GameRepo gameRepo;
+    @Autowired
+    private SpaceRepo spaceRepo;
 
     public Board createBoardForTheGame(Game game, int width, int height) {
         Board board = new Board(width, height, game.getName());
@@ -94,5 +93,12 @@ public class BoardService {
             }
         }
         return boardRepo.save(board);
+    }
+
+    public void setEnergySpaceOnPosition(Board board, int x, int y) {
+        var neededSpace = board.getSpaces().stream().filter(s -> s.getX() == x && s.getY() == y).findFirst().orElse(null);
+        neededSpace.setSpaceType(SpaceType.ENERGY);
+//        spaceRepo.save(neededSpace);
+        boardRepo.save(board);
     }
 }

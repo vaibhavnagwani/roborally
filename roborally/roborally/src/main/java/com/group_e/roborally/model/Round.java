@@ -99,4 +99,12 @@ public class Round {
     public void setId(UUID id) {
         this.id = id;
     }
+
+    public List<PlayerMat> getPlayerMats() {
+        return playerMats;
+    }
+
+    public void setPlayerMats(List<PlayerMat> playerMats) {
+        this.playerMats = playerMats;
+    }
 }

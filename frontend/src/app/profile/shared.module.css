@@ -1,0 +1,425 @@
+/* Shared styles for all profile forms */
+
+/* Container and layout */
+.container {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--color-bg-primary);
+  padding-top: var(--space-8);
+}
+
+.content {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+
+
+/* Header section */
+.header {
+  text-align: center;
+  margin-bottom: var(--space-4);
+}
+
+.title {
+  font-size: var(--text-4xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-3);
+  line-height: var(--leading-tight);
+}
+
+.subtitle {
+  font-size: var(--text-lg);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-relaxed);
+  margin: 0;
+}
+
+/* Form container */
+.formContainer {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-8);
+  box-shadow: var(--shadow-card);
+  transition: all var(--transition-base);
+}
+
+.formContainer:hover {
+  border-color: var(--color-border-accent);
+  box-shadow: var(--shadow-metallic);
+}
+
+/* Form styles */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.input {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-primary);
+  font-size: var(--text-sm);
+  transition: all var(--transition-base);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-accent-blue);
+  box-shadow: 0 0 0 3px rgba(200, 95%, 55%, 0.1);
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.inputError {
+  border-color: var(--color-error);
+}
+
+.inputError:focus {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px rgba(0, 70%, 55%, 0.1);
+}
+
+.inputValid {
+  border-color: var(--color-success);
+}
+
+.inputValid:focus {
+  border-color: var(--color-success);
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+}
+
+/* Field feedback */
+.fieldError {
+  font-size: var(--text-xs);
+  color: var(--color-error);
+  margin-top: var(--space-1);
+  animation: slideInUp 0.2s ease-out;
+}
+
+.fieldSuccess {
+  font-size: var(--text-xs);
+  color: var(--color-success);
+  margin-top: var(--space-1);
+  animation: slideInUp 0.2s ease-out;
+}
+
+.fieldHint {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin-top: var(--space-1);
+}
+
+/* Messages */
+.errorMessage {
+  padding: var(--space-3) var(--space-4);
+  background: rgba(0, 70%, 55%, 0.1);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-md);
+  color: var(--color-error);
+  font-size: var(--text-sm);
+  text-align: center;
+  animation: slideInDown 0.3s ease-out;
+}
+
+.successMessage {
+  padding: var(--space-3) var(--space-4);
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius-md);
+  color: var(--color-success);
+  font-size: var(--text-sm);
+  text-align: center;
+  animation: slideInDown 0.3s ease-out;
+}
+
+/* Password strength indicator */
+.passwordStrength {
+  margin-top: var(--space-2);
+}
+
+.strengthMeter {
+  width: 100%;
+  height: 4px;
+  background: var(--color-border-light);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  margin-bottom: var(--space-2);
+}
+
+.strengthBar {
+  height: 100%;
+  transition: all var(--transition-base);
+  border-radius: var(--radius-full);
+}
+
+.strength0 {
+  background: var(--color-error);
+}
+
+.strength1 {
+  background: var(--color-error);
+}
+
+.strength2 {
+  background: var(--color-warning);
+}
+
+.strength3 {
+  background: var(--color-accent-yellow);
+}
+
+.strength4 {
+  background: var(--color-success);
+}
+
+.strengthText {
+  font-size: var(--text-xs);
+}
+
+.strengthValid {
+  color: var(--color-success);
+  font-weight: var(--font-weight-medium);
+}
+
+.strengthWeak {
+  color: var(--color-text-muted);
+}
+
+/* Form actions */
+.formActions {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-light);
+}
+
+.cancelButton,
+.saveButton,
+.deleteButton {
+  padding: var(--space-3) var(--space-6);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  min-width: 120px;
+  position: relative;
+  overflow: hidden;
+  transition: all var(--transition-base);
+}
+
+.cancelButton:disabled,
+.saveButton:disabled,
+.deleteButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+
+
+/* Animations */
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsive design */
+@media (max-width: 640px) {
+  .container {
+    padding: var(--space-2);
+    align-items: flex-start;
+    padding-top: var(--space-6);
+  }
+
+  .content {
+    gap: var(--space-6);
+  }
+
+  .title {
+    font-size: var(--text-3xl);
+  }
+
+  .subtitle {
+    font-size: var(--text-base);
+  }
+
+  .formContainer {
+    padding: var(--space-6);
+  }
+
+  .formActions {
+    flex-direction: column-reverse;
+    gap: var(--space-2);
+  }
+
+  .cancelButton,
+  .saveButton,
+  .deleteButton {
+    width: 100%;
+    min-width: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: var(--space-2);
+  }
+
+  .title {
+    font-size: var(--text-2xl);
+  }
+
+  .formContainer {
+    padding: var(--space-4);
+  }
+
+  .form {
+    gap: var(--space-4);
+  }
+
+  .formGroup {
+    gap: var(--space-1);
+  }
+
+  .input {
+    padding: var(--space-3);
+  }
+
+  .formActions {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+  }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .input {
+    border-width: 2px;
+  }
+
+  .formContainer {
+    border-width: 2px;
+  }
+
+  .errorMessage,
+  .successMessage {
+    border-width: 2px;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+
+  .fieldError,
+  .errorMessage,
+  .fieldSuccess,
+  .successMessage {
+    animation: none;
+  }
+
+  .strengthBar {
+    transition: none;
+  }
+
+  .formContainer {
+    transition: none;
+  }
+}
+
+/* Focus management */
+.input:focus-visible {
+  outline: 2px solid var(--color-accent-blue);
+  outline-offset: 2px;
+}
+
+.cancelButton:focus-visible,
+.saveButton:focus-visible,
+.deleteButton:focus-visible {
+  outline: 2px solid var(--color-accent-blue);
+  outline-offset: 2px;
+}
+
+
+
+/* Interactive hover states */
+.input:hover:not(:disabled):not(:focus) {
+  border-color: var(--color-border-accent);
+  background: var(--color-surface-elevated);
+}
+
+.cancelButton:hover:not(:disabled) {
+  background: var(--color-surface-elevated);
+  border-color: var(--color-border-accent);
+  transform: translateY(-1px);
+}
+
+.saveButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-glow);
+}
+
+.deleteButton:hover:not(:disabled) {
+  background: var(--color-error-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
+}
+
+/* Dark theme enhancements */
+@media (prefers-color-scheme: dark) {
+  .formContainer {
+    background: var(--color-surface-elevated);
+  }
+}
