@@ -29,7 +29,7 @@ public class LobbyService {
         var getLobby = lobbyRepo.findById(lobby.getId()).orElseThrow(() -> new RuntimeException("Lobby not found"));
         getLobby.getPlayers().add(player);
         player.setLobby(getLobby);
-        if (getLobby.getPlayers().size() >= getLobby.getMaxPlayers()) {
+        if (getLobby.getPlayers().size() > getLobby.getMaxPlayers()) {
             throw new RuntimeException("Lobby is full");
         }
 

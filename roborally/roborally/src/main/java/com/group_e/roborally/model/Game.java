@@ -45,7 +45,7 @@ public class Game {
     @JsonIgnore
     private List<Round> rounds = new ArrayList<>();
 
-    @OneToOne
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "lobby_id")
     private Lobby lobby;
 

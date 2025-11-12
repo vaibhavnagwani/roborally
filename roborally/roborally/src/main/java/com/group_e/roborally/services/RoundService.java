@@ -74,6 +74,7 @@ public class RoundService {
 
         try {
             playerService.AddPlayerDiscardedCards(playerId, gameId,discardedCards);
+            playerService.AddPlayerDiscardedCards(playerId, gameId,selectedCards);
         } catch (Exception e) {
             throw new RuntimeException("Failed to discard cards: " + e.getMessage(), e);
         }

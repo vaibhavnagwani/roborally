@@ -7,6 +7,7 @@ import java.util.*;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.*;
 import com.group_e.roborally.services.factories.BoardFactoryService;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -63,9 +64,7 @@ public class GameService {
             user.addGame(game);
             userRepo.save(user);
 
-
             Lobby lobby = new Lobby();
-            lobby.setHost(user);
             lobby.setMaxPlayers(numberOfPlayers);
             lobby.setGame(game);
             lobby.setStatus(LobbyStatus.WAITING);

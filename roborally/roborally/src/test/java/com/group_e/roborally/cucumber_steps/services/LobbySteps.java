@@ -63,10 +63,12 @@ public class LobbySteps {
     @When("a user with name {string} joins the game lobby with name {string}")
     @Transactional
     public void aUserWithNameJoinsTheGameLobbyWithName(String arg0, String arg1) {
-        List<Colour> availableColours = gameService.getAvailableColours(game);
+        Game managedGame = gameService.getGameById(this.game.getId());
+        List<Colour> availableColours = gameService.getAvailableColours(managedGame);
         var pickedColour = availableColours.stream().findFirst().get();
-        gameService.joinGame(guest, game, pickedColour);
-        game = gameService.getGameById(game.getId()); // Refresh the game entity
+        gameService.joinGame(guest, managedGame, pickedColour);
+        // Refresh the local 'game' instance to reflect the changes for subsequent steps
+        this.game = gameService.getGameById(this.game.getId());
 
     }
 
@@ -80,15 +82,33 @@ public class LobbySteps {
 
 
 
+
     @After
+    @Transactional
     public void removeNewlyCreatedUser() {
+        // Clean up the game first to avoid constraint violations
+        if (game != null) {
+            try {
+                // Refresh the game entity to get the latest version before deleting
+                Game gameToDelete = gameService.getGameById(game.getId());
+                if (gameToDelete != null) {
+                    gameService.deleteGame(gameToDelete);
+                }
+            } catch (Exception e) {
+                System.err.println("Could not clean up game: " + e.getMessage());
+            } finally {
+                game = null;
+            }
+        }
+
+        // Clean up users
         if (host != null) {
             userService.removeUser(host);
             host = null;
         }
-        if(game != null) {
-            gameService.deleteGame(game);
-            game = null;
+        if (guest != null) {
+            userService.removeUser(guest);
+            guest = null;
         }
     }
 

@@ -18,9 +18,7 @@ public class Lobby {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @OneToOne
-    @JoinColumn(name = "host_id", referencedColumnName = "id")
-    private User host;
+
     @Enumerated(EnumType.STRING)
     private LobbyStatus status = LobbyStatus.WAITING;
 
@@ -31,8 +29,8 @@ public class Lobby {
     @OneToOne(mappedBy = "lobby")
     private Game game;
 
-    public Lobby(User host, Game game, int numberOfPlayers ) {
-        this.host = host;
+    public Lobby( Game game, int numberOfPlayers ) {
+
         this.maxPlayers = numberOfPlayers;
         this.game = game;
     }
@@ -50,13 +48,6 @@ public class Lobby {
         this.id = id;
     }
 
-    public User getHost() {
-        return host;
-    }
-
-    public void setHost(User host) {
-        this.host = host;
-    }
 
     public LobbyStatus getStatus() {
         return status;
