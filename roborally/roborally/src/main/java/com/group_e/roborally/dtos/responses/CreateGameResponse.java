@@ -1,12 +1,10 @@
 package com.group_e.roborally.dtos.responses;
 
-import com.group_e.roborally.model.Game;
-import com.group_e.roborally.model.GameStatus;
-import com.group_e.roborally.model.PlayerColourMapping;
-import com.group_e.roborally.model.User;
+import com.group_e.roborally.model.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class CreateGameResponse {
@@ -15,7 +13,8 @@ public class CreateGameResponse {
     private User owner;
     private int numberOfPlayers;
     private GameStatus status;
-    private List<PlayerColourMapping> colourSlots = new ArrayList<>();
+    private Map<Colour, User> colourUsers;
+//    private List<PlayerColourMapping> colourSlots = new ArrayList<>();
 
     public UUID getId() {
         return Id;
@@ -58,11 +57,11 @@ public class CreateGameResponse {
         this.status = status;
     }
 
-    public List<PlayerColourMapping> getColourSlots() {
-        return colourSlots;
+    public Map<Colour, User> getColourUsers() {
+        return colourUsers;
     }
 
-    public void setColourSlots(List<PlayerColourMapping> colourSlots) {
-        this.colourSlots = colourSlots;
+    public void setColourUsers(Map<Colour, User> colourUsers) {
+        this.colourUsers = colourUsers;
     }
 }

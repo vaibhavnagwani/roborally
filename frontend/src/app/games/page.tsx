@@ -25,8 +25,8 @@ export default function GamesPage() {
   }, [])
 
   const isPlayer = (g: Game, u: User) => {
-    const players = g.board?.elements ?? []
-    return players.some(p => p.userId === u.id)
+    const playerColours = g.colourUsers ?? {}
+    return Object.values(playerColours).some(p => p?.id === u.id)
   }
 
   useEffect(() => {
@@ -50,6 +50,7 @@ export default function GamesPage() {
     if (!games.length) return
     games.forEach(async (g) => {
       const colours = await gameService.listColours({ gameId: g.id })
+      console.log(`🎨 Remaining colours for game ${g.id}:`, colours)
       setRemainingColours(prev => ({ ...prev, [g.id]: colours }))
     })
   }, [games])
@@ -128,21 +129,18 @@ export default function GamesPage() {
         <table style={{ width: '100%', marginTop: 16, borderCollapse: 'collapse' }}>
           <thead>
             <tr>
-              <th style={{ textAlign: 'left', padding: 8 }}>ID</th>
+              <th style={{ textAlign: 'left', padding: 8 }}>Board</th>
               <th style={{ textAlign: 'left', padding: 8 }}>Status</th>
               <th style={{ textAlign: 'left', padding: 8 }}>Players</th>
-              <th style={{ textAlign: 'left', padding: 8 }}>Board</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
             {games.map((g) => {
               const id = g.id
-              const b = g.board ?? undefined
               const coloursLeft = remainingColours[id] ?? []
-              const nbPlayers = Array.isArray(b?.players) ? b!.players!.length : (g.numberOfPlayers ?? 0)
+              const nbPlayers = g.numberOfPlayers ?? 0
               const joined = nbPlayers - coloursLeft.length
-              const boardName = b?.boardName ?? '-'
               const isFull = coloursLeft.length === 0
               const ended = g.status === 'FINISHED'
 
@@ -154,20 +152,20 @@ export default function GamesPage() {
 
               return (
                 <tr key={id} style={{ borderTop: '1px solid #eee' }}>
-                  <td style={{ padding: 8, fontFamily: 'monospace' }}>{id}</td>
+                  <td style={{ padding: 8 }}>{g.name || '-'}</td>
                   <td style={{ padding: 8 }}>{g.status || '-'}</td>
                   <td style={{ padding: 8 }}>
                     {nbPlayers > 0 ? `${joined}/${nbPlayers}` : '-'}
                   </td>
-                  <td style={{ padding: 8 }}>{boardName}</td>
                   <td style={{ padding: 8 }}>
                     {user && isPlayer(g, user) ? (
                       <Link href={`/games/${id}`}>
-                        <button className="btn btn-secondary">Open</button>
+                        <button className="btn btn-secondary" style={{ float: 'right' }}>Open</button>
                       </Link>
                     ) : (g.status === 'LOBBY' &&
                       <button
                         className="btn btn-primary"
+                        style={{ float: 'right' }}
                         disabled={isFull}
                         onClick={async () => { joinGame(id) }}
                       >
@@ -179,7 +177,7 @@ export default function GamesPage() {
               )
             })}
             {!games.length && !loading && (
-              <tr><td colSpan={5} style={{ padding: 12, color: '#666' }}>No games yet. Create one.</td></tr>
+              <tr><td colSpan={4} style={{ padding: 12, color: '#666' }}>No games yet. Create one.</td></tr>
             )}
           </tbody>
         </table>
