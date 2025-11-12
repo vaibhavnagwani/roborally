@@ -11,6 +11,7 @@ export default function BoardLimit({ x, y }: BoardLimitProps) {
   return (
     <div
       style={{
+        zIndex: 2,
         position: "absolute",
         top: 0,
         right: 0,

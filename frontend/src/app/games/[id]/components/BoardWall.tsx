@@ -19,6 +19,7 @@ export default function BoardWall({ wallPositions }: BoardWallProps) {
   return (
     <div
       style={{
+        zIndex: 3,
         position: "absolute",
         background: "linear-gradient(145deg, #ffd700, #b8860b)",
         border: "1px solid #daa520",
