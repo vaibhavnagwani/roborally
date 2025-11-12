@@ -71,6 +71,31 @@ public class GameService {
         return null;
     }
 
+    public Game createGameWithCustomBoard(UUID userId, String name, int numberOfPlayers, Board board) {
+        try{
+            var user = userService.getUserById(userId);
+            Game game = new Game(user, name, numberOfPlayers);
+            game.setCreateTime(Instant.now());
+            gameRepo.save(game);
+
+            board.initColourSlots(numberOfPlayers);
+            board.setGame(game);
+            game.setBoard(board);
+
+            user.addGame(game);
+            userRepo.save(user);
+
+            gameRepo.save(game);
+            joinGame(user, game, null);
+
+            return game;
+        }
+        catch(Exception e){
+            e.printStackTrace();
+        }
+        return null;
+    }
+
     public Game startGame(UUID userId, UUID gameId) {
         Game game = gameRepo.findById(gameId)
                 .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));
@@ -131,6 +156,11 @@ public class GameService {
         }
 
         var board = game.getBoard();
+
+        if (board.getElements() == null || board.getElements().isEmpty()) {
+            throw new IllegalStateException("Board has no elements (gears) to assign starting positions!");
+        }
+
 
         var availableGear = board.getElements().stream()
                 .filter(e -> e instanceof Gear)                 // first ensure it's actually a Gear
