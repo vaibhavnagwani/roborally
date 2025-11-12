@@ -29,26 +29,6 @@ export default function GameBoard({ board, players }: GameBoardProps) {
     return a.x - b.x;
   });
 
-
-  const playerColors: Record<Colour, string> = {
-    BLUE: "var(--color-accent-blue)",
-    GREEN: "var(--color-accent-green)",
-    YELLOW: "var(--color-accent-yellow)",
-    RED: "var(--color-accent-red)",
-    PINK: "var(--color-accent-pink)",
-    PURPLE: "var(--color-accent-purple)",
-  }
-
-  const getRotation = (orientation?: Direction) => {
-    const map: Record<Direction, string> = {
-      SOUTH: "rotate(0deg)",
-      EAST: "rotate(90deg)",
-      NORTH: "rotate(180deg)",
-      WEST: "rotate(-90deg)",
-    }
-    return map[orientation ?? "SOUTH"]
-  }
-
   const renderElement = (element: BoardElement) => {
     switch (element.type) {
       case "player": {

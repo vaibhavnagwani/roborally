@@ -41,13 +41,6 @@ export default function Gamify() {
     }
   }, [])
 
-  const orientations = {
-    SOUTH: 0,
-    EAST: 1,
-    NORTH: 2,
-    WEST: 3,
-  }
-
   useEffect(() => {
     if (user === undefined) return
 
