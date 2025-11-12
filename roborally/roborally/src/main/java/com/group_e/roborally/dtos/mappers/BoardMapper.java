@@ -142,6 +142,14 @@ public interface BoardMapper {
             return dto;
         }
 
+        if (element instanceof Checkpoint){
+            CheckpointDto dto = new CheckpointDto();
+            dto.id = element.getId();
+            dto.type = "checkpoint";
+            dto.number = ((Checkpoint) element).getNumber();
+            return dto;
+        }
+
         // default
         BoardElementDto dto = new BoardElementDto(){};
         dto.id = element.getId();
