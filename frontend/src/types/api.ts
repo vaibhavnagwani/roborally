@@ -179,6 +179,6 @@ export type ProfileError = {
 
 export type Direction = "NORTH" | "SOUTH" | "EAST" | "WEST"
 export type Colour = "BLUE" | "RED" | "GREEN" | "YELLOW" | "PINK" | "PURPLE"
-export type ElementType = "player" | "wall" | "conveyor" | "laser" | "energy_cube" | "gear"
+export type ElementType = "player" | "wall" | "conveyor" | "laser" | "energy_cube" | "gear" | "checkpoint" | "reboot_token" | "priority_antenna"
 
 

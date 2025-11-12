@@ -8,6 +8,9 @@ import BoardEnergyCube from "./BoardEnergyCube"
 import BoardGear from "./BoardGear"
 import BoardPlayerVisual from "./BoardPlayerVisual"
 import BoardLimit from "./BoardLimit"
+import CheckpointTile from "./BoardCheckpoint"
+import RebootTokenTile from "./BoardRebootToken"
+import PriorityAntennaTile from "./BoardAntenna"
 
 
 
@@ -70,6 +73,16 @@ export default function GameBoard({ board, players }: GameBoardProps) {
 
       case "laser":
         return <BoardLaser direction={element.direction ?? "NORTH"} />
+
+      case "checkpoint":
+        const number = element.number ?? 1
+        return <CheckpointTile number={number} />
+
+      case "reboot_token":
+        return <RebootTokenTile />
+
+      case "priority_antenna":
+        return <PriorityAntennaTile />
 
       default:
         return null
