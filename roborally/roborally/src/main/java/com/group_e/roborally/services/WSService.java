@@ -37,6 +37,19 @@ public class WSService {
         gameStatusChanged(gameId, status);                           // new envelope
     }
 
+    public void userJoinedLobby(UUID gameId, UUID userId, String username) {
+        GameEvent event = new GameEvent(
+                "USER_JOINED_LOBBY",
+                gameId.toString(),
+                Map.of(
+                        "userId", userId.toString(),
+                        "username", username
+                ),
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/"+gameId+"/lobby/", event);
+    }
+
     public void roundPhaseChanged(UUID gameId, UUID roundId, String phase) {
         RoundEvent event = new RoundEvent(
                 "ROUND_PHASE_CHANGED",

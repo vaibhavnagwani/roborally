@@ -7,6 +7,7 @@ import java.util.*;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.*;
 import com.group_e.roborally.services.factories.BoardFactoryService;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,9 @@ public class GameService {
     private BoardRepo boardRepo;
 
     @Autowired
+    private LobbyService lobbyService;
+
+    @Autowired
     public GameService(@Lazy RoundService roundService) {
         this.roundService = roundService;
     }
@@ -59,6 +63,14 @@ public class GameService {
 
             user.addGame(game);
             userRepo.save(user);
+
+            Lobby lobby = new Lobby();
+            lobby.setMaxPlayers(numberOfPlayers);
+            lobby.setGame(game);
+            lobby.setStatus(LobbyStatus.WAITING);
+            lobbyService.createLobby(lobby);
+
+            game.setLobby(lobby);
 
             joinGame(user, game, null);
 
@@ -90,6 +102,7 @@ public class GameService {
         }
 
         game.setStatus(GameStatus.IN_PROGRESS);
+        game.getLobby().setStatus(LobbyStatus.IN_PROGRESS);
 
         var now = Instant.now();
 
@@ -139,6 +152,9 @@ public class GameService {
                 .findFirst()
                 .orElseThrow();
 
+
+
+
         Player newPlayer = new Player(user.getNickName(), user);
         newPlayer.setBoard(board);
 
@@ -149,8 +165,11 @@ public class GameService {
             board.assignPLayerToColour(newPlayer, colour);
         }
         newPlayer = playerService.createPlayer(newPlayer);
-
         playerService.generateDeckForPlayer(newPlayer, game);
+
+        lobbyService.joinLobby(game.getLobby(),newPlayer);
+        //push the msg to websocket
+        wsService.userJoinedLobby(game.getId(), user.getId(), user.getNickName());
 
         availableGear.setAssignedPlayer(newPlayer);
         boardElementRepo.save(availableGear);
@@ -190,6 +209,7 @@ public class GameService {
         Game game = gameRepo.findById(gameId).orElse(null);
         if(game != null && game.getOwner().getId().equals(userId)) {
             game.setStatus(GameStatus.FINISHED);
+            game.getLobby().setStatus(LobbyStatus.FINISHED);
             gameRepo.save(game);
             wsService.gameStatusChanged(gameId.toString(), GameStatus.FINISHED.toString());
         }

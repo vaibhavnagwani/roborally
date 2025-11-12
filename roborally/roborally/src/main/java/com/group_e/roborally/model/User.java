@@ -43,12 +43,17 @@ public class User {
     @Size(min = 2, max = 60, message = "Nickname must be between 2 and 60 characters")
     private String nickname;
 
+
+
+
     public User(String username, String password, String nickname) {
         this.username = username;
         this.password = password;
         this.nickname = nickname;
         this.games = new ArrayList<>();
     }
+
+
 
     public User() {
         this.games = new ArrayList<>();
@@ -97,4 +102,6 @@ public class User {
     public void setUsername(String username) { 
         this.username = username; 
     }
+
+
 }
