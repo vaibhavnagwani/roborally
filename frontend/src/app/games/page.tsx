@@ -52,7 +52,6 @@ export default function AllGamesPage() {
     if (!games.length) return
     games.forEach(async (g) => {
       const colours = await gameService.listColours({ gameId: g.id })
-      console.log(`🎨 Remaining colours for game ${g.id}:`, colours)
       setRemainingColours(prev => ({ ...prev, [g.id]: colours }))
     })
   }, [games])

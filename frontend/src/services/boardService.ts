@@ -1,20 +1,22 @@
 import { http } from './http'
-import type { GameBoardResponse, Board, BoardPlayer} from '@/types/api'
+import type { GameBoardResponse, Board, BoardPlayer } from '@/types/api'
 
 export const boardService = {
+  // --- existing main board loader ---
   getBoard: async (input: { gameId: string }): Promise<Board> => {
+
     const res = await http.get<GameBoardResponse>('/api/board/game_board', {
       headers: { 'Cache-Control': 'no-cache', gameId: input.gameId }
     })
     const resp = res.data
 
     const players: BoardPlayer[] = []
-    Object.entries(resp.colourUsers || {}).map(([color, user]) => {
-      if (user) {
+    Object.entries(resp.colourUsers || {}).map(([color, info]) => {
+      if (info) {
         const player: BoardPlayer = {
-          id: '',
-          user: user,
-          name: user.nickName,
+          id: info.playerId,
+          user: info.user,
+          name: info.user.nickName,
           color: color,
         }
         players.push(player)
@@ -31,7 +33,7 @@ export const boardService = {
       ownerId: resp.ownerId ?? undefined,
       status: resp.status ?? undefined,
       latestRoundId: resp.latestRoundId ?? undefined,
-      spaces: resp.spaces ?? undefined,
+      spaces: resp.spaces ?? undefined
     }
 
     return board

@@ -44,6 +44,14 @@
   --color-accent-teal: hsl(180, 50%, 45%);
   --color-accent-teal-hover: hsl(180, 50%, 55%);
   --color-accent-teal-light: hsl(180, 50%, 35%);
+
+  --color-accent-pink: hsl(330, 85%, 60%);
+  --color-accent-pink-hover: hsl(330, 85%, 70%);
+  --color-accent-pink-light: hsl(330, 85%, 50%);
+
+  --color-accent-purple: hsl(270, 80%, 65%);
+  --color-accent-purple-hover: hsl(270, 80%, 75%);
+  --color-accent-purple-light: hsl(270, 80%, 55%);
   
   /* Status Colors */
   --color-warning: hsl(38, 100%, 55%);

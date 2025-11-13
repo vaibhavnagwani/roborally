@@ -108,7 +108,10 @@ class CardServiceImplementation implements CardService {
     // If a gameId is provided, prefer the canonical playermat endpoint to get random cards
     if (gameId) {
       try {
-        const res = await http.get<string[]>(`/api/playermat/random-cards`)
+        const res = await http.get<string[]>(`/api/playermat/random-cards`, {
+          params: { gameId: gameId, playerId: playerId },
+          headers: { 'Cache-Control': 'no-cache' }
+        })
         const cmds = res.data || []
         // Map server command enums to client card types
         const serverToClientMap: Record<string, string> = {
@@ -151,14 +154,8 @@ class CardServiceImplementation implements CardService {
   }
 
   // Submit selected programming cards for a player to the backend
-  async submitProgrammingCardsAsync(playerId: string, selectedCards: HandCard[], gameId?: string): Promise<unknown> {
+  async submitProgrammingCardsAsync(playerId: string, playerHand: HandCard[], gameId?: string): Promise<unknown> {
     try {
-      const programming = selectedCards
-        .filter(c => c.selected)
-        .sort((a, b) => (a.register || 0) - (b.register || 0))
-        .map(c => ({ id: c.id, register: c.register }))
-
-      // If a gameId is provided, prefer canonical player-mat endpoint which expects an array of command enums
       if (gameId) {
         // Build a mapping from client card types to server enum values.
         const clientToServerMap: Record<string, string> = {
@@ -174,19 +171,21 @@ class CardServiceImplementation implements CardService {
         }
 
         // Convert selected cards -> server enum strings (ordered by register)
-        const selectedProgramming = selectedCards
+        const selectedProgramming = playerHand
           .filter(c => c.selected)
           .sort((a, b) => (a.register || 0) - (b.register || 0))
-          .map(c => ({ type: c.type, register: c.register }))
+          .map(c => clientToServerMap[c.type] ?? 'FORWARD')
 
-        const commands = selectedProgramming.map(p => clientToServerMap[p.type] ?? 'FORWARD')
-        const res = await http.post(`/api/playermat/${gameId}/players/${playerId}/register-cards`, commands)
+        const discarded = playerHand
+          .filter(c => !c.selected)
+          .map(c => clientToServerMap[c.type] ?? 'FORWARD')
+
+        const res = await http.post(
+          `/api/playermat/${gameId}/players/${playerId}/register-cards`,
+          { selectedCards: selectedProgramming, discardedCards: discarded }
+        )
         return res.data
       }
-
-      // Fallback to legacy endpoint
-      const res = await http.post(`/api/game/${playerId}/programming`, { cards: programming })
-      return res.data
     } catch (err) {
       console.error('Failed to submit programming cards to backend', err)
       throw err

@@ -143,4 +143,11 @@ public class Game {
         this.createTime = createTime;
     }
 
+    public Lobby getLobby() {
+        return lobby;
+    }
+
+    public void setLobby(Lobby lobby) {
+        this.lobby = lobby;
+    }
 }

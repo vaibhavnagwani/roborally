@@ -87,8 +87,8 @@ public class BoardFactoryService {
 
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.NORTH_NORTH),11, 9);
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.NORTH_NORTH),11, 8);
-        addElement(board, new ConveyorBelt(ConveyorBeltDirection.NORTH_WEST),11, 7);
-        addElement(board, new ConveyorBelt(ConveyorBeltDirection.WEST_WEST),12, 7);
+        addElement(board, new ConveyorBelt(ConveyorBeltDirection.NORTH_EAST),11, 7);
+        addElement(board, new ConveyorBelt(ConveyorBeltDirection.EAST_EAST),12, 7);
 
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.NORTH_NORTH),10, 0);
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.WEST_NORTH),10, 1);
@@ -127,7 +127,7 @@ public class BoardFactoryService {
 
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.NORTH),11, 4);
 
-        addElement(board, new ConveyorBelt(ConveyorBeltDirection.GO_NORTH_TURN_EAST),11, 3);
+        addElement(board, new ConveyorBelt(ConveyorBeltDirection.GO_NORTH_TURN_WEST),11, 3);
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.WEST),10, 3);
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.WEST),9, 3);
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.GO_SOUTH_TURN_EAST),8, 3);
@@ -136,9 +136,9 @@ public class BoardFactoryService {
 
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.GO_NORTH_TURN_WEST),8, 1);
 
-        addElement(board, new ConveyorBelt(ConveyorBeltDirection.WEST),2, 9);
+        addElement(board, new ConveyorBelt(ConveyorBeltDirection.EAST),2, 9);
 
-        addElement(board, new ConveyorBelt(ConveyorBeltDirection.WEST),2, 0);
+        addElement(board, new ConveyorBelt(ConveyorBeltDirection.EAST),2, 0);
 
         addElement(board, new RebootToken(), 4,9);
 
