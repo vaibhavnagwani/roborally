@@ -2,71 +2,40 @@ import Link from 'next/link'
 
 export default function Home() {
   return (
-    <div className="container" style={{ 
-      padding: 'var(--space-8) var(--space-6)',
-      minHeight: '100vh',
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'center',
-      alignItems: 'center'
-    }}>
+    <div className="hero-container">
       {/* Hero Section */}
-      <div className="text-center" style={{ maxWidth: '800px', marginBottom: 'var(--space-16)' }}>
-        <h1 className="animate-fade-in" style={{ 
-          marginBottom: 'var(--space-6)',
-          fontSize: 'var(--text-6xl)',
-          fontWeight: 'var(--font-weight-bold)',
-          color: 'var(--color-text-primary)'
-        }}>
-          Robo Rally
+      <div className="text-center hero-content">
+        {/* Robot Icon */}
+        <div className="animate-fade-in hero-icon">
+          🤖
+        </div>
+        
+        <h1 className="animate-fade-in hero-title">
+          RoboRally
         </h1>
         
-        <div style={{ 
-          width: '8rem', 
-          height: '0.25rem', 
-          backgroundColor: 'var(--color-accent-blue)', 
-          margin: '0 auto var(--space-8)',
-          borderRadius: 'var(--radius-full)'
-        }}></div>
+        <div className="hero-divider"></div>
+        
+        {/* Game Description */}
+        <p className="animate-slide-in-up hero-description">
+          Program your robot to navigate the factory floor! Race against other players, 
+          avoid obstacles, and be the first to reach all checkpoints in this strategic 
+          multiplayer board game.
+        </p>
       </div>
 
       {/* Action Buttons */}
-      <div className="flex flex-column" style={{ 
-        gap: 'var(--space-6)',
-        alignItems: 'center',
-        marginBottom: 'var(--space-16)'
-      }}>
-        <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap', justifyContent: 'center' }}>
-          <Link href="/login" className="btn btn-primary btn-lg" style={{ minWidth: '200px', textAlign: 'center' }}>
+      <div className="flex flex-column animate-slide-in-up hero-actions">
+        <div className="hero-actions-row">
+          <Link href="/login" className="btn btn-primary btn-xl btn-min-width btn-glow">
             Login
           </Link>
-          <Link href="/games" className="btn btn-secondary btn-lg" style={{ minWidth: '200px', textAlign: 'center' }}>
-            Games
+          <Link href="/signup" className="btn btn-success btn-xl btn-min-width">
+            Sign Up
           </Link>
         </div>
       </div>
 
-      {/* Style Guide Link */}
-      <div className="text-center" style={{ marginBottom: 'var(--space-8)' }}>
-        <Link
-          href="/styleguide"
-          className="btn btn-robot"
-          style={{ textDecoration: 'none' }}
-        >
-          View Style Guide
-        </Link>
-      </div>
-
-      {/* Footer */}
-      <footer className="text-center" style={{ 
-        padding: 'var(--space-8) 0', 
-        borderTop: '1px solid var(--color-border)',
-        width: '100%'
-      }}>
-        <p className="text-secondary">
-          Robo Rally - Group E
-        </p>
-      </footer>
     </div>
   );
 }

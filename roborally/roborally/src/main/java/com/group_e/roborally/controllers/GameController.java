@@ -101,7 +101,7 @@ public class GameController {
             var allGames = gameService.getAllGames();
 
             if(allGames.isEmpty()){
-                return ResponseEntity.badRequest().body(list);
+                return ResponseEntity.ok(list);
             }
 
             for(Game game : allGames){
