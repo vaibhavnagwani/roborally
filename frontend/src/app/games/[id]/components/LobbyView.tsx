@@ -1,0 +1,183 @@
+"use client"
+
+import { Board, BoardPlayer, Colour, UserSession } from "@/types/api"
+import { gameService } from "@/services/gameService"
+import { boardService } from "@/services/boardService"
+import { EndGameButton } from "./"
+
+interface LobbyViewProps {
+  board: Board
+  players: BoardPlayer[]
+  user: UserSession | null
+  gameId: string
+  onBoardUpdate: (board: Board, players: BoardPlayer[]) => void
+  onStartGame: (gameId: string) => void
+  onEndGame: () => void
+}
+
+export default function LobbyView({ board, players, user, gameId, onBoardUpdate, onStartGame, onEndGame }: LobbyViewProps) {
+  const isHost = user && board && user.user.id === board.ownerId
+
+  const playerColors: Record<Colour, string> = {
+    BLUE: "var(--color-accent-blue)",
+    GREEN: "var(--color-accent-green)",
+    YELLOW: "var(--color-accent-yellow)",
+    RED: "var(--color-accent-red)",
+    PINK: "var(--color-accent-pink)",
+    PURPLE: "var(--color-accent-purple)",
+  }
+
+  const handleKickPlayer = async (userId: string) => {
+    if (!isHost) return
+
+    if (!confirm("Are you sure you want to kick this player?")) {
+      return
+    }
+
+    try {
+      await gameService.kick({ gameId, playerId: userId })
+      // Refresh board data after kicking
+      const data = await boardService.getBoard({ gameId })
+      
+      const gamePlayers: BoardPlayer[] = data.players ?? []
+      const playersFromBoard: BoardPlayer[] = []
+      const spaces = data.spaces || []
+      
+      for (const s of spaces) {
+        const els = Array.isArray(s.elements) ? s.elements : []
+        const player = els.find(e => e.type === 'player')
+        if (player) {
+          const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
+          if (gp) {
+            const direction = player.heading ?? 'SOUTH'
+            playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+          }
+        }
+      }
+
+      onBoardUpdate(data, playersFromBoard)
+    } catch (error) {
+      console.error("Failed to kick player:", error)
+      alert("Failed to kick player. Please try again.")
+    }
+  }
+
+  return (
+    <div
+      className="container"
+      style={{
+        minHeight: "100vh",
+        padding: "var(--space-6) var(--space-2)",
+        maxWidth: "1400px",
+      }}
+    >
+      <h1 style={{ marginBottom: "var(--space-4)", fontSize: "2rem", textAlign: "center" }}>
+        Game Lobby
+      </h1>
+
+      {/* Players list */}
+      <div style={{ margin: "2rem 0" }}>
+        <h2 style={{ marginBottom: "var(--space-4)", fontSize: "1.5rem", textAlign: "center" }}>Players</h2>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "var(--space-4)",
+            justifyContent: "center",
+            alignItems: "flex-start",
+          }}
+        >
+          {players?.map((p, i) => {
+            const name = p.name
+            const color = p.color
+            const isCurrentUser = user && p.user?.id === user.user.id
+            const canKick = isHost && !isCurrentUser && p.user?.id
+
+            return (
+              <div
+                key={`player-${p.id || i}`}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "var(--space-2)",
+                  padding: "var(--space-3)",
+                  minWidth: "120px",
+                }}
+              >
+                <div
+                  style={{
+                    width: 60,
+                    height: 60,
+                    borderRadius: "50%",
+                    background:
+                      playerColors[(color ?? "BLUE") as keyof typeof playerColors] ??
+                      "var(--color-accent-blue)",
+                    border: isCurrentUser ? "3px solid var(--color-border-accent)" : "none",
+                    boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+                  }}
+                />
+                <div
+                  style={{
+                    fontSize: "0.9rem",
+                    fontWeight: isCurrentUser ? 700 : 600,
+                    textAlign: "center",
+                    wordBreak: "break-word",
+                    maxWidth: "120px",
+                  }}
+                >
+                  {name}
+                  {isCurrentUser ? " (You)" : ""}
+                </div>
+                {canKick && (
+                  <button
+                    className="btn btn-error btn-sm"
+                    onClick={() => handleKickPlayer(p.user!.id)}
+                    style={{
+                      marginTop: "var(--space-1)",
+                      fontSize: "0.75rem",
+                      padding: "0.25rem 0.5rem",
+                    }}
+                  >
+                    Kick
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Start Game Button - visible to host only */}
+      {isHost && players.length >= 2 && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem", margin: "2rem 0" }}>
+          <button className="btn btn-primary" onClick={() => onStartGame(gameId)}>
+            Start Game
+          </button>
+        </div>
+      )}
+
+      {/* End Game Button - visible to host only */}
+      {isHost && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", margin: "1rem 0" }}>
+          <EndGameButton isHost={true} gameId={gameId} onEndGame={onEndGame} />
+        </div>
+      )}
+
+      {/* Waiting message */}
+      <div
+        style={{
+          margin: "2rem 0",
+          padding: "1rem",
+          borderRadius: "6px",
+          background: "rgba(0,0,0,0.04)",
+          textAlign: "center",
+          fontSize: "1.25rem",
+        }}
+      >
+        Waiting for the game to start...
+      </div>
+    </div>
+  )
+}
+
