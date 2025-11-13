@@ -30,10 +30,12 @@ export default function Gamify() {
   const [gameEnded, setGameEnded] = useState(false)
   const router = useRouter()
 
+  // Narrower helper for WebSocket payloads used on this page
   function hasStatusPayload(p: unknown): p is { status: string } {
     return typeof p === "object" && p !== null && typeof (p as Record<string, unknown>).status === "string"
   }
 
+  // WebSocket connexion (once)
   useEffect(() => {
     wsClient.connect()
     return () => {
@@ -60,11 +62,13 @@ export default function Gamify() {
           setBoard((prev) => (prev ? { ...prev, status: payload.status } : prev))
         }
 
+        // Check if game was ended and current user is not the host
         if (payload.status === "FINISHED" && user) {
           setGameEnded(true)
         }
       }
 
+      // Handle explicit game ended event
       if (event.type === "GAME_ENDED" && user) {
         if (board && user.user.id !== board.ownerId) {
           setGameEnded(true)
@@ -74,11 +78,12 @@ export default function Gamify() {
     unsubscribeCallbacks.push(unsubscribeGame)
 
     const unsubscribeRound = wsClient.subscribeToRound(routeGameId, async (event) => {
-      console.log(`Round Event for game ${routeGameId}:`, event)
+      console.log(`📡 Round Event for game ${routeGameId}:`, event)
 
       if (event.type === "ROUND_PHASE_CHANGED") {
         if (event.phase === "ACTIVATION") {
           try {
+            // wait 3 seconds before proceeding (so animations/updates can settle)
             await new Promise((resolve) => setTimeout(resolve, 3000))
             const data = await boardService.getBoard({ gameId: routeGameId })
             setBoard(data)
@@ -119,12 +124,10 @@ export default function Gamify() {
     setUser(getSession())
   }, [])
 
+  // Initialize player hands when component mounts
   useEffect(() => {
-    if (user === undefined) return
-    if (!user) {
-      router.replace("/login")
-      return
-    }
+    if (user === undefined) return // still determining
+    if (!user) { router.replace('/login'); return }
 
     let active = true
     const load = async () => {
@@ -135,6 +138,7 @@ export default function Gamify() {
 
         setBoard(data)
 
+        // Check if game is finished and user is not the host
         if (data.status === "FINISHED" && user && user.user.id !== data.ownerId) {
           setGameEnded(true)
         }
@@ -175,9 +179,7 @@ export default function Gamify() {
       }
     }
     load()
-    return () => {
-      active = false
-    }
+    return () => { active = false }
   }, [routeGameId, router, user])
 
   const updatePlayer = (id: string, newPion: Figure) => {
@@ -211,10 +213,12 @@ export default function Gamify() {
       }
     }
 
+    // Auto-fill remaining cards if less than 5 selected
     if (selectedCards.length < 5) {
       const usedCardIds = new Set(selectedCards.map((card) => card.id))
       const unselectedCards = playerHand.filter((card: HandCard) => !usedCardIds.has(card.id))
       const neededCards = 5 - selectedCards.length
+      // Randomly select from unselected cards
       const shuffledUnselected = [...unselectedCards].sort(() => Math.random() - 0.5)
       const autoSelected = shuffledUnselected.slice(0, neededCards).map((card: HandCard, i: number) => ({
         ...card,
@@ -250,7 +254,7 @@ export default function Gamify() {
 
     const refreshedHand = cardService.getPlayerHand(activePlayer!.id)
     setPlayerHand(refreshedHand)
-    setRegisterSlots([null, null, null, null, null])
+    setRegisterSlots([null, null, null, null, null]) // Reset register slots
     setProgrammingLocked(false)
   }
 
@@ -260,13 +264,17 @@ export default function Gamify() {
     const card = playerHand.find((c) => c.id === cardId)
     if (!card) return
 
+    // Check if card is already in another slot
     const currentSlotIndex = registerSlots.findIndex((slot) => slot?.id === cardId)
 
     setRegisterSlots((prev) => {
       const newSlots = [...prev]
+      // Remove from current slot if exists
       if (currentSlotIndex !== -1) {
         newSlots[currentSlotIndex] = null
       }
+
+      // Add to new slot
       newSlots[slotIndex] = { ...card, register: slotIndex + 1 }
       return newSlots
     })
@@ -291,6 +299,7 @@ export default function Gamify() {
       newSlots[fromSlot] = newSlots[toSlot]
       newSlots[toSlot] = temp
 
+      // Update register numbers
       newSlots.forEach((slot, index) => {
         if (slot) {
           slot.register = index + 1
@@ -371,6 +380,7 @@ export default function Gamify() {
         maxWidth: "1400px",
       }}
     >
+      {/* Players list */}
       <div style={{ margin: "1rem 0" }}>
         <div
           style={{
@@ -437,6 +447,7 @@ export default function Gamify() {
         </div>
       </div>
 
+      {/* Game Board */}
       <GameBoard board={board!} players={players} />
 
       {user && board && user.user.id === board.ownerId && board.status === "LOBBY" && players.length >= 2 && (
@@ -455,6 +466,7 @@ export default function Gamify() {
         </div>
       )}
 
+      {/* End Game Button - visible to host only */}
       {user && board && user.user.id === board.ownerId && (
         <EndGameButton isHost={true} gameId={routeGameId} onEndGame={handleEndGame} />
       )}
@@ -488,6 +500,7 @@ export default function Gamify() {
         </div>
       )}
 
+      {/* Register Area */}
       {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
         <RegisterArea
           activePlayer={activePlayer}
@@ -498,14 +511,17 @@ export default function Gamify() {
         />
       )}
 
+      {/* Player Hand */}
       {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
         <PlayerHand activePlayer={activePlayer} playerHand={playerHand} registerSlots={registerSlots} />
       )}
 
+      {/* Execute Button */}
       {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
         <ExecuteButton registerSlots={registerSlots} onExecute={handleExecute} />
       )}
 
+      {/* Game Ended Modal */}
       <GameEndedModal isVisible={gameEnded} />
     </div>
   )
