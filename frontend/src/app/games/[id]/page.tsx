@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef} from "react"
 import Figure from "../pion"
 import { defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard } from "@/services/cardService"
@@ -14,12 +14,13 @@ import { Board, BoardPlayer } from "@/types/api"
 import { wsClient } from "@/app/services/websocket/wsClient"
 import { gameService } from "@/services/gameService"
 import { roundService } from "@/services/roundService"
+import { initPlayerPiles, drawHand, discardHand, resetDeck } from "@/services/cardSelector"
 
 export default function Gamify() {
   const params = useParams()
   const routeGameId = (params?.id as string) ?? defaultGameVariable.gameId
   const [loading, setLoading] = useState(true)
-  const [displayCards, setDisplayCards] = useState(true)
+  const [displayCards, setDisplayCards] = useState(false)
   const [board, setBoard] = useState<Board | null>(null)
   const [players, setPlayers] = useState<BoardPlayer[]>([])
   const [activePlayer, setActivePlayer] = useState<BoardPlayer | null>(null)
@@ -29,11 +30,20 @@ export default function Gamify() {
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
   const [gameEnded, setGameEnded] = useState(false)
   const router = useRouter()
+  const activePlayerRef = useRef<BoardPlayer | null>(null);
+ 
+  useEffect(() => {
+    activePlayerRef.current = activePlayer;
+  }, [activePlayer]);
 
   // Narrower helper for WebSocket payloads used on this page
   function hasStatusPayload(p: unknown): p is { status: string } {
     return typeof p === "object" && p !== null && typeof (p as Record<string, unknown>).status === "string"
   }
+
+  useEffect(() => {
+    activePlayerRef.current = activePlayer;
+  }, [activePlayer]);
 
   // WebSocket connexion (once)
   useEffect(() => {
@@ -109,7 +119,17 @@ export default function Gamify() {
             console.error("Failed to fetch board on ACTIVATION phase", err)
           }
         } else if (event.phase === "PROGRAMMING") {
-          setDisplayCards(true)
+          setDisplayCards(true);
+
+          const activeplayer = activePlayerRef.current;
+
+          if (activeplayer){
+            console.log("DRAWING NEW HAND FOR:", activeplayer.id)
+            const newHand = drawHand(activeplayer.id);
+            setPlayerHand(newHand);
+          } else {
+            console.log("NO active player")
+          }
         }
       }
     })
@@ -164,22 +184,34 @@ export default function Gamify() {
 
         const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
         if (player) {
-          setActivePlayer(player)
+          setActivePlayer(player);
 
-          try {
-            const initialHand = await cardService.getPlayerHandAsync(player.id, 9, routeGameId)
-            setPlayerHand(initialHand)
-          } catch {
-            const initialHand = cardService.getPlayerHand(player.id)
-            setPlayerHand(initialHand)
-          }
+          initPlayerPiles(player.id);
+          const initialHand  = drawHand(player.id)
+          setPlayerHand(initialHand);
+          setDisplayCards(true);
+
+
+          // try {
+          //   const initialHand = await cardService.getPlayerHandAsync(player.id, 9, routeGameId)
+          //   setPlayerHand(initialHand)
+          // } catch {
+          //   const initialHand = cardService.getPlayerHand(player.id)
+          //   setPlayerHand(initialHand)
+          // }
         }
       } finally {
         if (active) setLoading(false)
       }
     }
     load()
-    return () => { active = false }
+    return () => { 
+      active = false ;
+      const activeplayer = activePlayerRef.current;
+      if (activeplayer){
+        resetDeck(activeplayer.id);
+      }
+    }
   }, [routeGameId, router, user])
 
   const updatePlayer = (id: string, newPion: Figure) => {
@@ -201,62 +233,64 @@ export default function Gamify() {
   }
 
   const handleExecute = async () => {
-    const playerHand = cardService.getPlayerHand(activePlayer!.id)
-    const selectedCards = registerSlots.filter((slot) => slot !== null)
-    for (const sel of selectedCards) {
-      for (const card of playerHand) {
-        if (card.id === sel.id) {
-          card.selected = true
-          card.register = sel.register
-          break
-        }
-      }
-    }
 
-    // Auto-fill remaining cards if less than 5 selected
-    if (selectedCards.length < 5) {
-      const usedCardIds = new Set(selectedCards.map((card) => card.id))
-      const unselectedCards = playerHand.filter((card: HandCard) => !usedCardIds.has(card.id))
-      const neededCards = 5 - selectedCards.length
-      // Randomly select from unselected cards
-      const shuffledUnselected = [...unselectedCards].sort(() => Math.random() - 0.5)
-      const autoSelected = shuffledUnselected.slice(0, neededCards).map((card: HandCard, i: number) => ({
+    const hand = [...playerHand];
+  
+    const selectedCards = registerSlots.filter(slot => slot !== null);
+  
+
+    let updatedHand = hand.map(card => {
+      const sel = selectedCards.find(s => s.id === card.id);
+      if (!sel) return { ...card, selected: false, register: null };
+      return {
         ...card,
-        register: selectedCards.length + i + 1,
-      }))
-      for (const sel of autoSelected) {
-        for (const card of playerHand) {
-          if (card.id === sel.id) {
-            card.selected = true
-            card.register = sel.register
-            break
-          }
-        }
-      }
+        selected: true,
+        register: sel.register
+      };
+    });
+  
+    if (selectedCards.length < 5) {
+      const usedIds = new Set(selectedCards.map(c => c.id));
+      const unselected = updatedHand.filter(c => !usedIds.has(c.id));
+      const needed = 5 - selectedCards.length;
+  
+      const shuffled = [...unselected].sort(() => Math.random() - 0.5);
+      const autoSelected = shuffled.slice(0, needed).map((c, i) => ({
+        ...c,
+        register: selectedCards.length + i + 1
+      }));
+
+      updatedHand = updatedHand.map(card => {
+        const fill = autoSelected.find(a => a.id === card.id);
+        if (!fill) return card;
+        return {
+          ...card,
+          selected: true,
+          register: fill.register
+        };
+      });
     }
 
     try {
-      console.log(`Submitting programming cards for Player ${activePlayer!.id} to backend`)
-      await cardService.submitProgrammingCardsAsync(activePlayer!.id, playerHand, routeGameId)
+      await cardService.submitProgrammingCardsAsync(
+        activePlayer!.id,
+        updatedHand,
+        routeGameId
+      );
     } catch (err) {
-      console.warn("Backend programming submit failed; continuing with local execution", err)
+      console.warn("Backend error", err);
     }
-
-    setDisplayCards(false)
-
-    try {
-      const newHand = await cardService.getPlayerHandAsync(activePlayer!.id, 9, routeGameId)
-      cardService.updatePlayerHand(activePlayer!.id, newHand)
-    } catch {
-      const newHand = cardService.getPlayerHand(activePlayer!.id)
-      cardService.updatePlayerHand(activePlayer!.id, newHand)
-    }
-
-    const refreshedHand = cardService.getPlayerHand(activePlayer!.id)
-    setPlayerHand(refreshedHand)
-    setRegisterSlots([null, null, null, null, null]) // Reset register slots
-    setProgrammingLocked(false)
-  }
+  
+    setDisplayCards(false);
+  
+    discardHand(activePlayer!.id);
+    const newHand = drawHand(activePlayer!.id);
+    setPlayerHand(newHand);
+  
+    setRegisterSlots([null, null, null, null, null]);
+    setProgrammingLocked(false);
+  };
+  
 
   const handleCardDrop = (cardId: string, slotIndex: number) => {
     if (!activePlayer || isProgrammingLocked) return
