@@ -1,5 +1,3 @@
-"use client"
-
 import { Board, BoardPlayer, Direction, Colour, BoardElement } from "@/types/api"
 import ConveyorTile from "./BoardConveyor"
 import BoardLaser from "./BoardLaser"
@@ -11,8 +9,6 @@ import BoardLimit from "./BoardLimit"
 import CheckpointTile from "./BoardCheckpoint"
 import RebootTokenTile from "./BoardRebootToken"
 import PriorityAntennaTile from "./BoardAntenna"
-
-
 
 interface GameBoardProps {
   board: Board

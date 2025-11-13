@@ -1,7 +1,3 @@
-
-"use client"
-
-import React from "react"
 import { Direction } from "@/types/api"
 
 type BoardWallProps = {

@@ -131,43 +131,43 @@ export default function Gamify() {
       try {
         const data = await boardService.getBoard({ gameId: routeGameId })
 
-        if (active && data) {
-          setBoard(data)
+        if (!active || !data) return
 
-          if (data.status === "FINISHED" && user && user.user.id !== data.ownerId) {
-            setGameEnded(true)
-          }
+        setBoard(data)
 
-          const gamePlayers: BoardPlayer[] = data.players ?? []
+        if (data.status === "FINISHED" && user && user.user.id !== data.ownerId) {
+          setGameEnded(true)
+        }
 
-          const playersFromBoard: BoardPlayer[] = []
-          const spaces = data.spaces || []
-          for (const s of spaces) {
-            const els = Array.isArray(s.elements) ? s.elements : []
-            const player = els.find(e => e.type === 'player')
-            if (player) {
-              const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
-              if (gp) {
-                const direction = player.heading ?? 'SOUTH'
-                playersFromBoard.push({ ...gp, id: player.id, heading: direction })
-              }
-            }
-          }
+        const gamePlayers: BoardPlayer[] = data.players ?? []
 
-
-          setPlayers(playersFromBoard)
-
-          const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
+        const playersFromBoard: BoardPlayer[] = []
+        const spaces = data.spaces || []
+        for (const s of spaces) {
+          const els = Array.isArray(s.elements) ? s.elements : []
+          const player = els.find(e => e.type === 'player')
           if (player) {
-            setActivePlayer(player)
-
-            try {
-              const initialHand = await cardService.getPlayerHandAsync(player.id, 9, routeGameId)
-              setPlayerHand(initialHand)
-            } catch {
-              const initialHand = cardService.getPlayerHand(player.id)
-              setPlayerHand(initialHand)
+            const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
+            if (gp) {
+              const direction = player.heading ?? 'SOUTH'
+              playersFromBoard.push({ ...gp, id: player.id, heading: direction })
             }
+          }
+        }
+
+
+        setPlayers(playersFromBoard)
+
+        const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
+        if (player) {
+          setActivePlayer(player)
+
+          try {
+            const initialHand = await cardService.getPlayerHandAsync(player.id, 9, routeGameId)
+            setPlayerHand(initialHand)
+          } catch {
+            const initialHand = cardService.getPlayerHand(player.id)
+            setPlayerHand(initialHand)
           }
         }
       } finally {

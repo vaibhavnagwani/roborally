@@ -1,7 +1,3 @@
-"use client"
-
-import React from "react"
-
 type BoardLimitProps = {
   x: number
   y: number
