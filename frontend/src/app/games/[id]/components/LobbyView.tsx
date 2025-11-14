@@ -71,13 +71,13 @@ export default function LobbyView({ board, players, user, gameId, onBoardUpdate,
         maxWidth: "1400px",
       }}
     >
-      <h1 style={{ marginBottom: "var(--space-4)", fontSize: "2rem", textAlign: "center" }}>
+      <h1 style={{ marginBottom: "var(--space-4)", fontSize: "var(--text-3xl)", textAlign: "center" }}>
         Game Lobby
       </h1>
 
       {/* Players list */}
       <div style={{ margin: "2rem 0" }}>
-        <h2 style={{ marginBottom: "var(--space-4)", fontSize: "1.5rem", textAlign: "center" }}>Players</h2>
+        <h2 style={{ marginBottom: "var(--space-4)", fontSize: "var(--text-2xl)", textAlign: "center" }}>Players</h2>
         <div
           style={{
             display: "flex",
@@ -119,7 +119,7 @@ export default function LobbyView({ board, players, user, gameId, onBoardUpdate,
                 />
                 <div
                   style={{
-                    fontSize: "0.9rem",
+                    fontSize: "var(--text-sm)",
                     fontWeight: isCurrentUser ? 700 : 600,
                     textAlign: "center",
                     wordBreak: "break-word",
@@ -135,7 +135,7 @@ export default function LobbyView({ board, players, user, gameId, onBoardUpdate,
                     onClick={() => handleKickPlayer(p.user!.id)}
                     style={{
                       marginTop: "var(--space-1)",
-                      fontSize: "0.75rem",
+                      fontSize: "var(--text-xs)",
                       padding: "0.25rem 0.5rem",
                     }}
                   >
@@ -172,7 +172,7 @@ export default function LobbyView({ board, players, user, gameId, onBoardUpdate,
           borderRadius: "6px",
           background: "rgba(0,0,0,0.04)",
           textAlign: "center",
-          fontSize: "1.25rem",
+          fontSize: "var(--text-xl)",
         }}
       >
         Waiting for the game to start...

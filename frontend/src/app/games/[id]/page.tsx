@@ -376,7 +376,7 @@ export default function Gamify() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: "2rem",
+          fontSize: "var(--text-3xl)",
         }}
       >
         Loading...
@@ -392,7 +392,7 @@ export default function Gamify() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: "2rem",
+          fontSize: "var(--text-3xl)",
         }}
       >
         Game not found
