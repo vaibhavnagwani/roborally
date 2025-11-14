@@ -32,6 +32,8 @@ public class BoardElementPositionService {
     private PlayerMatService playerMatService;
     @Autowired
     private BoardElementService boardElementService;
+    @Autowired
+    private PlayerPositionService playerPositionService;
 
     public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, int step) {
         BoardElement element = previousPosition.getBoardElement();
@@ -142,28 +144,25 @@ public class BoardElementPositionService {
             case WEST -> targetX -= movementSteps;
         }
 
-        // Out of bounds -> reboot
+        //out of bounds -> reboot
         if (targetX < 0 || targetX >= board.getWidth() || targetY < 0 || targetY >= board.getHeight()) {
             handleReboot(player, board, previousPos.getSpace());
-            return getRebootSpaceForType(previousPos.getSpace().getSpaceType(), board);
+            return getRebootSpaceForType(previousPos.getSpace().getSpaceType(), board, player);
         }
 
         Space targetSpace = getSpaceByCoords(board, targetX, targetY);
 
-        // Fell into a pit -> reboot
+        //fell into a pit -> reboot
         boolean isPit = targetSpace.getPositions().stream()
                 .anyMatch(pos -> pos.getBoardElement() instanceof Pit);
 
         if (isPit) {
             handleReboot(player, board, targetSpace);
-            return getRebootSpaceForType(targetSpace.getSpaceType(), board);
+            return getRebootSpaceForType(targetSpace.getSpaceType(), board, player);
         }
 
         return targetSpace;
     }
-
-    @Autowired
-    private PlayerPositionService playerPositionService;
 
     private void handleReboot(Player player, Board board, Space space) {
         UUID playerId = player.getId();
@@ -190,7 +189,7 @@ public class BoardElementPositionService {
         });
 
         //step 2:determine where to reboot
-        Space rebootSpace = getRebootSpaceForType(space.getSpaceType(), board);
+        Space rebootSpace = getRebootSpaceForType(space.getSpaceType(), board, player);
 
         //step 3:respawning the player
         playerPositionService.addPlayerToPosition(
@@ -202,22 +201,28 @@ public class BoardElementPositionService {
         );
     }
 
+    private Space getRebootSpaceForType(SpaceType type, Board board, Player player) {
+        UUID boardId = board.getId();
 
-    private Space getRebootSpaceForType(SpaceType type, Board board) {
-        System.out.println("Spaces with reboot tokens: " +
-                board.getSpaces().stream()
-                        .filter(s -> s.getPositions().stream()
-                                .anyMatch(p -> p.getBoardElement() instanceof RebootToken))
-                        .count());
+        //primary → respawn on the reboot token
         if (type == SpaceType.PRIMARY) {
-            return board.getSpaces().stream()
-                    .filter(space -> space.getPositions().stream().anyMatch(pos -> pos.getBoardElement() instanceof RebootToken))
-                    .findFirst().orElseThrow(() -> new IllegalStateException("No RebootToken found on the primary board"));
-        } else {
-            return board.getSpaces().stream()
-                    .filter(space -> space.getPositions().stream().anyMatch(pos -> "gear".equals(pos.getBoardElement().getType())))
-                    .findFirst().orElseThrow(() -> new IllegalStateException("No gear space found for secondary board reboot"));
+            BoardElementPosition rebootPos =
+                    boardElementPositionRepo.findFirstByBoard_IdAndBoardElement_Type(boardId, "reboot_token")
+                            .orElseThrow(() ->
+                                    new IllegalStateException("No RebootToken found on the primary board"));
+
+            return rebootPos.getSpace();
         }
+
+        //secondary → respawn on the gear assigned to the player
+        UUID playerId = player.getId();
+        BoardElementPosition gearPos =
+                boardElementPositionRepo.findAllByBoard_IdAndBoardElement_Type(boardId, "gear")
+                        .stream().filter(pos -> {
+                            Gear g = (Gear) pos.getBoardElement();
+                            return g.getAssignedPlayer().getId().equals(playerId);
+                        }).findFirst().orElseThrow(() -> new IllegalStateException("Player has no assigned gear"));
+        return gearPos.getSpace();
     }
 
 
@@ -226,6 +231,7 @@ public class BoardElementPositionService {
         return spaceRepo.findByBoard_IdAndXAndY(board.getId(), x, y).orElse(null);
     }
 
+    @Transactional
     public BoardElementPosition setElementOnPosition(Board board, BoardElement element, int spacex, int spacey, int roundNo, int stepNumber) {
         Space space = getSpaceByCoords(board, spacex, spacey);
         if (space == null)
@@ -233,16 +239,24 @@ public class BoardElementPositionService {
 
         boardElementService.checkForEnergyCubes(board, space, element, stepNumber);
 
-        // compute final space considering conveyor movement
-        Space finalSpace = checkEndedMoveOnConveyorBelt(board, (Player) element, spacex, spacey);
+        Space finalSpace;
+
+        //handling players differently since they can move via conveyors etc.
+        if (element instanceof Player player) {
+            finalSpace = checkEndedMoveOnConveyorBelt(board, player, spacex, spacey);
+        } else {
+            //static elements like gear, pit, reboot_token should stay where placed
+            finalSpace = space;
+        }
 
         var boardElementPosition = new BoardElementPosition(element, finalSpace, roundNo, stepNumber, board);
-
         boardElementPositionRepo.save(boardElementPosition);
         board.addPosition(boardElementPosition);
         boardRepo.save(board);
+
         return boardElementPosition;
     }
+
 
     public BoardElementPosition getCurrentPositionForBoardElement(UUID boardElementId) {
 
@@ -381,4 +395,9 @@ public class BoardElementPositionService {
             case WEST  -> NORTH;
         };
     }
+
+    public List<BoardElementPosition> getAllPositions() {
+        return boardElementPositionRepo.findAll();
+    }
+
 }

@@ -36,7 +36,6 @@ public class RespawnSteps {
     User host;
     User guest;
 
-    @Transactional
     @Given("a game exists with {int} players, a reboot token, 2 gears and a pit")
     public void a_game_exists_with_players_and_board_elements(Integer numberOfPlayers) {
         host = userService.createUser("hostuser", "hashedPassword123", "Host");
@@ -45,36 +44,40 @@ public class RespawnSteps {
         Board board = new Board(5,5,"testboard");
         boardRepo.save(board);
 
-        // ---- Add elements and also link to board.getElements() ----
         RebootToken reboot = new RebootToken();
         reboot.setBoard(board);
         boardElementRepo.save(reboot);
-        boardElementPositionService.setElementOnPosition(board, reboot, 1, 2);
-        spaceRepo.findByBoard_IdAndXAndY(board.getId(), 1, 2).ifPresent(space -> space.setSpaceType(SpaceType.PRIMARY));
-        board.getElements().add(reboot);   // add to list!
+        boardElementPositionService.setElementOnPosition(board, reboot, 1, 2, 0, 0);
+        spaceRepo.findByBoard_IdAndXAndY(board.getId(), 1, 2).ifPresent(space -> {
+            space.setSpaceType(SpaceType.PRIMARY);
+        });
+
+        board.getElements().add(reboot);
 
         Gear gear1 = new Gear();
         gear1.setBoard(board);
+        spaceRepo.findByBoard_IdAndXAndY(board.getId(), 1, 0)
+                .ifPresent(space -> space.setSpaceType(SpaceType.SECONDARY));
         boardElementRepo.save(gear1);
-        boardElementPositionService.setElementOnPosition(board, gear1, 1, 0);
-        board.getElements().add(gear1);   // add to list!
+        boardElementPositionService.setElementOnPosition(board, gear1, 1, 0, 0, 0);
+        board.getElements().add(gear1);
 
         Gear gear2 = new Gear();
         gear2.setBoard(board);
+        spaceRepo.findByBoard_IdAndXAndY(board.getId(), 3, 0)
+                .ifPresent(space -> space.setSpaceType(SpaceType.SECONDARY));
         boardElementRepo.save(gear2);
-        boardElementPositionService.setElementOnPosition(board, gear2, 3, 0);
-        board.getElements().add(gear2);   // add to list!
+        boardElementPositionService.setElementOnPosition(board, gear2, 3, 0, 0, 0);
+        board.getElements().add(gear2);
 
         Pit pit = new Pit();
         pit.setBoard(board);
         boardElementRepo.save(pit);
-        boardElementPositionService.setElementOnPosition(board, pit, 2, 1);
-        board.getElements().add(pit);     // add to list!
+        boardElementPositionService.setElementOnPosition(board, pit, 2, 1, 0, 0);
+        board.getElements().add(pit);
 
-        // persist updated board with its elements
         boardRepo.save(board);
 
-        // now the gears exist and joinGame() will find them
         game = gameService.createGameWithCustomBoard(host.getId(), "Reboot Game", numberOfPlayers, board);
         gameService.joinGame(guest, game, null);
         game = gameService.startGame(host.getId(), game.getId());
@@ -94,15 +97,14 @@ public class RespawnSteps {
     }
 
     @And("each player has {int} cards")
-    @Transactional
     public void eachPlayerHasCards(int cardCount) {
-        // Hardcode card sequence that leads to falling/rebooting in tests
+        //hardcoding the card sequence that leads to falling/rebooting in tests
         List<Command> cards = List.of(
-                Command.FAST_FORWARD,  // pushes player off board
-                Command.FORWARD,       // small forward move
-                Command.RIGHT,         // rotate
-                Command.FAST_FORWARD,  // simulate pit reach
-                Command.LEFT           // rotation again
+                Command.FAST_FORWARD,
+                Command.FORWARD,
+                Command.RIGHT,
+                Command.FAST_FORWARD,
+                Command.LEFT
         );
         playerMatService.setSelectedCards(activePlayer.getId(), round, cards);
     }
@@ -113,13 +115,19 @@ public class RespawnSteps {
     }
 
     //primary/main board fall
-    @Transactional
     @And("the player falls off the main board")
     public void the_player_falls_off_the_main_board() {
         Board board = game.getBoard();
         Space edgeSpace = spaceRepo.findByBoard_IdAndXAndY(board.getId(), 4, 2)
                 .orElseThrow(() -> new IllegalStateException("Edge space not found"));
         edgeSpace.setSpaceType(SpaceType.PRIMARY);
+        List<BoardElementPosition> allPositions = boardElementPositionService.getAllPositions();
+        System.out.println("=== All Positions in DB ===");
+        for (BoardElementPosition pos : allPositions) {
+            System.out.println(pos.getId() + " | " + pos.getBoardElement().getType() + " | "
+                    + pos.getSpace().getX() + "," + pos.getSpace().getY());
+        }
+
         BoardElementPosition playerPos = playerPositionService.addPlayerToPosition(activePlayer, edgeSpace, round.getRoundNumber(), 0, board);
         activePlayer.setHeading(Heading.EAST);
         playerService.savePlayer(activePlayer);
@@ -129,7 +137,6 @@ public class RespawnSteps {
     }
 
     @Then("the player respawns at a reboot token")
-    @Transactional
     public void the_player_respawns_at_a_reboot_token() {
         Board board = game.getBoard();
 
@@ -144,7 +151,6 @@ public class RespawnSteps {
     }
 
     //secondary board fall
-    @Transactional
     @And("the player falls off the secondary board")
     public void the_player_falls_off_the_secondary_board() {
         Board board = game.getBoard();
@@ -161,7 +167,6 @@ public class RespawnSteps {
     }
 
     @Then("the player respawns at a gear position")
-    @Transactional
     public void the_player_respawns_at_a_gear_position() {
         Board board = game.getBoard();
 
@@ -176,7 +181,6 @@ public class RespawnSteps {
     }
 
     //pit fall
-    @Transactional
     @And("the player falls into a pit")
     public void the_player_falls_into_a_pit() {
         Board board = game.getBoard();
@@ -192,7 +196,6 @@ public class RespawnSteps {
     }
 
     @Then("the player respawns at a reboot token after pit fall")
-    @Transactional
     public void the_player_respawns_at_a_reboot_token_after_pit_fall() {
         Board board = game.getBoard();
 

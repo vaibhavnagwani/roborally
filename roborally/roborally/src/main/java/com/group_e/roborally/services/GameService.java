@@ -97,9 +97,17 @@ public class GameService {
             user.addGame(game);
             userRepo.save(user);
 
-            gameRepo.save(game);
+            Lobby lobby = new Lobby();
+            lobby.setMaxPlayers(numberOfPlayers);
+            lobby.setGame(game);
+            lobby.setStatus(LobbyStatus.WAITING);
+            lobbyService.createLobby(lobby);
+
+            game.setLobby(lobby);
+
             joinGame(user, game, null);
 
+            gameRepo.save(game);
             return game;
         }
         catch(Exception e){
@@ -181,9 +189,6 @@ public class GameService {
                 .filter(g -> g.getAssignedPlayer() == null)     // now Gear methods are available
                 .findFirst()
                 .orElseThrow();
-
-
-
 
         Player newPlayer = new Player(user.getNickName(), user);
         newPlayer.setBoard(board);
