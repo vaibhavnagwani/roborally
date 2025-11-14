@@ -22,6 +22,7 @@ export default function AllGamesPage() {
   const [remainingColours, setRemainingColours] = useState<Record<string, string[]>>({})
   const [showJoinableOnly, setShowJoinableOnly] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
+  const [recentlyUpdatedGameIds, setRecentlyUpdatedGameIds] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     if (!isLoading && !isLoggedIn) {
@@ -62,6 +63,20 @@ export default function AllGamesPage() {
     }
   }, [])
 
+  // Helper function to mark a game as recently updated
+  const markGameAsUpdated = useCallback((gameId: string) => {
+    setRecentlyUpdatedGameIds(prev => new Set(prev).add(gameId))
+    
+    // Remove the highlight after quick pling animation
+    setTimeout(() => {
+      setRecentlyUpdatedGameIds(prev => {
+        const next = new Set(prev)
+        next.delete(gameId)
+        return next
+      })
+    }, 1200)
+  }, [])
+
   // Handle global game list events using the hook
   const handleGlobalGameEvent = useCallback((event: GameListEvent) => {
     console.log('📡 Global Game Event:', event)
@@ -87,6 +102,10 @@ export default function AllGamesPage() {
               startedAt: null,
               rounds: []
             }
+            
+            // Mark as recently updated for visual feedback
+            markGameAsUpdated(gameId)
+            
             return [...prevGames, newGame]
           })
         }
@@ -102,8 +121,9 @@ export default function AllGamesPage() {
       case 'PLAYER_JOINED':
         // Update player count and names for the game
         if (event.payload?.gameId) {
+          const gameId = event.payload.gameId
           setGames(prevGames => prevGames.map(game => {
-            if (game.id === event.payload.gameId) {
+            if (game.id === gameId) {
               // Update colourUsers with the new player
               const updatedColourUsers = { ...game.colourUsers }
               if (event.payload.colour && event.payload.userId && event.payload.username) {
@@ -121,14 +141,18 @@ export default function AllGamesPage() {
             }
             return game
           }))
+          
+          // Mark as recently updated for visual feedback
+          markGameAsUpdated(gameId)
         }
         break
 
       case 'GAME_STATUS_CHANGED':
         // Update game status
         if (event.payload?.gameId && event.payload?.status) {
+          const gameId = event.payload.gameId
           setGames(prevGames => prevGames.map(game => {
-            if (game.id === event.payload.gameId) {
+            if (game.id === gameId) {
               return {
                 ...game,
                 status: event.payload.status
@@ -136,13 +160,16 @@ export default function AllGamesPage() {
             }
             return game
           }))
+          
+          // Mark as recently updated for visual feedback
+          markGameAsUpdated(gameId)
         }
         break
 
       default:
         console.log('Unhandled global game event type:', event.type)
     }
-  }, [])
+  }, [markGameAsUpdated])
 
   // Subscribe to global game events
   useGlobalGames(handleGlobalGameEvent)
@@ -235,6 +262,7 @@ export default function AllGamesPage() {
             games={paginatedGames}
             currentUser={user}
             onJoinGame={joinGame}
+            recentlyUpdatedGameIds={recentlyUpdatedGameIds}
           />
           
           {totalPages > 1 && (

@@ -41,6 +41,25 @@
   border-bottom: none;
 }
 
+/* Real-time update highlight animation - quick "pling" effect */
+.recentlyUpdated {
+  animation: highlightPling 1.2s ease-out forwards;
+}
+
+@keyframes highlightPling {
+  0% {
+    background: rgba(59, 130, 246, 0.3);
+    transform: scale(1.003);
+  }
+  30% {
+    background: rgba(59, 130, 246, 0.18);
+    transform: scale(1);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
 .gameTable td {
   padding: var(--space-4);
   font-size: var(--text-sm);
