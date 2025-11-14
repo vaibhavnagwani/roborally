@@ -5,7 +5,7 @@ import Figure from "../pion"
 import { defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard } from "@/services/cardService"
 import { GameExecutionService } from "./services/gameExecutionService"
-import { GameBoard, RobotControls, PlayerHand, RegisterArea, ExecuteButton, EndGameButton, GameEndedModal } from "./components"
+import { LobbyView, GameView } from "./components"
 import { getSession } from "@/app/services/auth"
 import type { Colour, UserSession } from "@/types/api"
 import { useRouter, useParams } from "next/navigation"
@@ -355,6 +355,19 @@ export default function Gamify() {
     }
   }
 
+  const handleBoardUpdate = (updatedBoard: Board, updatedPlayers: BoardPlayer[]) => {
+    setBoard(updatedBoard)
+    setPlayers(updatedPlayers)
+    
+    // Update active player if current user is still in the game
+    if (user) {
+      const player = updatedPlayers.find((p) => p.user?.id === user.user.id)
+      if (player) {
+        setActivePlayer(player)
+      }
+    }
+  }
+
   if (loading) {
     return (
       <div
@@ -363,7 +376,7 @@ export default function Gamify() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: "2rem",
+          fontSize: "var(--text-3xl)",
         }}
       >
         Loading...
@@ -371,158 +384,56 @@ export default function Gamify() {
     )
   }
 
-  return (
-    <div
-      className="container"
-      style={{
-        minHeight: "100vh",
-        padding: "var(--space-6) var(--space-2)",
-        maxWidth: "1400px",
-      }}
-    >
-      {/* Players list */}
-      <div style={{ margin: "1rem 0" }}>
-        <div
-          style={{
-            display: "grid",
-            gap: "0.5rem",
-            gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-          }}
-        >
-          {players?.map((p, i) => {
-            const name = p.name
-            const color = p.color
-            const isActive = activePlayer?.id === p.id
-            const playerColors: Record<Colour, string> = {
-              BLUE: "var(--color-accent-blue)",
-              GREEN: "var(--color-accent-green)",
-              YELLOW: "var(--color-accent-yellow)",
-              RED: "var(--color-accent-red)",
-              PINK: "var(--color-accent-pink)",
-              PURPLE: "var(--color-accent-purple)",
-            }
-
-            return (
-              <div
-                key={`player-${p.id || i}`}
-                title={name}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.75rem",
-                  padding: "0.5rem 0.75rem",
-                  borderRadius: 8,
-                  cursor: "default",
-                  textAlign: "left",
-                  minHeight: 56,
-                }}
-              >
-                <div
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: "50%",
-                    background:
-                      playerColors[(color ?? "BLUE") as keyof typeof playerColors] ??
-                      "var(--color-accent-blue)",
-                  }}
-                />
-                <div style={{ flex: 1, overflow: "hidden" }}>
-                  <div
-                    style={{
-                      fontSize: "1rem",
-                      fontWeight: isActive ? 700 : 600,
-                      whiteSpace: "nowrap",
-                      textOverflow: "ellipsis",
-                      overflow: "hidden",
-                    }}
-                  >
-                    {name}
-                    {isActive ? ` (You)` : null}
-                  </div>
-                </div>
-              </div>
-            )
-          })}
-        </div>
+  if (!board) {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: "var(--text-3xl)",
+        }}
+      >
+        Game not found
       </div>
+    )
+  }
 
-      {/* Game Board */}
-      <GameBoard board={board!} players={players} />
+  // Render lobby view when game is in LOBBY status
+  if (board.status === "LOBBY") {
+    return (
+      <LobbyView
+        board={board}
+        players={players}
+        user={user ?? null}
+        gameId={routeGameId}
+        onBoardUpdate={handleBoardUpdate}
+        onStartGame={startGame}
+        onEndGame={handleEndGame}
+      />
+    )
+  }
 
-      {user && board && user.user.id === board.ownerId && board.status === "LOBBY" && players.length >= 2 && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => startGame(routeGameId)}>
-            Start Game
-          </button>
-        </div>
-      )}
-
-      {user && board && user.user.id === board.ownerId && board.status === "IN_PROGRESS" && players.length >= 2 && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => startNextRound(routeGameId)}>
-            Start Next round
-          </button>
-        </div>
-      )}
-
-      {/* End Game Button - visible to host only */}
-      {user && board && user.user.id === board.ownerId && (
-        <EndGameButton isHost={true} gameId={routeGameId} onEndGame={handleEndGame} />
-      )}
-
-      {board && board.status === "LOBBY" && (
-        <div
-          style={{
-            margin: "1rem 0",
-            padding: "0.75rem 1rem",
-            borderRadius: "6px",
-            background: "rgba(0,0,0,0.04)",
-            textAlign: "center",
-            fontSize: "2rem",
-          }}
-        >
-          Waiting for the game to start...
-        </div>
-      )}
-      {board && board.status === "IN_PROGRESS" && !displayCards && (
-        <div
-          style={{
-            margin: "1rem 0",
-            padding: "0.75rem 1rem",
-            borderRadius: "6px",
-            background: "rgba(0,0,0,0.04)",
-            textAlign: "center",
-            fontSize: "2rem",
-          }}
-        >
-          Waiting for the next round to start...
-        </div>
-      )}
-
-      {/* Register Area */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
-        <RegisterArea
-          activePlayer={activePlayer}
-          registerSlots={registerSlots}
-          onCardDrop={handleCardDrop}
-          onCardRemove={handleCardRemove}
-          onCardReorder={handleCardReorder}
-        />
-      )}
-
-      {/* Player Hand */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
-        <PlayerHand activePlayer={activePlayer} playerHand={playerHand} registerSlots={registerSlots} />
-      )}
-
-      {/* Execute Button */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
-        <ExecuteButton registerSlots={registerSlots} onExecute={handleExecute} />
-      )}
-
-      {/* Game Ended Modal */}
-      <GameEndedModal isVisible={gameEnded} />
-    </div>
+  // Render game view when game is IN_PROGRESS or FINISHED
+  return (
+    <GameView
+      board={board}
+      players={players}
+      activePlayer={activePlayer}
+      playerHand={playerHand}
+      registerSlots={registerSlots}
+      displayCards={displayCards}
+      user={user ?? null}
+      gameId={routeGameId}
+      onCardDrop={handleCardDrop}
+      onCardRemove={handleCardRemove}
+      onCardReorder={handleCardReorder}
+      onExecute={handleExecute}
+      onEndGame={handleEndGame}
+      onStartGame={startGame}
+      onStartNextRound={startNextRound}
+      gameEnded={gameEnded}
+    />
   )
 }
