@@ -1,6 +1,6 @@
 "use client"
 
-import { BoardPlayer } from "@/types/api"
+import { BoardPlayer, Colour } from "@/types/api"
 
 interface RobotControlsProps {
   activePlayer: BoardPlayer | null
@@ -12,11 +12,13 @@ export default function RobotControls({ activePlayer, onMove, onRotate }: RobotC
   if (!activePlayer) return null
 
   // Unique colors for each player from styleguide
-  const playerColors = {
+  const playerColors: Record<Colour, string> = {
     'BLUE': "var(--color-accent-blue)",
     'GREEN': "var(--color-accent-green)",
     'YELLOW': "var(--color-accent-yellow)",
     'RED': "var(--color-accent-red)",
+    'PINK': "var(--color-accent-pink)",
+    'PURPLE': "var(--color-accent-purple)",
   }
 
   function getTextColor(bg: string) {

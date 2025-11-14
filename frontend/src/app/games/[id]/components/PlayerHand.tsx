@@ -2,25 +2,27 @@
 
 import { useState } from "react"
 import { type HandCard } from "@/types/cards"
-import { BoardPlayer } from "@/types/api"
+import { BoardPlayer, Colour } from "@/types/api"
 
 interface PlayerHandProps {
   activePlayer: BoardPlayer | null
   playerHand: HandCard[]
-  onCardSelect: (cardId: string) => void
+  registerSlots: (HandCard | null)[]
 }
 
-export default function PlayerHand({ activePlayer, playerHand, onCardSelect }: PlayerHandProps) {
+export default function PlayerHand({ activePlayer, playerHand, registerSlots }: PlayerHandProps) {
   const [flippedCards, setFlippedCards] = useState<Set<string>>(new Set())
 
   if (!activePlayer) return null
 
   // Unique colors for each player from styleguide
-  const playerColors = {
+  const playerColors: Record<Colour, string> = {
     'BLUE': "var(--color-accent-blue)",
     'GREEN': "var(--color-accent-green)",
     'YELLOW': "var(--color-accent-yellow)",
     'RED': "var(--color-accent-red)",
+    'PINK': "var(--color-accent-pink)",
+    'PURPLE': "var(--color-accent-purple)",
   }
 
   const playerColor = playerColors[activePlayer.color as keyof typeof playerColors]
@@ -39,7 +41,58 @@ export default function PlayerHand({ activePlayer, playerHand, onCardSelect }: P
     })
   }
 
-  const selectedCount = playerHand.filter(card => card.selected).length
+  // Check if a card is already in register slots
+  const isCardInRegister = (cardId: string) => {
+    return registerSlots.some(slot => slot?.id === cardId)
+  }
+
+  const handleDragStart = (e: React.DragEvent, card: HandCard) => {
+    e.dataTransfer.setData('text/plain', card.id)
+    e.dataTransfer.effectAllowed = 'move'
+
+    // Create a simple drag image element
+    const dragImage = document.createElement('div')
+    dragImage.innerHTML = `
+      <div style="
+        width: 140px;
+        height: 150px;
+        background: var(--color-bg-card);
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: var(--space-1);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        font-family: inherit;
+      ">
+        <div style="font-size: 32px; margin-bottom: 4px;">${card.icon}</div>
+        <div style="font-size: 16px; font-weight: 600; text-align: center; line-height: 1.2;">${card.name}</div>
+      </div>
+    `
+
+    dragImage.style.position = 'absolute'
+    dragImage.style.top = '-1000px'
+    dragImage.style.left = '-1000px'
+    dragImage.style.pointerEvents = 'none'
+
+    document.body.appendChild(dragImage)
+
+    // Set the drag image
+    e.dataTransfer.setDragImage(dragImage, 70, 75)
+
+    // Clean up after drag starts
+    setTimeout(() => {
+      if (document.body.contains(dragImage)) {
+        document.body.removeChild(dragImage)
+      }
+    }, 0)
+  }
+
+  const handleDragEnd = () => {
+    // Reset any visual feedback if needed
+  }
 
   return (
     <div className="card" style={{ marginBottom: "var(--space-6)" }}>
@@ -55,34 +108,38 @@ export default function PlayerHand({ activePlayer, playerHand, onCardSelect }: P
       }}>
         {playerHand.map((card) => {
           const isFlipped = flippedCards.has(card.id)
+          const isInRegister = isCardInRegister(card.id)
           return (
             <div
               key={card.id}
-              className="card card-elevated cursor-pointer"
+              className="card card-elevated"
               style={{
                 height: "100px",
                 flex: "0 0 auto",
                 minHeight: "150px",
                 minWidth: "140px",
                 position: "relative",
-                backgroundColor: card.selected
+                backgroundColor: isInRegister
                   ? `${playerColor}20`
                   : "var(--color-bg-card)",
-                border: card.selected
+                border: isInRegister
                   ? `2px solid ${playerColor}`
                   : "1px solid var(--color-border)",
                 transition: "all var(--transition-base)",
-                transform: card.selected ? "scale(1.02)" : "scale(1)",
-                opacity: card.selected ? 0.9 : 1,
+                transform: isInRegister ? "scale(1.02)" : "scale(1)",
+                opacity: isInRegister ? 0.9 : 1,
                 overflow: "hidden",
                 perspective: "1000px",
+                cursor: isInRegister ? "not-allowed" : "grab",
               }}
+              draggable={!isInRegister}
+              onDragStart={(e) => handleDragStart(e, card)}
+              onDragEnd={handleDragEnd}
             >
               {/* Card Front */}
               <div
-                onClick={() => onCardSelect(card.id)}
                 style={{
-                  cursor: "pointer",
+                  cursor: isInRegister ? "not-allowed" : "pointer",
                   height: "100%",
                   width: "100%",
                   display: "flex",
@@ -114,8 +171,8 @@ export default function PlayerHand({ activePlayer, playerHand, onCardSelect }: P
                   {card.name}
                 </h4>
 
-                {/* Register number for selected cards */}
-                {card.selected && (
+                {/* Register indicator for cards in register */}
+                {isInRegister && (
                   <div style={{
                     position: "absolute",
                     top: "var(--space-1)",
@@ -132,7 +189,7 @@ export default function PlayerHand({ activePlayer, playerHand, onCardSelect }: P
                     fontWeight: "var(--font-weight-bold)",
                     border: "2px solid var(--color-bg-primary)"
                   }}>
-                    {card.register}
+                    ✓
                   </div>
                 )}
               </div>
@@ -200,31 +257,7 @@ export default function PlayerHand({ activePlayer, playerHand, onCardSelect }: P
         textAlign: "center",
         color: "var(--color-text-secondary)"
       }}>
-        Selected: {selectedCount}/5 cards
-        {selectedCount < 5 && (
-          <div style={{
-            marginTop: "var(--space-1)",
-            fontSize: "12px",
-            color: "var(--color-text-secondary)",
-            fontStyle: "italic"
-          }}>
-            You can select or deselect cards until execution.<br />Missing cards will be auto-selected at execution.
-          </div>
-        )}
-        {selectedCount > 0 && (
-          <div style={{
-            marginTop: "var(--space-2)",
-            fontSize: "14px",
-            color: "var(--color-text-primary)"
-          }}>
-            Programming Order: {playerHand
-              .filter(card => card.selected)
-              .sort((a, b) => (a.register || 0) - (b.register || 0))
-              .map((card, index) => `${index + 1}. ${card.name}`)
-              .join(', ')
-            }
-          </div>
-        )}
+        Drag cards to the register area to program your robot
       </div>
     </div>
   )

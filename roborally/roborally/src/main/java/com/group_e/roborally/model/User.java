@@ -26,7 +26,7 @@ public class User {
     @JsonBackReference
     private List<Game> games;
 
-    @Column(nullable = false, unique = true, length = 50)
+//    @Column(nullable = false, unique = true, length = 50)
     @NotBlank(message = "Username is required")
     @Size(min = 3, max = 50, message = "Username must be between 3 and 50 characters")
     @Pattern(regexp = "^[a-zA-Z0-9_]+$", message = "Username can only contain letters, numbers, and underscores")
@@ -43,12 +43,17 @@ public class User {
     @Size(min = 2, max = 60, message = "Nickname must be between 2 and 60 characters")
     private String nickname;
 
+
+
+
     public User(String username, String password, String nickname) {
         this.username = username;
         this.password = password;
         this.nickname = nickname;
         this.games = new ArrayList<>();
     }
+
+
 
     public User() {
         this.games = new ArrayList<>();
@@ -97,4 +102,6 @@ public class User {
     public void setUsername(String username) { 
         this.username = username; 
     }
+
+
 }

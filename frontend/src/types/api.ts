@@ -2,12 +2,13 @@ import Figure from "@/app/games/pion"
 
 export type UUID = string
 
+export type BoardType = 'RISKY_CROSSING' | 'HIGH_OCTANE' | 'SPRINT_CRAMP'
+
 export type CreateGameInput = {
   userId: UUID
   name: string
-  width?: number
-  height?: number
   numberOfPlayers?: number
+  boardType?: BoardType
 }
 
 export type JoinGameInput = {
@@ -56,27 +57,32 @@ export type BoardPlayer = {
 }
 
 export type Board = {
-  id?: UUID
+  id?: string
   boardName?: string
   width?: number
   height?: number
   players?: BoardPlayer[]
   current?: BoardPlayer | null
-  elements?: Array<BoardElement>
+  elements?: BoardElement[]
   positions?: Position[]
   status?: string
-  ownerId?: UUID
+  ownerId?: string
   checkpoints?: CheckpointData[]
-  latestRoundId?: UUID
+  latestRoundId?: string
+  spaces?: Space[]
 }
 
 export type BoardElement = {
   id: UUID
-  colour?: string
+  colour?: Colour
   name?: string
   userId?: UUID | null
-  type?: string // For identifying checkpoints
+  type?: ElementType
   number?: number // For checkpoint sequence number
+  player?: BoardElement // For gear elements
+  wallPosition?: Direction // For wall elements
+  direction?: Direction // For conveyor belts
+  heading?: string // For player elements
 }
 
 export type Game = {
@@ -86,10 +92,16 @@ export type Game = {
   board?: Board | null
   startedAt?: string | null
   rounds?: Array<{ id: UUID; roundNumber: number; startedAt: string }>
+  colourUsers?: Record<string, User | null>
+  name?: string
 }
 
-export type Space = { x: number; y: number; id: number }
-
+export type Space = {
+  x: number
+  y: number
+  spaceType: string
+  elements: BoardElement[]
+}
 export type Position = {
   id: number
   space: Space
@@ -105,10 +117,8 @@ export type GameBoardResponse = {
   height: number
   width: number
   boardName: string
-  elements: Array<BoardElement & { heading?: string; boardElementId?: string; type?: string; number?: number }>
+  colourUsers: Partial<Record<Colour, { user: User; playerId: UUID } | null>>
   spaces: Space[]
-  positions: Position[]
-  phase: unknown | null
   ownerId: string
   status: string
   latestRoundId: string
@@ -124,7 +134,6 @@ export type StartRoundResponse = {
   playerMats: string[]
 }
 
-// Helper type for checkpoint data
 export type CheckpointData = {
   id: UUID
   number: number
@@ -139,3 +148,37 @@ export type RoundPhaseChangedEvent = {
   phase: string
   ts: string
 }
+
+// Profile Management Types
+export type UpdateProfileRequest = {
+  displayName?: string
+  currentPassword?: string
+  newPassword?: string
+}
+
+export type UpdateProfileResponse = {
+  user: User
+  message: string
+}
+
+export type DeleteAccountRequest = {
+  password: string
+  confirmation: string
+}
+
+export type DeleteAccountResponse = {
+  message: string
+}
+
+export type ProfileError = {
+  message: string
+  field?: string
+  code: string
+  timestamp: number
+}
+
+export type Direction = "NORTH" | "SOUTH" | "EAST" | "WEST"
+export type Colour = "BLUE" | "RED" | "GREEN" | "YELLOW" | "PINK" | "PURPLE"
+export type ElementType = "player" | "wall" | "conveyor" | "laser" | "energy_cube" | "gear" | "checkpoint" | "reboot_token" | "priority_antenna"
+
+

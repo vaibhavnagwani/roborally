@@ -44,6 +44,14 @@
   --color-accent-teal: hsl(180, 50%, 45%);
   --color-accent-teal-hover: hsl(180, 50%, 55%);
   --color-accent-teal-light: hsl(180, 50%, 35%);
+
+  --color-accent-pink: hsl(330, 85%, 60%);
+  --color-accent-pink-hover: hsl(330, 85%, 70%);
+  --color-accent-pink-light: hsl(330, 85%, 50%);
+
+  --color-accent-purple: hsl(270, 80%, 65%);
+  --color-accent-purple-hover: hsl(270, 80%, 75%);
+  --color-accent-purple-light: hsl(270, 80%, 55%);
   
   /* Status Colors */
   --color-warning: hsl(38, 100%, 55%);
@@ -146,6 +154,17 @@
   --z-popover: 1060;
   --z-tooltip: 1070;
   --z-toast: 1080;
+
+  /* ===== NOTIFICATION SYSTEM ===== */
+  --notification-padding: var(--space-3) var(--space-4);
+  --notification-border-radius: var(--radius-lg);
+  --notification-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  --notification-z-index: var(--z-toast);
+  --notification-max-width: 300px;
+  
+  /* Notification positions */
+  --notification-top: 20px;
+  --notification-right: 20px;
 }
 
 /* ========================================
@@ -178,6 +197,26 @@ body {
   background: var(--color-bg-primary);
   min-height: 100vh;
   overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+}
+
+.app-footer {
+  padding: var(--space-8) var(--space-6);
+  border-top: 1px solid var(--color-border);
+  text-align: center;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-secondary);
+  margin-top: auto;
+}
+
+.app-footer p {
+  margin: 0;
+  font-size: var(--text-sm);
 }
 
 /* ========================================
@@ -484,6 +523,15 @@ p {
   color: var(--color-text-muted);
 }
 
+.form-input-error {
+  border-color: var(--color-error);
+}
+
+.form-input-error:focus {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px rgba(var(--color-error), 0.1);
+}
+
 .form-textarea {
   resize: vertical;
   min-height: 100px;
@@ -515,6 +563,183 @@ p {
 /* Essential cursor */
 .cursor-pointer { cursor: pointer; }
 .cursor-help { cursor: help; }
+
+/* ========================================
+   NAVIGATION UTILITIES
+   ======================================== */
+
+/* Header/Navigation Bar */
+.nav-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-primary);
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  transition: color var(--transition-base);
+}
+
+.nav-brand:hover {
+  color: var(--color-accent-blue);
+}
+
+.nav-section {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.nav-links {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.nav-actions {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+/* ========================================
+   MESSAGE & STATE UTILITIES
+   ======================================== */
+
+/* Loading states */
+.loading-message {
+  text-align: center;
+  padding: var(--space-8);
+  color: var(--color-text-secondary);
+  font-size: var(--text-base);
+}
+
+/* Error messages */
+.error-message {
+  padding: var(--space-4);
+  background: var(--color-error);
+  color: var(--color-text-inverse);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-4);
+}
+
+/* Empty state messages */
+.empty-state {
+  text-align: center;
+  padding: var(--space-8);
+  color: var(--color-text-muted);
+}
+
+.empty-state p {
+  margin-bottom: var(--space-2);
+}
+
+/* Success messages */
+.success-message {
+  padding: var(--space-4);
+  background: var(--color-success);
+  color: var(--color-text-inverse);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-4);
+}
+
+/* Warning messages */
+.warning-message {
+  padding: var(--space-4);
+  background: var(--color-warning);
+  color: var(--color-text-inverse);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-4);
+}
+
+/* ========================================
+   HERO & LANDING PAGE UTILITIES
+   ======================================== */
+
+/* Hero container */
+.hero-container {
+  padding: var(--space-6);
+  padding-top: calc(10vh + var(--space-12));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Hero content */
+.hero-content {
+  max-width: 800px;
+  margin-bottom: var(--space-8);
+}
+
+/* Hero icon */
+.hero-icon {
+  font-size: 4rem;
+  margin-bottom: var(--space-4);
+  line-height: 1;
+}
+
+/* Hero title */
+.hero-title {
+  margin-bottom: var(--space-6);
+  font-size: var(--text-6xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+/* Hero divider */
+.hero-divider {
+  width: 8rem;
+  height: 0.25rem;
+  background-color: var(--color-accent-blue);
+  margin: 0 auto var(--space-8);
+  border-radius: var(--radius-full);
+}
+
+/* Hero description */
+.hero-description {
+  font-size: var(--text-xl);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-relaxed);
+  margin-bottom: var(--space-8);
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Hero actions */
+.hero-actions {
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.hero-actions-row {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Button with glow effect */
+.btn-glow {
+  box-shadow: var(--shadow-glow);
+}
+
+/* Button with minimum width */
+.btn-min-width {
+  min-width: 220px;
+  text-align: center;
+}
 
 /* ========================================
    RESPONSIVE COMPONENTS
@@ -592,6 +817,28 @@ p {
   }
 }
 
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -20px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
@@ -652,6 +899,43 @@ p {
 .tooltip:hover .tooltip-content {
   visibility: visible;
   opacity: 1;
+}
+
+/* ========================================
+   NOTIFICATION COMPONENTS
+   ======================================== */
+
+.notification {
+  position: fixed;
+  padding: var(--notification-padding);
+  border-radius: var(--notification-border-radius);
+  box-shadow: var(--notification-shadow);
+  z-index: var(--notification-z-index);
+  color: white;
+  font-weight: var(--font-weight-semibold);
+}
+
+.notification-center {
+  top: var(--notification-top);
+  left: 50%;
+  transform: translateX(-50%);
+  animation: slideDown 0.3s ease-out;
+}
+
+.notification-top-right {
+  top: var(--notification-top);
+  right: var(--notification-right);
+  max-width: var(--notification-max-width);
+  animation: slideIn 0.3s ease-out;
+}
+
+.notification-phase {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  font-size: var(--text-xl);
+}
+
+.notification-info {
+  background: var(--color-accent-blue);
 }
 
 /* ========================================

@@ -6,6 +6,7 @@ import com.group_e.roborally.dtos.StartGameRequest;
 import com.group_e.roborally.dtos.mappers.GameMapper;
 import com.group_e.roborally.dtos.responses.CreateGameResponse;
 import com.group_e.roborally.dtos.responses.StartGameResponse;
+import com.group_e.roborally.model.BoardType;
 import com.group_e.roborally.model.Colour;
 import com.group_e.roborally.model.Game;
 import com.group_e.roborally.services.GameService;
@@ -16,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -39,14 +41,13 @@ public class GameController {
             Game game =  gameService.createGame(
                     request.getUserId(),
                     request.getName(),
-                    request.getWidth(),
-                    request.getHeight(),
-                    request.getNumberOfPlayers()
+                    request.getNumberOfPlayers(),
+                    request.getBoardType()
             );
             CreateGameResponse dto = GameMapper.INSTANCE.toResponse(game);
             return ResponseEntity.ok(dto);
         } catch (Exception e) {
-            throw new RuntimeException("User not found with ID: " + request.getUserId());
+            throw new RuntimeException("Failed to create game", e);
         }
 
     }
@@ -94,9 +95,21 @@ public class GameController {
 
 
     @GetMapping("/getAllGames")
-    public ResponseEntity<List<Game>>getAllGames() {
+    public ResponseEntity<List<CreateGameResponse>>getAllGames() {
         try {
-          return ResponseEntity.ok(gameService.getAllGames());
+            List<CreateGameResponse> list = new ArrayList<>();
+            var allGames = gameService.getAllGames();
+
+            if(allGames.isEmpty()){
+                return ResponseEntity.ok(list);
+            }
+
+            for(Game game : allGames){
+                CreateGameResponse dto = GameMapper.INSTANCE.toResponse(game);
+                list.add(dto);
+            }
+
+          return ResponseEntity.ok(list);
         } catch (Exception e) {
             throw new RuntimeException("No games found");
         }

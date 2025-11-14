@@ -16,7 +16,7 @@ echo "[smoke] Checking frontend at $BASE_URL (retries=$retries, sleep=${sleep_s}
 for i in $(seq 1 $retries); do
   status=$(curl -fsS -o /tmp/index.html -w '%{http_code}\n' "$BASE_URL/" || true)
   if echo "$status" | grep -Eq '^(2|3)'; then
-    if grep -qi "Robo Rally" /tmp/index.html; then
+    if grep -qi "RoboRally" /tmp/index.html; then
       echo "[smoke] Frontend healthy (status=$status)"
       exit 0
     fi

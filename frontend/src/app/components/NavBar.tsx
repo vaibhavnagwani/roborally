@@ -1,40 +1,71 @@
 "use client"
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 import { useAuth } from '../contexts/AuthContext'
+import ProfileDropdown from './ProfileDropdown'
+import styles from './NavBar.module.css'
 
 export default function NavBar() {
   const { user, isLoggedIn, logout } = useAuth()
   const router = useRouter()
+  const pathname = usePathname()
 
   const handleLogout = () => {
     logout()
     router.replace('/login')
   }
 
+  // Determine home link based on authentication status
+  const homeLink = isLoggedIn ? '/dashboard' : '/'
+
+  // Helper function to determine if a navigation link is active
+  const isActive = (path: string) => {
+    // Special case for Dashboard - both / and /dashboard should highlight it
+    if (path === '/dashboard') {
+      return pathname === '/' || pathname === '/dashboard'
+    }
+    // For Games, match /games and all sub-routes like /games/create
+    if (path === '/games') {
+      return pathname.startsWith('/games')
+    }
+    return pathname === path
+  }
+
   return (
-    <header style={{
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      padding: '12px 16px', borderBottom: '1px solid var(--color-border, #eee)'
-    }}>
-      <nav style={{ display: 'flex', gap: 12 }}>
-        <Link href="/" className="btn" style={{ textDecoration: 'none' }}>Home</Link>
-        <Link href="/games" className="btn" style={{ textDecoration: 'none' }}>Games</Link>
-        <Link href="/games/create" className="btn" style={{ textDecoration: 'none' }}>Create</Link>
-      </nav>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+    <header className="nav-header">
+      <div className="nav-section">
+        {/* RoboRally Logo */}
+        <Link href={homeLink} className="nav-brand">
+          <span role="img" aria-label="RoboRally">🤖</span>
+          <span>RoboRally</span>
+        </Link>
+
+        {/* Navigation Links - Only show for authenticated users */}
+        {isLoggedIn && (
+          <nav className="nav-links">
+            <Link 
+              href="/dashboard" 
+              className={`${styles.navLink} ${isActive('/dashboard') ? styles.active : ''}`}
+            >
+              Dashboard
+            </Link>
+            <Link 
+              href="/games" 
+              className={`${styles.navLink} ${isActive('/games') ? styles.active : ''}`}
+            >
+              Games
+            </Link>
+          </nav>
+        )}
+      </div>
+
+      <div className="nav-actions">
         {isLoggedIn && user ? (
-          <>
-            <span style={{ color: '#666' }}>
-              Signed in as <strong>{user.nickName}</strong>
-              <span style={{ fontSize: '0.85em', opacity: 0.7 }}> (@{user.username})</span>
-            </span>
-            <button onClick={handleLogout} className="btn btn-secondary">Logout</button>
-          </>
+          <ProfileDropdown user={user} onLogout={handleLogout} />
         ) : (
           <>
-            <Link href="/login" className="btn btn-primary" style={{ textDecoration: 'none' }}>Login</Link>
-            <Link href="/signup" className="btn btn-secondary" style={{ textDecoration: 'none' }}>Sign Up</Link>
+            <Link href="/login" className="btn btn-primary">Login</Link>
+            <Link href="/signup" className="btn btn-secondary">Sign Up</Link>
           </>
         )}
       </div>

@@ -1,6 +1,3 @@
-import { useState } from "react";
-
-
 export default class Figure{
     orientation: number;
     position: [number, number];

@@ -12,31 +12,30 @@ const MOCK_RESPONSE: GameBoardResponse = {
   height: 6,
   width: 12,
   boardName: 'New Game',
-  elements: [
-    {
-      name: 'John',
-      colour: 'BLUE',
-      heading: 'WEST',
-      id: randomUUID(),
-      boardElementId: randomUUID(),
-      userId: randomUUID(),
+  colourUsers: {
+    "BLUE": {
+      "user": {
+        "username": "John",
+        "id": randomUUID(),
+        "nickName": "John"
+      },
+      "playerId": randomUUID()
     },
-  ],
+    "RED": null,
+    "GREEN": null,
+    "YELLOW": {
+      "user": {
+        "username": "John2",
+        "id": randomUUID(),
+        "nickName": "John2s"
+      },
+      "playerId": randomUUID()
+    }
+  },
   spaces: [
-    { x: 0, y: 0, id: 1802 },
-    { x: 0, y: 1, id: 1803 }
+    { x: 0, y: 0, spaceType: 'PRIMARY', elements: [] },
+    { x: 0, y: 1, spaceType: 'PRIMARY', elements: [] }
   ],
-  positions: [
-    {
-      id: 602,
-      space: { x: 10, y: 4, id: 1866 },
-      roundNo: 1,
-      time: 1,
-      boardElementId: randomUUID(),
-      step: 1,
-    },
-  ],
-  phase: null,
   ownerId: randomUUID(),
   status: 'LOBBY',
   latestRoundId: randomUUID(),

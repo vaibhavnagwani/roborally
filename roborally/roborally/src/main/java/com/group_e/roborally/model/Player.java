@@ -56,9 +56,25 @@ public class Player extends BoardElement { // aka the robot
     @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<PlayerMat> mats = new ArrayList<>();
 
+    @OneToOne(mappedBy = "player", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    private PlayerColourMapping colourMapping;
+
+    @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PlayerDeck> playerDecks = new ArrayList<>();
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lobby_id")
+    @JsonIgnore
+    private Lobby lobby;
+
+
     private Colour colour;
 
     private Heading heading;
+
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    private List<EnergyCube> energyCubes = new ArrayList<>();
 
     public Player(String name, User user) {
         super();
@@ -107,5 +123,25 @@ public class Player extends BoardElement { // aka the robot
 
     public void setHeading(Heading heading) {
         this.heading = heading;
+    }
+
+    public void addEnergyCube(EnergyCube energyCube) {
+        this.energyCubes.add(energyCube);
+    }
+
+    public List<EnergyCube> getEnergyCubes() {
+        return energyCubes;
+    }
+
+    public void setEnergyCubes(List<EnergyCube> energyCubes) {
+        this.energyCubes = energyCubes;
+    }
+
+    public Lobby getLobby() {
+        return lobby;
+    }
+
+    public void setLobby(Lobby lobby) {
+        this.lobby = lobby;
     }
 }

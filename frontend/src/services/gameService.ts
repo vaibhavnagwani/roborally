@@ -36,9 +36,8 @@ export const gameService = {
       const res = await http.post<Game>('/api/game', {
         userId: input.userId,
         name: input.name,
-        width: input.width ?? 10,
-        height: input.height ?? 10,
         numberOfPlayers: input.numberOfPlayers ?? 4,
+        boardType: input.boardType ?? 'RISKY_CROSSING',
       })
       return res.data
     } catch (error) {
@@ -137,6 +136,33 @@ export const gameService = {
       }
       if (apiError.status === 404) {
         throw new Error('Game not found.')
+      }
+      throw error
+    }
+  },
+
+  /**
+   * PRELIMIARY, there is no API for this yet for some reason...
+   * Kick a player from a game
+   * Requires authentication and host privileges
+   * @param input Game and player IDs
+   * @returns Promise with kick result
+   */
+  kick: async (input: { gameId: string; playerId: string }): Promise<{ data: string; status: number }> => {
+    try {
+      const res = await http.post<string>(`/api/game/${input.gameId}/kick/${input.playerId}`)
+      return { data: res.data, status: res.status }
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Token expired') {
+        throw new Error('Authentication required. Please log in again.')
+      }
+      // Handle specific API errors
+      const apiError = error as ApiError
+      if (apiError.status === 403) {
+        throw new Error('You do not have permission to kick players from this game.')
+      }
+      if (apiError.status === 404) {
+        throw new Error('Game or player not found.')
       }
       throw error
     }

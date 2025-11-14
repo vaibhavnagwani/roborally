@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("api/movement")
@@ -21,4 +22,8 @@ public class MovementController {
         return movementService.getAllPossibleCommands();
     }
 
+    @GetMapping("/movementHistory")
+    public Map<String, Object> getMovementHistory() {
+        return movementService.getStructuredMovementsByRoundNumber();
+    }
 }
