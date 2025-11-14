@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { type HandCard } from "@/types/cards"
-import { BoardPlayer } from "@/types/api"
+import { BoardPlayer, Colour } from "@/types/api"
 
 interface PlayerHandProps {
   activePlayer: BoardPlayer | null
@@ -16,11 +16,13 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
   if (!activePlayer) return null
 
   // Unique colors for each player from styleguide
-  const playerColors = {
+  const playerColors: Record<Colour, string> = {
     'BLUE': "var(--color-accent-blue)",
     'GREEN': "var(--color-accent-green)",
     'YELLOW': "var(--color-accent-yellow)",
     'RED': "var(--color-accent-red)",
+    'PINK': "var(--color-accent-pink)",
+    'PURPLE': "var(--color-accent-purple)",
   }
 
   const playerColor = playerColors[activePlayer.color as keyof typeof playerColors]
@@ -47,7 +49,7 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
   const handleDragStart = (e: React.DragEvent, card: HandCard) => {
     e.dataTransfer.setData('text/plain', card.id)
     e.dataTransfer.effectAllowed = 'move'
-    
+
     // Create a simple drag image element
     const dragImage = document.createElement('div')
     dragImage.innerHTML = `
@@ -69,17 +71,17 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
         <div style="font-size: 16px; font-weight: 600; text-align: center; line-height: 1.2;">${card.name}</div>
       </div>
     `
-    
+
     dragImage.style.position = 'absolute'
     dragImage.style.top = '-1000px'
     dragImage.style.left = '-1000px'
     dragImage.style.pointerEvents = 'none'
-    
+
     document.body.appendChild(dragImage)
-    
+
     // Set the drag image
     e.dataTransfer.setDragImage(dragImage, 70, 75)
-    
+
     // Clean up after drag starts
     setTimeout(() => {
       if (document.body.contains(dragImage)) {
@@ -88,7 +90,7 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
     }, 0)
   }
 
-  const handleDragEnd = (e: React.DragEvent) => {
+  const handleDragEnd = () => {
     // Reset any visual feedback if needed
   }
 

@@ -57,31 +57,32 @@ export type BoardPlayer = {
 }
 
 export type Board = {
-  id?: UUID
+  id?: string
   boardName?: string
   width?: number
   height?: number
   players?: BoardPlayer[]
   current?: BoardPlayer | null
-  elements?: Array<BoardElement>
+  elements?: BoardElement[]
   positions?: Position[]
   status?: string
-  ownerId?: UUID
+  ownerId?: string
   checkpoints?: CheckpointData[]
-  latestRoundId?: UUID
+  latestRoundId?: string
   spaces?: Space[]
 }
 
 export type BoardElement = {
   id: UUID
-  colour?: string
+  colour?: Colour
   name?: string
   userId?: UUID | null
-  type?: string
+  type?: ElementType
   number?: number // For checkpoint sequence number
   player?: BoardElement // For gear elements
-  wallPositions: string // For wall elements
-  direction?: string // For conveyor belts
+  wallPosition?: Direction // For wall elements
+  direction?: Direction // For conveyor belts
+  heading?: string // For player elements
 }
 
 export type Game = {
@@ -95,8 +96,12 @@ export type Game = {
   name?: string
 }
 
-export type Space = { x: number; y: number; spaceType: string; elements: BoardElement[] }
-
+export type Space = {
+  x: number
+  y: number
+  spaceType: string
+  elements: BoardElement[]
+}
 export type Position = {
   id: number
   space: Space
@@ -112,7 +117,7 @@ export type GameBoardResponse = {
   height: number
   width: number
   boardName: string
-  colourUsers: Record<string, User | null>
+  colourUsers: Partial<Record<Colour, { user: User; playerId: UUID } | null>>
   spaces: Space[]
   ownerId: string
   status: string
@@ -129,7 +134,6 @@ export type StartRoundResponse = {
   playerMats: string[]
 }
 
-// Helper type for checkpoint data
 export type CheckpointData = {
   id: UUID
   number: number
@@ -172,3 +176,9 @@ export type ProfileError = {
   code: string
   timestamp: number
 }
+
+export type Direction = "NORTH" | "SOUTH" | "EAST" | "WEST"
+export type Colour = "BLUE" | "RED" | "GREEN" | "YELLOW" | "PINK" | "PURPLE"
+export type ElementType = "player" | "wall" | "conveyor" | "laser" | "energy_cube" | "gear" | "checkpoint" | "reboot_token" | "priority_antenna"
+
+

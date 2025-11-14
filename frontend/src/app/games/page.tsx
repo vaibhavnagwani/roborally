@@ -1,19 +1,16 @@
 "use client"
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '../contexts/AuthContext'
 import type { Game, JoinGameInput } from '@/types/api'
 import { gameService } from '@/services/gameService'
 import { wsClient } from '../services/websocket/wsClient'
+import { useGlobalGames } from '../hooks'
+import type { GameListEvent } from '../services/websocket/wsTypes'
 import GameList from '../components/GameList'
 import Pagination from '../components/Pagination'
 import styles from './page.module.css'
-
-// Narrower helper for WebSocket payloads used on this page
-function hasStatusPayload(p: unknown): p is { status: string } {
-  return typeof p === 'object' && p !== null && typeof (p as Record<string, unknown>).status === 'string'
-}
 
 const ITEMS_PER_PAGE = 10
 
@@ -25,6 +22,7 @@ export default function AllGamesPage() {
   const [remainingColours, setRemainingColours] = useState<Record<string, string[]>>({})
   const [showJoinableOnly, setShowJoinableOnly] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
+  const [recentlyUpdatedGameIds, setRecentlyUpdatedGameIds] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     if (!isLoading && !isLoggedIn) {
@@ -39,7 +37,8 @@ export default function AllGamesPage() {
     const load = async () => {
       try {
         const data = await gameService.list()
-        if (active) setGames(data)
+        // Reverse the list to show newest games first
+        if (active) setGames(data.reverse())
       } finally {
         if (active) setLoading(false)
       }
@@ -52,12 +51,11 @@ export default function AllGamesPage() {
     if (!games.length) return
     games.forEach(async (g) => {
       const colours = await gameService.listColours({ gameId: g.id })
-      console.log(`🎨 Remaining colours for game ${g.id}:`, colours)
       setRemainingColours(prev => ({ ...prev, [g.id]: colours }))
     })
   }, [games])
 
-  // WebSocket connexion (once)
+  // WebSocket connection (once)
   useEffect(() => {
     wsClient.connect()
 
@@ -66,30 +64,111 @@ export default function AllGamesPage() {
     }
   }, [])
 
-  useEffect(() => {
-    const unsubscribeCallbacks: (() => void)[] = []
-
-    // Subscribe to each game individually for status changes
-    if (games.length > 0) {
-      games.forEach(game => {
-        const unsubscribeGame = wsClient.subscribeToGame(game.id, (event) => {
-          console.log(`📡 Game Event for ${game.id}:`, event)
-
-          if (event.type === 'GAME_STATUS_CHANGED' && hasStatusPayload(event.payload)) {
-            console.log('🎮 Game Status Changed:', {
-              gameId: event.gameId,
-              status: event.payload.status,
-            })
-          }
-        })
-        unsubscribeCallbacks.push(unsubscribeGame)
+  // Helper function to mark a game as recently updated
+  const markGameAsUpdated = useCallback((gameId: string) => {
+    setRecentlyUpdatedGameIds(prev => new Set(prev).add(gameId))
+    
+    // Remove the highlight after quick pling animation
+    setTimeout(() => {
+      setRecentlyUpdatedGameIds(prev => {
+        const next = new Set(prev)
+        next.delete(gameId)
+        return next
       })
-    }
+    }, 1200)
+  }, [])
 
-    return () => {
-      unsubscribeCallbacks.forEach(unsubscribe => unsubscribe())
+  // Helper: Handle game creation event
+  const handleGameCreated = useCallback((payload: { gameId?: string; gameName?: string; maxPlayers?: number }) => {
+    if (!payload?.gameId) return
+
+    const gameId = payload.gameId
+    setGames(prevGames => {
+      const exists = prevGames.some(g => g.id === gameId)
+      if (exists) return prevGames
+
+      const newGame: Game = {
+        id: gameId,
+        name: payload.gameName || 'Unnamed Game',
+        numberOfPlayers: payload.maxPlayers || 4,
+        status: 'LOBBY',
+        colourUsers: {},
+        board: null,
+        startedAt: null,
+        rounds: []
+      }
+      
+      markGameAsUpdated(gameId)
+      // Add new game at the beginning (newest first)
+      return [newGame, ...prevGames]
+    })
+  }, [markGameAsUpdated])
+
+  // Helper: Handle game deletion event
+  const handleGameDeleted = useCallback((payload: { gameId?: string }) => {
+    if (!payload?.gameId) return
+    setGames(prevGames => prevGames.filter(g => g.id !== payload.gameId))
+  }, [])
+
+  // Helper: Handle player joined event
+  const handlePlayerJoined = useCallback((payload: { gameId?: string; colour?: string; userId?: string; username?: string }) => {
+    if (!payload?.gameId) return
+
+    const gameId = payload.gameId
+    setGames(prevGames => prevGames.map(game => {
+      if (game.id !== gameId) return game
+
+      const updatedColourUsers = { ...game.colourUsers }
+      if (payload.colour && payload.userId && payload.username) {
+        updatedColourUsers[payload.colour] = {
+          id: payload.userId,
+          username: payload.username,
+          nickName: payload.username
+        }
+      }
+
+      return { ...game, colourUsers: updatedColourUsers }
+    }))
+    
+    markGameAsUpdated(gameId)
+  }, [markGameAsUpdated])
+
+  // Helper: Handle game status changed event
+  const handleGameStatusChanged = useCallback((payload: { gameId?: string; status?: string }) => {
+    if (!payload?.gameId || !payload?.status) return
+
+    const gameId = payload.gameId
+    setGames(prevGames => prevGames.map(game => 
+      game.id === gameId ? { ...game, status: payload.status } : game
+    ))
+    
+    markGameAsUpdated(gameId)
+  }, [markGameAsUpdated])
+
+  // Handle global game list events using the hook
+  const handleGlobalGameEvent = useCallback((event: GameListEvent) => {
+    console.log('📡 Global Game Event:', event)
+
+    switch (event.type) {
+      case 'GAME_CREATED':
+        handleGameCreated(event.payload)
+        break
+      case 'GAME_DELETED':
+        handleGameDeleted(event.payload)
+        break
+      case 'PLAYER_JOINED':
+        handlePlayerJoined(event.payload)
+        break
+      case 'GAME_STATUS_CHANGED':
+        handleGameStatusChanged(event.payload)
+        break
+      default:
+        console.log('Unhandled global game event type:', event.type)
     }
-  }, [games])
+  }, [handleGameCreated, handleGameDeleted, handlePlayerJoined, handleGameStatusChanged])
+
+  // Subscribe to global game events
+  useGlobalGames(handleGlobalGameEvent)
 
   async function joinGame(gameId: string) {
     if (!user) return
@@ -179,6 +258,7 @@ export default function AllGamesPage() {
             games={paginatedGames}
             currentUser={user}
             onJoinGame={joinGame}
+            recentlyUpdatedGameIds={recentlyUpdatedGameIds}
           />
           
           {totalPages > 1 && (

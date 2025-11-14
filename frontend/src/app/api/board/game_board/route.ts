@@ -14,16 +14,22 @@ const MOCK_RESPONSE: GameBoardResponse = {
   boardName: 'New Game',
   colourUsers: {
     "BLUE": {
-      "username": "John",
-      "id": randomUUID(),
-      "nickName": "John"
+      "user": {
+        "username": "John",
+        "id": randomUUID(),
+        "nickName": "John"
+      },
+      "playerId": randomUUID()
     },
     "RED": null,
     "GREEN": null,
     "YELLOW": {
-      "username": "John2",
-      "id": randomUUID(),
-      "nickName": "John2s"
+      "user": {
+        "username": "John2",
+        "id": randomUUID(),
+        "nickName": "John2s"
+      },
+      "playerId": randomUUID()
     }
   },
   spaces: [

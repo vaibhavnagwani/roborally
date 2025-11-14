@@ -2,11 +2,10 @@
 
 interface EndGameButtonProps {
   isHost: boolean
-  gameId: string
   onEndGame: () => void
 }
 
-export default function EndGameButton({ isHost, gameId, onEndGame }: EndGameButtonProps) {
+export default function EndGameButton({ isHost, onEndGame }: EndGameButtonProps) {
   if (!isHost) return null
 
   const handleEndGame = () => {
