@@ -115,37 +115,10 @@ export default function LobbyView({ board, players, user, gameId, onBoardUpdate,
 
       {/* Notification banner */}
       {notification && (
-        <div
-          style={{
-            position: "fixed",
-            top: "20px",
-            right: "20px",
-            padding: "var(--space-3) var(--space-4)",
-            background: "var(--color-accent-blue)",
-            color: "white",
-            borderRadius: "8px",
-            boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-            zIndex: 1000,
-            animation: "slideIn 0.3s ease-out",
-            maxWidth: "300px",
-          }}
-        >
+        <div className="notification notification-top-right notification-info">
           {notification}
         </div>
       )}
-
-      <style jsx>{`
-        @keyframes slideIn {
-          from {
-            transform: translateX(100%);
-            opacity: 0;
-          }
-          to {
-            transform: translateX(0);
-            opacity: 1;
-          }
-        }
-      `}</style>
 
       {/* Players list */}
       <div style={{ margin: "2rem 0" }}>
