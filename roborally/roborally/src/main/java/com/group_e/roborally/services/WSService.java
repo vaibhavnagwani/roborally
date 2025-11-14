@@ -2,6 +2,8 @@ package com.group_e.roborally.services;
 
 import com.group_e.roborally.dtos.EnergyCubeEvent;
 import com.group_e.roborally.dtos.GameEvent;
+import com.group_e.roborally.dtos.GameListEvent;
+import com.group_e.roborally.dtos.PlayerJoinedEvent;
 import com.group_e.roborally.dtos.RoundEvent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -70,5 +72,45 @@ public class WSService {
                 playerId.toString()
         );
         msg.convertAndSend("/topic/"+gameId+"/energy-cube/", event);
+    }
+
+    // ---- Global game list events ----
+    public void gameCreated(UUID gameId, String gameName, int maxPlayers, String ownerName) {
+        GameListEvent event = new GameListEvent(
+                "GAME_CREATED",
+                gameId,
+                Map.of(
+                        "gameId", gameId.toString(),
+                        "gameName", gameName,
+                        "maxPlayers", maxPlayers,
+                        "ownerName", ownerName
+                ),
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/games", event);
+    }
+
+    public void gameDeleted(UUID gameId) {
+        GameListEvent event = new GameListEvent(
+                "GAME_DELETED",
+                gameId,
+                Map.of("gameId", gameId.toString()),
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/games", event);
+    }
+
+    public void playerJoinedGame(UUID gameId, UUID userId, String username, String colour, int currentPlayerCount, int maxPlayers) {
+        PlayerJoinedEvent event = new PlayerJoinedEvent(
+                "PLAYER_JOINED",
+                gameId,
+                userId,
+                username,
+                colour,
+                currentPlayerCount,
+                maxPlayers,
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/games", event);
     }
 }
