@@ -14,6 +14,7 @@ import { Board, BoardPlayer } from "@/types/api"
 import { wsClient } from "@/app/services/websocket/wsClient"
 import { gameService } from "@/services/gameService"
 import { roundService } from "@/services/roundService"
+import { useRoundEvents } from "@/app/hooks"
 
 export default function Gamify() {
   const params = useParams()
@@ -28,6 +29,8 @@ export default function Gamify() {
   const [isProgrammingLocked, setProgrammingLocked] = useState(false)
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
   const [gameEnded, setGameEnded] = useState(false)
+  const [currentPhase, setCurrentPhase] = useState<string | null>(null)
+  const [phaseNotification, setPhaseNotification] = useState<string | null>(null)
   const router = useRouter()
 
   // Narrower helper for WebSocket payloads used on this page
@@ -77,48 +80,55 @@ export default function Gamify() {
     })
     unsubscribeCallbacks.push(unsubscribeGame)
 
-    const unsubscribeRound = wsClient.subscribeToRound(routeGameId, async (event) => {
-      console.log(`📡 Round Event for game ${routeGameId}:`, event)
-
-      if (event.type === "ROUND_PHASE_CHANGED") {
-        if (event.phase === "ACTIVATION") {
-          try {
-            // wait 3 seconds before proceeding (so animations/updates can settle)
-            await new Promise((resolve) => setTimeout(resolve, 3000))
-            const data = await boardService.getBoard({ gameId: routeGameId })
-            setBoard(data)
-
-            const gamePlayers: BoardPlayer[] = data.players ?? []
-
-            const playersFromBoard: BoardPlayer[] = []
-            const spaces = data.spaces || []
-            for (const s of spaces) {
-              const els = Array.isArray(s.elements) ? s.elements : []
-              const player = els.find(e => e.type === 'player')
-              if (player) {
-                const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
-                if (gp) {
-                  const direction = player.heading ?? 'SOUTH'
-                  playersFromBoard.push({ ...gp, id: player.id, heading: direction })
-                }
-              }
-            }
-
-            setPlayers(playersFromBoard)
-          } catch (err) {
-            console.error("Failed to fetch board on ACTIVATION phase", err)
-          }
-        } else if (event.phase === "PROGRAMMING") {
-          setDisplayCards(true)
-        }
-      }
-    })
-    unsubscribeCallbacks.push(unsubscribeRound)
-
     return () => {
       unsubscribeCallbacks.forEach((unsubscribe) => unsubscribe())
     }
   }, [routeGameId, user])
+
+  // Use the useRoundEvents hook for round phase changes
+  useRoundEvents(routeGameId, async (event) => {
+    console.log(`📡 Round Event for game ${routeGameId}:`, event)
+
+    if (event.type === "ROUND_PHASE_CHANGED") {
+      // Update current phase
+      setCurrentPhase(event.phase)
+
+      // Display notification based on phase
+      if (event.phase === "PROGRAMMING") {
+        setPhaseNotification("Programming Phase - Select your cards!")
+        setDisplayCards(true)
+      } else if (event.phase === "ACTIVATION") {
+        setPhaseNotification("Activation Phase - Watch your robot move!")
+
+        try {
+          // wait 3 seconds before proceeding (so animations/updates can settle)
+          await new Promise((resolve) => setTimeout(resolve, 3000))
+          const data = await boardService.getBoard({ gameId: routeGameId })
+          setBoard(data)
+
+          const gamePlayers: BoardPlayer[] = data.players ?? []
+
+          const playersFromBoard: BoardPlayer[] = []
+          const spaces = data.spaces || []
+          for (const s of spaces) {
+            const els = Array.isArray(s.elements) ? s.elements : []
+            const player = els.find(e => e.type === 'player')
+            if (player) {
+              const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
+              if (gp) {
+                const direction = player.heading ?? 'SOUTH'
+                playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+              }
+            }
+          }
+
+          setPlayers(playersFromBoard)
+        } catch (err) {
+          console.error("Failed to fetch board on ACTIVATION phase", err)
+        }
+      }
+    }
+  })
 
   useEffect(() => {
     setUser(getSession())
@@ -434,6 +444,8 @@ export default function Gamify() {
       onStartGame={startGame}
       onStartNextRound={startNextRound}
       gameEnded={gameEnded}
+      currentPhase={currentPhase}
+      phaseNotification={phaseNotification}
     />
   )
 }

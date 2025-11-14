@@ -1,7 +1,16 @@
 "use client"
 
 import { Board, BoardPlayer, Colour } from "@/types/api"
-import { GameBoard, PlayerHand, RegisterArea, ExecuteButton, EndGameButton, GameEndedModal } from "./"
+import { 
+  GameBoard, 
+  PlayerHand, 
+  RegisterArea, 
+  ExecuteButton, 
+  EndGameButton, 
+  GameEndedModal,
+  PhaseNotification,
+  PhaseIndicator
+} from "./"
 import type { HandCard } from "@/services/cardService"
 import type { UserSession } from "@/types/api"
 
@@ -22,6 +31,8 @@ interface GameViewProps {
   onStartGame: (gameId: string) => void
   onStartNextRound: (gameId: string) => void
   gameEnded: boolean
+  currentPhase: string | null
+  phaseNotification: string | null
 }
 
 export default function GameView({
@@ -41,6 +52,8 @@ export default function GameView({
   onStartGame,
   onStartNextRound,
   gameEnded,
+  currentPhase,
+  phaseNotification,
 }: GameViewProps) {
   const playerColors: Record<Colour, string> = {
     BLUE: "var(--color-accent-blue)",
@@ -60,6 +73,12 @@ export default function GameView({
         maxWidth: "1400px",
       }}
     >
+      {/* Phase Notification */}
+      <PhaseNotification message={phaseNotification} />
+
+      {/* Phase Indicator */}
+      <PhaseIndicator phase={currentPhase} gameStatus={board.status} />
+
       {/* Players list */}
       <div style={{ margin: "1rem 0" }}>
         <div
