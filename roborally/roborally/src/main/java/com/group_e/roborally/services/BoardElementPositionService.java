@@ -170,6 +170,4 @@ public class BoardElementPositionService {
         boardRepo.save(board);
         return boardElementPosition;
     }
-
-
 }
