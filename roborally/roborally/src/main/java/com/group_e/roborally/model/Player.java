@@ -134,8 +134,8 @@ public class Player extends BoardElement { // aka the robot
         this.energyCubes = energyCubes;
     }
 
-    public List<Integer> getCheckpointsCollected() {
-        return checkpoints.stream().map(Checkpoint::getNumber).toList();
+    public List<Checkpoint> getCheckpoints() {
+        return checkpoints;
     }
 
     public int getCheckpointsCollectedCount() {
