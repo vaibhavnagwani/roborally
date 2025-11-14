@@ -1,19 +1,16 @@
 "use client"
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '../contexts/AuthContext'
 import type { Game, JoinGameInput } from '@/types/api'
 import { gameService } from '@/services/gameService'
 import { wsClient } from '../services/websocket/wsClient'
+import { useGlobalGames } from '../hooks'
+import type { GameListEvent } from '../services/websocket/wsTypes'
 import GameList from '../components/GameList'
 import Pagination from '../components/Pagination'
 import styles from './page.module.css'
-
-// Narrower helper for WebSocket payloads used on this page
-function hasStatusPayload(p: unknown): p is { status: string } {
-  return typeof p === 'object' && p !== null && typeof (p as Record<string, unknown>).status === 'string'
-}
 
 const ITEMS_PER_PAGE = 10
 
@@ -56,7 +53,7 @@ export default function AllGamesPage() {
     })
   }, [games])
 
-  // WebSocket connexion (once)
+  // WebSocket connection (once)
   useEffect(() => {
     wsClient.connect()
 
@@ -65,30 +62,90 @@ export default function AllGamesPage() {
     }
   }, [])
 
-  useEffect(() => {
-    const unsubscribeCallbacks: (() => void)[] = []
+  // Handle global game list events using the hook
+  const handleGlobalGameEvent = useCallback((event: GameListEvent) => {
+    console.log('📡 Global Game Event:', event)
 
-    // Subscribe to each game individually for status changes
-    if (games.length > 0) {
-      games.forEach(game => {
-        const unsubscribeGame = wsClient.subscribeToGame(game.id, (event) => {
-          console.log(`📡 Game Event for ${game.id}:`, event)
+    switch (event.type) {
+      case 'GAME_CREATED':
+        // Add new game to state
+        if (event.payload?.gameId) {
+          const gameId = event.payload.gameId
+          setGames(prevGames => {
+            // Check if game already exists to avoid duplicates
+            const exists = prevGames.some(g => g.id === gameId)
+            if (exists) return prevGames
 
-          if (event.type === 'GAME_STATUS_CHANGED' && hasStatusPayload(event.payload)) {
-            console.log('🎮 Game Status Changed:', {
-              gameId: event.gameId,
-              status: event.payload.status,
-            })
-          }
-        })
-        unsubscribeCallbacks.push(unsubscribeGame)
-      })
+            // Create new game object from event payload
+            const newGame: Game = {
+              id: gameId,
+              name: event.payload.gameName || 'Unnamed Game',
+              numberOfPlayers: event.payload.maxPlayers || 4,
+              status: 'LOBBY',
+              colourUsers: {},
+              board: null,
+              startedAt: null,
+              rounds: []
+            }
+            return [...prevGames, newGame]
+          })
+        }
+        break
+
+      case 'GAME_DELETED':
+        // Remove game from state
+        if (event.payload?.gameId) {
+          setGames(prevGames => prevGames.filter(g => g.id !== event.payload.gameId))
+        }
+        break
+
+      case 'PLAYER_JOINED':
+        // Update player count and names for the game
+        if (event.payload?.gameId) {
+          setGames(prevGames => prevGames.map(game => {
+            if (game.id === event.payload.gameId) {
+              // Update colourUsers with the new player
+              const updatedColourUsers = { ...game.colourUsers }
+              if (event.payload.colour && event.payload.userId && event.payload.username) {
+                updatedColourUsers[event.payload.colour] = {
+                  id: event.payload.userId,
+                  username: event.payload.username,
+                  nickName: event.payload.username
+                }
+              }
+
+              return {
+                ...game,
+                colourUsers: updatedColourUsers
+              }
+            }
+            return game
+          }))
+        }
+        break
+
+      case 'GAME_STATUS_CHANGED':
+        // Update game status
+        if (event.payload?.gameId && event.payload?.status) {
+          setGames(prevGames => prevGames.map(game => {
+            if (game.id === event.payload.gameId) {
+              return {
+                ...game,
+                status: event.payload.status
+              }
+            }
+            return game
+          }))
+        }
+        break
+
+      default:
+        console.log('Unhandled global game event type:', event.type)
     }
+  }, [])
 
-    return () => {
-      unsubscribeCallbacks.forEach(unsubscribe => unsubscribe())
-    }
-  }, [games])
+  // Subscribe to global game events
+  useGlobalGames(handleGlobalGameEvent)
 
   async function joinGame(gameId: string) {
     if (!user) return

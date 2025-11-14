@@ -6,7 +6,7 @@ export interface BaseWSEvent {
 
 // Global game list events
 export interface GameListEvent extends BaseWSEvent {
-  type: 'GAME_CREATED' | 'GAME_DELETED' | 'GAME_LIST_REFRESH'
+  type: 'GAME_CREATED' | 'GAME_DELETED' | 'GAME_LIST_REFRESH' | 'PLAYER_JOINED' | 'GAME_STATUS_CHANGED'
   gameId?: string
   payload: {
     gameId?: string
@@ -14,6 +14,12 @@ export interface GameListEvent extends BaseWSEvent {
     maxPlayers?: number
     ownerName?: string
     boardType?: string
+    userId?: string
+    username?: string
+    colour?: string
+    currentPlayerCount?: number
+    status?: string
+    previousStatus?: string
   }
 }
 
@@ -47,7 +53,7 @@ export interface RoundEvent extends BaseWSEvent {
 
 // Type guards for event type checking
 export function isGameListEvent(event: BaseWSEvent): event is GameListEvent {
-  return ['GAME_CREATED', 'GAME_DELETED', 'GAME_LIST_REFRESH'].includes(event.type)
+  return ['GAME_CREATED', 'GAME_DELETED', 'GAME_LIST_REFRESH', 'PLAYER_JOINED', 'GAME_STATUS_CHANGED'].includes(event.type)
 }
 
 export function isLobbyEvent(event: BaseWSEvent): event is LobbyEvent {
