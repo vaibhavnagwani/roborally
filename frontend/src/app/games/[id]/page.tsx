@@ -14,7 +14,7 @@ import { Board, BoardPlayer } from "@/types/api"
 import { wsClient } from "@/app/services/websocket/wsClient"
 import { gameService } from "@/services/gameService"
 import { roundService } from "@/services/roundService"
-import { useRoundEvents } from "@/app/hooks"
+import { useRoundEvents, useLobbyEvents } from "@/app/hooks"
 
 export default function Gamify() {
   const params = useParams()
@@ -31,11 +31,18 @@ export default function Gamify() {
   const [gameEnded, setGameEnded] = useState(false)
   const [currentPhase, setCurrentPhase] = useState<string | null>(null)
   const [phaseNotification, setPhaseNotification] = useState<string | null>(null)
+  const [lobbyNotification, setLobbyNotification] = useState<string | null>(null)
   const router = useRouter()
 
   // Narrower helper for WebSocket payloads used on this page
   function hasStatusPayload(p: unknown): p is { status: string } {
     return typeof p === "object" && p !== null && typeof (p as Record<string, unknown>).status === "string"
+  }
+
+  // Show a temporary notification message
+  const showLobbyNotification = (message: string, duration: number = 3000) => {
+    setLobbyNotification(message)
+    setTimeout(() => setLobbyNotification(null), duration)
   }
 
   // WebSocket connexion (once)
@@ -84,6 +91,63 @@ export default function Gamify() {
       unsubscribeCallbacks.forEach((unsubscribe) => unsubscribe())
     }
   }, [routeGameId, user])
+
+  // Refresh board data and update player list
+  const refreshBoardData = async () => {
+    try {
+      const data = await boardService.getBoard({ gameId: routeGameId })
+      
+      const gamePlayers: BoardPlayer[] = data.players ?? []
+      const playersFromBoard: BoardPlayer[] = []
+      const spaces = data.spaces || []
+      
+      for (const s of spaces) {
+        const els = Array.isArray(s.elements) ? s.elements : []
+        const player = els.find(e => e.type === 'player')
+        if (player) {
+          const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
+          if (gp) {
+            const direction = player.heading ?? 'SOUTH'
+            playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+          }
+        }
+      }
+
+      setBoard(data)
+      setPlayers(playersFromBoard)
+      
+      // Update active player if current user is still in the game
+      if (user) {
+        const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
+        if (player) {
+          setActivePlayer(player)
+        }
+      }
+    } catch (error) {
+      console.error('Failed to refresh board data:', error)
+    }
+  }
+
+  // Handle lobby events - centralized in page.tsx
+  const handleLobbyEvent = async (event: { type: string; payload?: { username?: string; status?: string } }) => {
+    console.log('📡 Lobby Event:', event)
+
+    if (event.type === 'USER_JOINED_LOBBY') {
+      const username = event.payload?.username || 'A player'
+      showLobbyNotification(`${username} joined the lobby`)
+
+      // Add a small delay to ensure database transaction is committed
+      await new Promise(resolve => setTimeout(resolve, 300))
+      
+      await refreshBoardData()
+    } else if (event.type === 'GAME_STATUS_CHANGED') {
+      // Game status changed - will be handled by the game event subscription
+      console.log('Game status changed in lobby:', event.payload)
+    }
+  }
+
+  // Subscribe to lobby events - centralized in page.tsx
+  useLobbyEvents(routeGameId, handleLobbyEvent)
 
   // Use the useRoundEvents hook for round phase changes
   useRoundEvents(routeGameId, async (event) => {
@@ -365,19 +429,6 @@ export default function Gamify() {
     }
   }
 
-  const handleBoardUpdate = (updatedBoard: Board, updatedPlayers: BoardPlayer[]) => {
-    setBoard(updatedBoard)
-    setPlayers(updatedPlayers)
-    
-    // Update active player if current user is still in the game
-    if (user) {
-      const player = updatedPlayers.find((p) => p.user?.id === user.user.id)
-      if (player) {
-        setActivePlayer(player)
-      }
-    }
-  }
-
   if (loading) {
     return (
       <div
@@ -418,7 +469,7 @@ export default function Gamify() {
         players={players}
         user={user ?? null}
         gameId={routeGameId}
-        onBoardUpdate={handleBoardUpdate}
+        notification={lobbyNotification}
         onStartGame={startGame}
         onEndGame={handleEndGame}
       />

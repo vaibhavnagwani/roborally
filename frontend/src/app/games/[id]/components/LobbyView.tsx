@@ -1,25 +1,21 @@
 "use client"
 
-import { useState, useCallback } from "react"
 import { Board, BoardPlayer, Colour, UserSession } from "@/types/api"
 import { gameService } from "@/services/gameService"
-import { boardService } from "@/services/boardService"
 import { EndGameButton } from "./"
-import { useLobbyEvents } from "@/app/hooks/useWebSocket"
 
 interface LobbyViewProps {
   board: Board
   players: BoardPlayer[]
   user: UserSession | null
   gameId: string
-  onBoardUpdate: (board: Board, players: BoardPlayer[]) => void
+  notification: string | null
   onStartGame: (gameId: string) => void
   onEndGame: () => void
 }
 
-export default function LobbyView({ board, players, user, gameId, onBoardUpdate, onStartGame, onEndGame }: LobbyViewProps) {
+export default function LobbyView({ board, players, user, gameId, notification, onStartGame, onEndGame }: LobbyViewProps) {
   const isHost = user && board && user.user.id === board.ownerId
-  const [notification, setNotification] = useState<string | null>(null)
 
   const playerColors: Record<Colour, string> = {
     BLUE: "var(--color-accent-blue)",
@@ -30,60 +26,6 @@ export default function LobbyView({ board, players, user, gameId, onBoardUpdate,
     PURPLE: "var(--color-accent-purple)",
   }
 
-  // Show a temporary notification message
-  const showNotification = useCallback((message: string, duration: number = 3000) => {
-    setNotification(message)
-    setTimeout(() => setNotification(null), duration)
-  }, [])
-
-  // Refresh board data and update player list
-  const refreshBoardData = useCallback(async () => {
-    try {
-      const data = await boardService.getBoard({ gameId })
-      
-      const gamePlayers: BoardPlayer[] = data.players ?? []
-      const playersFromBoard: BoardPlayer[] = []
-      const spaces = data.spaces || []
-      
-      for (const s of spaces) {
-        const els = Array.isArray(s.elements) ? s.elements : []
-        const player = els.find(e => e.type === 'player')
-        if (player) {
-          const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
-          if (gp) {
-            const direction = player.heading ?? 'SOUTH'
-            playersFromBoard.push({ ...gp, id: player.id, heading: direction })
-          }
-        }
-      }
-
-      onBoardUpdate(data, playersFromBoard)
-    } catch (error) {
-      console.error('Failed to refresh board data:', error)
-    }
-  }, [gameId, onBoardUpdate])
-
-  // Handle lobby events
-  const handleLobbyEvent = useCallback(async (event: { type: string; payload?: { username?: string; status?: string } }) => {
-    console.log('📡 Lobby Event:', event)
-
-    if (event.type === 'USER_JOINED_LOBBY') {
-      const username = event.payload?.username || 'A player'
-      showNotification(`${username} joined the lobby`)
-
-      // Add a small delay to ensure database transaction is committed
-      await new Promise(resolve => setTimeout(resolve, 300))
-      
-      await refreshBoardData()
-    } else if (event.type === 'GAME_STATUS_CHANGED') {
-      // Game status changed - the parent component will handle the transition
-      console.log('Game status changed in lobby:', event.payload)
-    }
-  }, [showNotification, refreshBoardData])
-
-  // Subscribe to lobby events
-  useLobbyEvents(gameId, handleLobbyEvent)
-
   const handleKickPlayer = async (userId: string) => {
     if (!isHost) return
 
@@ -93,7 +35,7 @@ export default function LobbyView({ board, players, user, gameId, onBoardUpdate,
 
     try {
       await gameService.kick({ gameId, playerId: userId })
-      await refreshBoardData()
+      // Parent component will handle the refresh via WebSocket events
     } catch (error) {
       console.error("Failed to kick player:", error)
       alert("Failed to kick player. Please try again.")
