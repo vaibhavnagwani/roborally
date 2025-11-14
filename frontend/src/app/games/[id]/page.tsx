@@ -1,19 +1,18 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import Figure from "../pion"
 import { defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard } from "@/services/cardService"
-import { GameExecutionService } from "./services/gameExecutionService"
 import { LobbyView, GameView } from "./components"
 import { getSession } from "@/app/services/auth"
-import type { Colour, UserSession } from "@/types/api"
+import type { UserSession } from "@/types/api"
 import { useRouter, useParams } from "next/navigation"
 import { boardService } from "@/services/boardService"
 import { Board, BoardPlayer } from "@/types/api"
 import { wsClient } from "@/app/services/websocket/wsClient"
 import { gameService } from "@/services/gameService"
 import { roundService } from "@/services/roundService"
+import { useRoundEvents, useLobbyEvents } from "@/app/hooks"
 
 export default function Gamify() {
   const params = useParams()
@@ -28,11 +27,20 @@ export default function Gamify() {
   const [isProgrammingLocked, setProgrammingLocked] = useState(false)
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
   const [gameEnded, setGameEnded] = useState(false)
+  const [currentPhase, setCurrentPhase] = useState<string | null>(null)
+  const [phaseNotification, setPhaseNotification] = useState<string | null>(null)
+  const [lobbyNotification, setLobbyNotification] = useState<string | null>(null)
   const router = useRouter()
 
   // Narrower helper for WebSocket payloads used on this page
   function hasStatusPayload(p: unknown): p is { status: string } {
     return typeof p === "object" && p !== null && typeof (p as Record<string, unknown>).status === "string"
+  }
+
+  // Show a temporary notification message
+  const showLobbyNotification = (message: string, duration: number = 3000) => {
+    setLobbyNotification(message)
+    setTimeout(() => setLobbyNotification(null), duration)
   }
 
   // WebSocket connexion (once)
@@ -77,48 +85,112 @@ export default function Gamify() {
     })
     unsubscribeCallbacks.push(unsubscribeGame)
 
-    const unsubscribeRound = wsClient.subscribeToRound(routeGameId, async (event) => {
-      console.log(`📡 Round Event for game ${routeGameId}:`, event)
-
-      if (event.type === "ROUND_PHASE_CHANGED") {
-        if (event.phase === "ACTIVATION") {
-          try {
-            // wait 3 seconds before proceeding (so animations/updates can settle)
-            await new Promise((resolve) => setTimeout(resolve, 3000))
-            const data = await boardService.getBoard({ gameId: routeGameId })
-            setBoard(data)
-
-            const gamePlayers: BoardPlayer[] = data.players ?? []
-
-            const playersFromBoard: BoardPlayer[] = []
-            const spaces = data.spaces || []
-            for (const s of spaces) {
-              const els = Array.isArray(s.elements) ? s.elements : []
-              const player = els.find(e => e.type === 'player')
-              if (player) {
-                const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
-                if (gp) {
-                  const direction = player.heading ?? 'SOUTH'
-                  playersFromBoard.push({ ...gp, id: player.id, heading: direction })
-                }
-              }
-            }
-
-            setPlayers(playersFromBoard)
-          } catch (err) {
-            console.error("Failed to fetch board on ACTIVATION phase", err)
-          }
-        } else if (event.phase === "PROGRAMMING") {
-          setDisplayCards(true)
-        }
-      }
-    })
-    unsubscribeCallbacks.push(unsubscribeRound)
-
     return () => {
       unsubscribeCallbacks.forEach((unsubscribe) => unsubscribe())
     }
-  }, [routeGameId, user])
+  }, [routeGameId, user, board])
+
+  // Refresh board data and update player list
+  const refreshBoardData = async () => {
+    try {
+      const data = await boardService.getBoard({ gameId: routeGameId })
+      
+      const gamePlayers: BoardPlayer[] = data.players ?? []
+      const playersFromBoard: BoardPlayer[] = []
+      const spaces = data.spaces || []
+      
+      for (const s of spaces) {
+        const els = Array.isArray(s.elements) ? s.elements : []
+        const player = els.find(e => e.type === 'player')
+        if (player) {
+          const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
+          if (gp) {
+            const direction = player.heading ?? 'SOUTH'
+            playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+          }
+        }
+      }
+
+      setBoard(data)
+      setPlayers(playersFromBoard)
+      
+      // Update active player if current user is still in the game
+      if (user) {
+        const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
+        if (player) {
+          setActivePlayer(player)
+        }
+      }
+    } catch (error) {
+      console.error('Failed to refresh board data:', error)
+    }
+  }
+
+  // Handle lobby events - centralized in page.tsx
+  const handleLobbyEvent = async (event: { type: string; payload?: { username?: string; status?: string } }) => {
+    console.log('📡 Lobby Event:', event)
+
+    if (event.type === 'USER_JOINED_LOBBY') {
+      const username = event.payload?.username || 'A player'
+      showLobbyNotification(`${username} joined the lobby`)
+
+      // Add a small delay to ensure database transaction is committed
+      await new Promise(resolve => setTimeout(resolve, 300))
+      
+      await refreshBoardData()
+    } else if (event.type === 'GAME_STATUS_CHANGED') {
+      // Game status changed - will be handled by the game event subscription
+      console.log('Game status changed in lobby:', event.payload)
+    }
+  }
+
+  // Subscribe to lobby events - centralized in page.tsx
+  useLobbyEvents(routeGameId, handleLobbyEvent)
+
+  // Use the useRoundEvents hook for round phase changes
+  useRoundEvents(routeGameId, async (event) => {
+    console.log(`📡 Round Event for game ${routeGameId}:`, event)
+
+    if (event.type === "ROUND_PHASE_CHANGED") {
+      // Update current phase
+      setCurrentPhase(event.phase)
+
+      // Display notification based on phase
+      if (event.phase === "PROGRAMMING") {
+        setPhaseNotification("Programming Phase - Select your cards!")
+        setDisplayCards(true)
+      } else if (event.phase === "ACTIVATION") {
+        setPhaseNotification("Activation Phase - Watch your robot move!")
+
+        try {
+          // wait 3 seconds before proceeding (so animations/updates can settle)
+          await new Promise((resolve) => setTimeout(resolve, 3000))
+          const data = await boardService.getBoard({ gameId: routeGameId })
+          setBoard(data)
+
+          const gamePlayers: BoardPlayer[] = data.players ?? []
+
+          const playersFromBoard: BoardPlayer[] = []
+          const spaces = data.spaces || []
+          for (const s of spaces) {
+            const els = Array.isArray(s.elements) ? s.elements : []
+            const player = els.find(e => e.type === 'player')
+            if (player) {
+              const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
+              if (gp) {
+                const direction = player.heading ?? 'SOUTH'
+                playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+              }
+            }
+          }
+
+          setPlayers(playersFromBoard)
+        } catch (err) {
+          console.error("Failed to fetch board on ACTIVATION phase", err)
+        }
+      }
+    }
+  })
 
   useEffect(() => {
     setUser(getSession())
@@ -182,23 +254,24 @@ export default function Gamify() {
     return () => { active = false }
   }, [routeGameId, router, user])
 
-  const updatePlayer = (id: string, newPion: Figure) => {
-    setPlayers((prev) => prev.map((p) => (p.id === id ? { ...p, pion: newPion } : p)))
-  }
+  // Unused handlers kept for potential future use
+  // const updatePlayer = (id: string, newPion: Figure) => {
+  //   setPlayers((prev) => prev.map((p) => (p.id === id ? { ...p, pion: newPion } : p)))
+  // }
 
-  const handleMove = (id: string) => {
-    const player = players.find((p) => p.id === id)
-    if (!player || !player.pion) return
-    player.pion.move_button()
-    updatePlayer(player.id, Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion))
-  }
+  // const handleMove = (id: string) => {
+  //   const player = players.find((p) => p.id === id)
+  //   if (!player || !player.pion) return
+  //   player.pion.move_button()
+  //   updatePlayer(player.id, Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion))
+  // }
 
-  const handleOrientation = (id: string) => {
-    const player = players.find((p) => p.id === id)
-    if (!player || !player.pion) return
-    player.pion.rotateRight()
-    updatePlayer(player.id, Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion))
-  }
+  // const handleOrientation = (id: string) => {
+  //   const player = players.find((p) => p.id === id)
+  //   if (!player || !player.pion) return
+  //   player.pion.rotateRight()
+  //   updatePlayer(player.id, Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion))
+  // }
 
   const handleExecute = async () => {
     const playerHand = cardService.getPlayerHand(activePlayer!.id)
@@ -355,19 +428,6 @@ export default function Gamify() {
     }
   }
 
-  const handleBoardUpdate = (updatedBoard: Board, updatedPlayers: BoardPlayer[]) => {
-    setBoard(updatedBoard)
-    setPlayers(updatedPlayers)
-    
-    // Update active player if current user is still in the game
-    if (user) {
-      const player = updatedPlayers.find((p) => p.user?.id === user.user.id)
-      if (player) {
-        setActivePlayer(player)
-      }
-    }
-  }
-
   if (loading) {
     return (
       <div
@@ -408,7 +468,7 @@ export default function Gamify() {
         players={players}
         user={user ?? null}
         gameId={routeGameId}
-        onBoardUpdate={handleBoardUpdate}
+        notification={lobbyNotification}
         onStartGame={startGame}
         onEndGame={handleEndGame}
       />
@@ -434,6 +494,8 @@ export default function Gamify() {
       onStartGame={startGame}
       onStartNextRound={startNextRound}
       gameEnded={gameEnded}
+      currentPhase={currentPhase}
+      phaseNotification={phaseNotification}
     />
   )
 }

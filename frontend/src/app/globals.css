@@ -154,6 +154,17 @@
   --z-popover: 1060;
   --z-tooltip: 1070;
   --z-toast: 1080;
+
+  /* ===== NOTIFICATION SYSTEM ===== */
+  --notification-padding: var(--space-3) var(--space-4);
+  --notification-border-radius: var(--radius-lg);
+  --notification-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  --notification-z-index: var(--z-toast);
+  --notification-max-width: 300px;
+  
+  /* Notification positions */
+  --notification-top: 20px;
+  --notification-right: 20px;
 }
 
 /* ========================================
@@ -806,6 +817,28 @@ p {
   }
 }
 
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -20px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
@@ -866,6 +899,43 @@ p {
 .tooltip:hover .tooltip-content {
   visibility: visible;
   opacity: 1;
+}
+
+/* ========================================
+   NOTIFICATION COMPONENTS
+   ======================================== */
+
+.notification {
+  position: fixed;
+  padding: var(--notification-padding);
+  border-radius: var(--notification-border-radius);
+  box-shadow: var(--notification-shadow);
+  z-index: var(--notification-z-index);
+  color: white;
+  font-weight: var(--font-weight-semibold);
+}
+
+.notification-center {
+  top: var(--notification-top);
+  left: 50%;
+  transform: translateX(-50%);
+  animation: slideDown 0.3s ease-out;
+}
+
+.notification-top-right {
+  top: var(--notification-top);
+  right: var(--notification-right);
+  max-width: var(--notification-max-width);
+  animation: slideIn 0.3s ease-out;
+}
+
+.notification-phase {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  font-size: var(--text-xl);
+}
+
+.notification-info {
+  background: var(--color-accent-blue);
 }
 
 /* ========================================

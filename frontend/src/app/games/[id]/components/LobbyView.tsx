@@ -2,7 +2,6 @@
 
 import { Board, BoardPlayer, Colour, UserSession } from "@/types/api"
 import { gameService } from "@/services/gameService"
-import { boardService } from "@/services/boardService"
 import { EndGameButton } from "./"
 
 interface LobbyViewProps {
@@ -10,12 +9,12 @@ interface LobbyViewProps {
   players: BoardPlayer[]
   user: UserSession | null
   gameId: string
-  onBoardUpdate: (board: Board, players: BoardPlayer[]) => void
+  notification: string | null
   onStartGame: (gameId: string) => void
   onEndGame: () => void
 }
 
-export default function LobbyView({ board, players, user, gameId, onBoardUpdate, onStartGame, onEndGame }: LobbyViewProps) {
+export default function LobbyView({ board, players, user, gameId, notification, onStartGame, onEndGame }: LobbyViewProps) {
   const isHost = user && board && user.user.id === board.ownerId
 
   const playerColors: Record<Colour, string> = {
@@ -36,26 +35,7 @@ export default function LobbyView({ board, players, user, gameId, onBoardUpdate,
 
     try {
       await gameService.kick({ gameId, playerId: userId })
-      // Refresh board data after kicking
-      const data = await boardService.getBoard({ gameId })
-      
-      const gamePlayers: BoardPlayer[] = data.players ?? []
-      const playersFromBoard: BoardPlayer[] = []
-      const spaces = data.spaces || []
-      
-      for (const s of spaces) {
-        const els = Array.isArray(s.elements) ? s.elements : []
-        const player = els.find(e => e.type === 'player')
-        if (player) {
-          const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
-          if (gp) {
-            const direction = player.heading ?? 'SOUTH'
-            playersFromBoard.push({ ...gp, id: player.id, heading: direction })
-          }
-        }
-      }
-
-      onBoardUpdate(data, playersFromBoard)
+      // Parent component will handle the refresh via WebSocket events
     } catch (error) {
       console.error("Failed to kick player:", error)
       alert("Failed to kick player. Please try again.")
@@ -74,6 +54,13 @@ export default function LobbyView({ board, players, user, gameId, onBoardUpdate,
       <h1 style={{ marginBottom: "var(--space-4)", fontSize: "var(--text-3xl)", textAlign: "center" }}>
         Game Lobby
       </h1>
+
+      {/* Notification banner */}
+      {notification && (
+        <div className="notification notification-top-right notification-info">
+          {notification}
+        </div>
+      )}
 
       {/* Players list */}
       <div style={{ margin: "2rem 0" }}>
@@ -160,7 +147,7 @@ export default function LobbyView({ board, players, user, gameId, onBoardUpdate,
       {/* End Game Button - visible to host only */}
       {isHost && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", margin: "1rem 0" }}>
-          <EndGameButton isHost={true} gameId={gameId} onEndGame={onEndGame} />
+          <EndGameButton isHost={true} onEndGame={onEndGame} />
         </div>
       )}
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { useState, useEffect, memo } from 'react'
 import Link from 'next/link'
 import type { Game, User } from '@/types/api'
 import styles from './GameList.module.css'
@@ -11,6 +12,7 @@ interface GameListProps {
   showPagination?: boolean
   itemsPerPage?: number
   showFilters?: boolean
+  recentlyUpdatedGameIds?: Set<string>
 }
 
 interface GameDisplayData {
@@ -60,10 +62,79 @@ function transformGameForDisplay(game: Game, userId: string | undefined): GameDi
   }
 }
 
-export default function GameList({ 
+// Memoized game row component for efficient re-renders
+const GameRow = memo(({ 
+  game, 
+  isRecentlyUpdated,
+  onJoinGame 
+}: { 
+  game: GameDisplayData
+  isRecentlyUpdated: boolean
+  onJoinGame?: (gameId: string) => void 
+}) => {
+  const [isHighlighted, setIsHighlighted] = useState(false)
+
+  // Trigger highlight animation when game is recently updated
+  useEffect(() => {
+    if (isRecentlyUpdated) {
+      setIsHighlighted(true)
+      const timer = setTimeout(() => {
+        setIsHighlighted(false)
+      }, 1200) // Quick pling effect - 1.2 seconds
+      return () => clearTimeout(timer)
+    }
+  }, [isRecentlyUpdated])
+
+  return (
+    <tr 
+      key={game.id}
+      className={isHighlighted ? styles.recentlyUpdated : ''}
+    >
+      <td>{game.name}</td>
+      <td>
+        <span className={`${styles.statusBadge} ${styles[`status${game.status}`]}`}>
+          {game.status}
+        </span>
+      </td>
+      <td>{game.playerCount}</td>
+      <td className={styles.playersColumn}>
+        <span className={styles.playerNames}>{game.playerNames}</span>
+      </td>
+      <td className={styles.actionCell}>
+        {game.actionButton === 'join' && onJoinGame && (
+          <button
+            className="btn btn-primary btn-sm"
+            onClick={() => onJoinGame(game.id)}
+          >
+            Join
+          </button>
+        )}
+        {game.actionButton === 'open' && (
+          <Link href={`/games/${game.id}`}>
+            <button className="btn btn-secondary btn-sm">
+              Open
+            </button>
+          </Link>
+        )}
+        {game.actionButton === 'view' && (
+          <Link href={`/games/${game.id}`}>
+            <button className="btn btn-secondary btn-sm">
+              View
+            </button>
+          </Link>
+        )}
+      </td>
+    </tr>
+  )
+})
+
+GameRow.displayName = 'GameRow'
+
+function GameList({ 
   games, 
   currentUser, 
-  onJoinGame 
+  onJoinGame,
+  recentlyUpdatedGameIds = new Set()
 }: GameListProps) {
   const displayGames = games.map(game => 
     transformGameForDisplay(game, currentUser?.id)
@@ -91,45 +162,18 @@ export default function GameList({
         </thead>
         <tbody>
           {displayGames.map((game) => (
-            <tr key={game.id}>
-              <td>{game.name}</td>
-              <td>
-                <span className={`${styles.statusBadge} ${styles[`status${game.status}`]}`}>
-                  {game.status}
-                </span>
-              </td>
-              <td>{game.playerCount}</td>
-              <td className={styles.playersColumn}>
-                <span className={styles.playerNames}>{game.playerNames}</span>
-              </td>
-              <td className={styles.actionCell}>
-                {game.actionButton === 'join' && onJoinGame && (
-                  <button
-                    className="btn btn-primary btn-sm"
-                    onClick={() => onJoinGame(game.id)}
-                  >
-                    Join
-                  </button>
-                )}
-                {game.actionButton === 'open' && (
-                  <Link href={`/games/${game.id}`}>
-                    <button className="btn btn-secondary btn-sm">
-                      Open
-                    </button>
-                  </Link>
-                )}
-                {game.actionButton === 'view' && (
-                  <Link href={`/games/${game.id}`}>
-                    <button className="btn btn-secondary btn-sm">
-                      View
-                    </button>
-                  </Link>
-                )}
-              </td>
-            </tr>
+            <GameRow
+              key={game.id}
+              game={game}
+              isRecentlyUpdated={recentlyUpdatedGameIds.has(game.id)}
+              onJoinGame={onJoinGame}
+            />
           ))}
         </tbody>
       </table>
     </div>
   )
 }
+
+// Memoize the entire component to prevent unnecessary re-renders
+export default memo(GameList)

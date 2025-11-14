@@ -90,7 +90,7 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
     }, 0)
   }
 
-  const handleDragEnd = (e: React.DragEvent) => {
+  const handleDragEnd = () => {
     // Reset any visual feedback if needed
   }
 
