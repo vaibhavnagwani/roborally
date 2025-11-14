@@ -64,7 +64,7 @@ export default function LobbyView({ board, players, user, gameId, onBoardUpdate,
   }, [gameId, onBoardUpdate])
 
   // Handle lobby events
-  const handleLobbyEvent = useCallback(async (event: any) => {
+  const handleLobbyEvent = useCallback(async (event: { type: string; payload?: { username?: string; status?: string } }) => {
     console.log('📡 Lobby Event:', event)
 
     if (event.type === 'USER_JOINED_LOBBY') {
