@@ -121,7 +121,7 @@ export default function GameView({
                 <div style={{ flex: 1, overflow: "hidden" }}>
                   <div
                     style={{
-                      fontSize: "1rem",
+                      fontSize: "var(--text-base)",
                       fontWeight: isActive ? 700 : 600,
                       whiteSpace: "nowrap",
                       textOverflow: "ellipsis",
@@ -170,7 +170,7 @@ export default function GameView({
             borderRadius: "6px",
             background: "rgba(0,0,0,0.04)",
             textAlign: "center",
-            fontSize: "2rem",
+            fontSize: "var(--text-3xl)",
           }}
         >
           Waiting for the game to start...
@@ -184,7 +184,7 @@ export default function GameView({
             borderRadius: "6px",
             background: "rgba(0,0,0,0.04)",
             textAlign: "center",
-            fontSize: "2rem",
+            fontSize: "var(--text-3xl)",
           }}
         >
           Waiting for the next round to start...
