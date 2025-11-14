@@ -48,7 +48,6 @@ public class BoardElementService {
                     ((Player) element).addCheckpoint((Checkpoint) boardElement);
                     ((Checkpoint) boardElement).setReached(true);
                     board.setBoardCheckpointNo(board.getBoardCheckpointNo() - 1);
-                    playerRepo.save(player);
                     boardElementRepo.save(boardElement);
                     boardRepo.save(board);
                     wsService.checkpointCollected(board.getGame().getId(), boardElement.getId(), element.getId());
@@ -75,6 +74,14 @@ public class BoardElementService {
             return true;
         }
         return false;
+    }
+
+    public Space getCheckpointSpace(Board board, Checkpoint checkpoint) {
+        return board.getPositions().stream()
+                .filter(p -> p.getBoardElement().getId().equals(checkpoint.getId()))
+                .findFirst()
+                .map(BoardElementPosition::getSpace)
+                .orElseThrow();
     }
 
     public BoardElement getElementOnPosition(Board board, int spacex, int spacey){
