@@ -77,99 +77,93 @@ export default function AllGamesPage() {
     }, 1200)
   }, [])
 
+  // Helper: Handle game creation event
+  const handleGameCreated = useCallback((payload: any) => {
+    if (!payload?.gameId) return
+
+    const gameId = payload.gameId
+    setGames(prevGames => {
+      const exists = prevGames.some(g => g.id === gameId)
+      if (exists) return prevGames
+
+      const newGame: Game = {
+        id: gameId,
+        name: payload.gameName || 'Unnamed Game',
+        numberOfPlayers: payload.maxPlayers || 4,
+        status: 'LOBBY',
+        colourUsers: {},
+        board: null,
+        startedAt: null,
+        rounds: []
+      }
+      
+      markGameAsUpdated(gameId)
+      return [...prevGames, newGame]
+    })
+  }, [markGameAsUpdated])
+
+  // Helper: Handle game deletion event
+  const handleGameDeleted = useCallback((payload: any) => {
+    if (!payload?.gameId) return
+    setGames(prevGames => prevGames.filter(g => g.id !== payload.gameId))
+  }, [])
+
+  // Helper: Handle player joined event
+  const handlePlayerJoined = useCallback((payload: any) => {
+    if (!payload?.gameId) return
+
+    const gameId = payload.gameId
+    setGames(prevGames => prevGames.map(game => {
+      if (game.id !== gameId) return game
+
+      const updatedColourUsers = { ...game.colourUsers }
+      if (payload.colour && payload.userId && payload.username) {
+        updatedColourUsers[payload.colour] = {
+          id: payload.userId,
+          username: payload.username,
+          nickName: payload.username
+        }
+      }
+
+      return { ...game, colourUsers: updatedColourUsers }
+    }))
+    
+    markGameAsUpdated(gameId)
+  }, [markGameAsUpdated])
+
+  // Helper: Handle game status changed event
+  const handleGameStatusChanged = useCallback((payload: any) => {
+    if (!payload?.gameId || !payload?.status) return
+
+    const gameId = payload.gameId
+    setGames(prevGames => prevGames.map(game => 
+      game.id === gameId ? { ...game, status: payload.status } : game
+    ))
+    
+    markGameAsUpdated(gameId)
+  }, [markGameAsUpdated])
+
   // Handle global game list events using the hook
   const handleGlobalGameEvent = useCallback((event: GameListEvent) => {
     console.log('📡 Global Game Event:', event)
 
     switch (event.type) {
       case 'GAME_CREATED':
-        // Add new game to state
-        if (event.payload?.gameId) {
-          const gameId = event.payload.gameId
-          setGames(prevGames => {
-            // Check if game already exists to avoid duplicates
-            const exists = prevGames.some(g => g.id === gameId)
-            if (exists) return prevGames
-
-            // Create new game object from event payload
-            const newGame: Game = {
-              id: gameId,
-              name: event.payload.gameName || 'Unnamed Game',
-              numberOfPlayers: event.payload.maxPlayers || 4,
-              status: 'LOBBY',
-              colourUsers: {},
-              board: null,
-              startedAt: null,
-              rounds: []
-            }
-            
-            // Mark as recently updated for visual feedback
-            markGameAsUpdated(gameId)
-            
-            return [...prevGames, newGame]
-          })
-        }
+        handleGameCreated(event.payload)
         break
-
       case 'GAME_DELETED':
-        // Remove game from state
-        if (event.payload?.gameId) {
-          setGames(prevGames => prevGames.filter(g => g.id !== event.payload.gameId))
-        }
+        handleGameDeleted(event.payload)
         break
-
       case 'PLAYER_JOINED':
-        // Update player count and names for the game
-        if (event.payload?.gameId) {
-          const gameId = event.payload.gameId
-          setGames(prevGames => prevGames.map(game => {
-            if (game.id === gameId) {
-              // Update colourUsers with the new player
-              const updatedColourUsers = { ...game.colourUsers }
-              if (event.payload.colour && event.payload.userId && event.payload.username) {
-                updatedColourUsers[event.payload.colour] = {
-                  id: event.payload.userId,
-                  username: event.payload.username,
-                  nickName: event.payload.username
-                }
-              }
-
-              return {
-                ...game,
-                colourUsers: updatedColourUsers
-              }
-            }
-            return game
-          }))
-          
-          // Mark as recently updated for visual feedback
-          markGameAsUpdated(gameId)
-        }
+        handlePlayerJoined(event.payload)
         break
-
       case 'GAME_STATUS_CHANGED':
-        // Update game status
-        if (event.payload?.gameId && event.payload?.status) {
-          const gameId = event.payload.gameId
-          setGames(prevGames => prevGames.map(game => {
-            if (game.id === gameId) {
-              return {
-                ...game,
-                status: event.payload.status
-              }
-            }
-            return game
-          }))
-          
-          // Mark as recently updated for visual feedback
-          markGameAsUpdated(gameId)
-        }
+        handleGameStatusChanged(event.payload)
         break
-
       default:
         console.log('Unhandled global game event type:', event.type)
     }
-  }, [markGameAsUpdated])
+  }, [handleGameCreated, handleGameDeleted, handlePlayerJoined, handleGameStatusChanged])
 
   // Subscribe to global game events
   useGlobalGames(handleGlobalGameEvent)
