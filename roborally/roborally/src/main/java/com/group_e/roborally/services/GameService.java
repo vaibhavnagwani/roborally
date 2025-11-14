@@ -7,7 +7,6 @@ import java.util.*;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.*;
 import com.group_e.roborally.services.factories.BoardFactoryService;
-import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -193,6 +192,9 @@ public class GameService {
 
     public Game getGameById(UUID gameId) {
         return gameRepo.getReferenceById(gameId);
+    }
+    public Optional<Game> getTheGameById(UUID gameId) {
+        return gameRepo.findById(gameId);
     }
 
     public void deleteGame(Game game){
