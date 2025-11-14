@@ -25,8 +25,9 @@ export default function CreateGamePage() {
     if (!user) return
     setLoading(true)
     try {
-      await gameService.create({ userId: user.id, name, boardType, numberOfPlayers: players })
-      router.replace('/games')
+      const response = await gameService.create({ userId: user.id, name, boardType, numberOfPlayers: players })
+      // Navigate directly to the created game
+      router.push(`/games/${response.id}`)
     } finally { setLoading(false) }
   }
 

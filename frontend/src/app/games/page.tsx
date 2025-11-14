@@ -37,7 +37,8 @@ export default function AllGamesPage() {
     const load = async () => {
       try {
         const data = await gameService.list()
-        if (active) setGames(data)
+        // Reverse the list to show newest games first
+        if (active) setGames(data.reverse())
       } finally {
         if (active) setLoading(false)
       }
@@ -98,7 +99,8 @@ export default function AllGamesPage() {
       }
       
       markGameAsUpdated(gameId)
-      return [...prevGames, newGame]
+      // Add new game at the beginning (newest first)
+      return [newGame, ...prevGames]
     })
   }, [markGameAsUpdated])
 
