@@ -95,7 +95,7 @@ export default function GameBoard({ board, players }: GameBoardProps) {
                 justifyContent: "center",
               }}
             >
-              {space.x === 2 && <BoardLimit x={space.x} y={space.y} />}
+              {space.x === 2 && <BoardLimit />}
               {space.elements?.map((el, j) => (
                 <div key={j}>{renderElement(el)}</div>
               ))}

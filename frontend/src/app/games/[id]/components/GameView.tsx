@@ -159,7 +159,7 @@ export default function GameView({
 
       {/* End Game Button - visible to host only */}
       {user && board && user.user.id === board.ownerId && (
-        <EndGameButton isHost={true} gameId={gameId} onEndGame={onEndGame} />
+        <EndGameButton isHost={true} onEndGame={onEndGame} />
       )}
 
       {board && board.status === "LOBBY" && (

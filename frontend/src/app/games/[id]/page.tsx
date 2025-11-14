@@ -1,13 +1,11 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import Figure from "../pion"
 import { defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard } from "@/services/cardService"
-import { GameExecutionService } from "./services/gameExecutionService"
 import { LobbyView, GameView } from "./components"
 import { getSession } from "@/app/services/auth"
-import type { Colour, UserSession } from "@/types/api"
+import type { UserSession } from "@/types/api"
 import { useRouter, useParams } from "next/navigation"
 import { boardService } from "@/services/boardService"
 import { Board, BoardPlayer } from "@/types/api"
@@ -90,7 +88,7 @@ export default function Gamify() {
     return () => {
       unsubscribeCallbacks.forEach((unsubscribe) => unsubscribe())
     }
-  }, [routeGameId, user])
+  }, [routeGameId, user, board])
 
   // Refresh board data and update player list
   const refreshBoardData = async () => {
@@ -256,23 +254,24 @@ export default function Gamify() {
     return () => { active = false }
   }, [routeGameId, router, user])
 
-  const updatePlayer = (id: string, newPion: Figure) => {
-    setPlayers((prev) => prev.map((p) => (p.id === id ? { ...p, pion: newPion } : p)))
-  }
+  // Unused handlers kept for potential future use
+  // const updatePlayer = (id: string, newPion: Figure) => {
+  //   setPlayers((prev) => prev.map((p) => (p.id === id ? { ...p, pion: newPion } : p)))
+  // }
 
-  const handleMove = (id: string) => {
-    const player = players.find((p) => p.id === id)
-    if (!player || !player.pion) return
-    player.pion.move_button()
-    updatePlayer(player.id, Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion))
-  }
+  // const handleMove = (id: string) => {
+  //   const player = players.find((p) => p.id === id)
+  //   if (!player || !player.pion) return
+  //   player.pion.move_button()
+  //   updatePlayer(player.id, Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion))
+  // }
 
-  const handleOrientation = (id: string) => {
-    const player = players.find((p) => p.id === id)
-    if (!player || !player.pion) return
-    player.pion.rotateRight()
-    updatePlayer(player.id, Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion))
-  }
+  // const handleOrientation = (id: string) => {
+  //   const player = players.find((p) => p.id === id)
+  //   if (!player || !player.pion) return
+  //   player.pion.rotateRight()
+  //   updatePlayer(player.id, Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion))
+  // }
 
   const handleExecute = async () => {
     const playerHand = cardService.getPlayerHand(activePlayer!.id)

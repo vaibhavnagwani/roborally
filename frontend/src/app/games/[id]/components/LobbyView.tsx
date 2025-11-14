@@ -147,7 +147,7 @@ export default function LobbyView({ board, players, user, gameId, notification, 
       {/* End Game Button - visible to host only */}
       {isHost && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", margin: "1rem 0" }}>
-          <EndGameButton isHost={true} gameId={gameId} onEndGame={onEndGame} />
+          <EndGameButton isHost={true} onEndGame={onEndGame} />
         </div>
       )}
 

@@ -78,7 +78,7 @@ export default function AllGamesPage() {
   }, [])
 
   // Helper: Handle game creation event
-  const handleGameCreated = useCallback((payload: any) => {
+  const handleGameCreated = useCallback((payload: { gameId?: string; gameName?: string; maxPlayers?: number }) => {
     if (!payload?.gameId) return
 
     const gameId = payload.gameId
@@ -103,13 +103,13 @@ export default function AllGamesPage() {
   }, [markGameAsUpdated])
 
   // Helper: Handle game deletion event
-  const handleGameDeleted = useCallback((payload: any) => {
+  const handleGameDeleted = useCallback((payload: { gameId?: string }) => {
     if (!payload?.gameId) return
     setGames(prevGames => prevGames.filter(g => g.id !== payload.gameId))
   }, [])
 
   // Helper: Handle player joined event
-  const handlePlayerJoined = useCallback((payload: any) => {
+  const handlePlayerJoined = useCallback((payload: { gameId?: string; colour?: string; userId?: string; username?: string }) => {
     if (!payload?.gameId) return
 
     const gameId = payload.gameId
@@ -132,7 +132,7 @@ export default function AllGamesPage() {
   }, [markGameAsUpdated])
 
   // Helper: Handle game status changed event
-  const handleGameStatusChanged = useCallback((payload: any) => {
+  const handleGameStatusChanged = useCallback((payload: { gameId?: string; status?: string }) => {
     if (!payload?.gameId || !payload?.status) return
 
     const gameId = payload.gameId
