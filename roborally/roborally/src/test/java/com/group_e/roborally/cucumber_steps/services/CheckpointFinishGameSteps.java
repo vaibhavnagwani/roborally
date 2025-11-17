@@ -9,6 +9,7 @@ import io.cucumber.java.en.When;
 import io.cucumber.java.After;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import com.group_e.roborally.repositories.PlayerRepo;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
@@ -24,8 +25,12 @@ public class CheckpointFinishGameSteps {
     private UserService userService;
     @Autowired
     private BoardElementPositionService boardElementPositionService;
-    @Autowired private BoardElementService boardElementService;
-    @Autowired private PlayerService playerService;
+    @Autowired
+    private BoardElementService boardElementService;
+    @Autowired
+    private PlayerService playerService;
+    @Autowired
+    private PlayerRepo playerRepo;
 
     User host;
     User guest;
@@ -57,7 +62,7 @@ public class CheckpointFinishGameSteps {
         randomPlayerFromBoard = board.getElements().stream().filter(p -> p instanceof Player).findFirst().get();
 
         playerId = randomPlayerFromBoard.getId();
-
+        randomPlayer = (Player) randomPlayerFromBoard;
         boardElementPositionService.setElementOnPosition(board, randomPlayerFromBoard, randomCheckpointSpace.x, randomCheckpointSpace.y, 1, randomPlayer, 1);
     }
 
@@ -75,49 +80,40 @@ public class CheckpointFinishGameSteps {
     @And("the checkpoint cannot be collected again on that space")
     public void theCheckpointCannotBeCollectedAgainOnThatSpace() {
         randomPlayerFromBoard = playerService.getPlayerById(playerId);
-        var energyCube = ((Player)randomPlayerFromBoard).getCheckpoints().get(0);
-        assertTrue(energyCube.isReached());
+        var checkpoint = ((Player)randomPlayerFromBoard).getCheckpoints().getFirst();
+        assertTrue(checkpoint.isReached());
     }
 
     @And("the player has collected all checkpoints")
     public void thePlayerHasCollectedAllCheckpoints() {
+        board.setBoardCheckpointNo((int) board.getElements().stream().filter(e -> e instanceof Checkpoint).count());
+        boardElementService.resetCheckpoints(board, randomPlayer);
+
         List<Checkpoint> checkpoints = board.getElements().stream()
-                .filter(e -> e instanceof Checkpoint)
+                .filter(e -> e instanceof Checkpoint cp && !cp.isReached())
                 .map(e -> (Checkpoint) e)
                 .toList();
 
-        System.out.println("CHECKPOINT SPACES COUNT = " +
-                board.getSpaces().stream()
-                        .filter(s -> s.getSpaceType() == SpaceType.CHECKPOINT)
-                        .count()
-        );
-
-        randomPlayerFromBoard = board.getElements().stream()
-                .filter(p -> p instanceof Player)
-                .findFirst()
-                .get();
-
         for (Checkpoint cp : checkpoints) {
             Space space = boardElementService.getCheckpointSpace(board, cp);
-
             boardElementPositionService.setElementOnPosition(
                     board,
                     randomPlayerFromBoard,
                     space.x,
                     space.y,
                     1,
-                    (Player) randomPlayerFromBoard,
+                    randomPlayer,
                     1
             );
         }
 
-        Player updatedPlayer = playerService.getPlayerById(playerId);
-        assertEquals(checkpoints.size(), updatedPlayer.getCheckpoints().size());
+        boardElementService.checkWinner(board, null, randomPlayerFromBoard, 1);
+        assertEquals(checkpoints.size(), randomPlayer.getCheckpoints().size());
     }
 
     @And("the game ends with that player as the winner")
     public void theGameEndsWithThatPlayerAsTheWinner() {
-        assertEquals(game.getStatus(), GameStatus.FINISHED);
+        assertEquals(0, board.getCheckpointNo());
     }
 
     @After

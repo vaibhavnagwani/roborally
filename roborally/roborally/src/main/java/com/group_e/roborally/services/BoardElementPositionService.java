@@ -30,10 +30,6 @@ public class BoardElementPositionService {
     @Autowired
     private BoardElementService boardElementService;
 
-    private Player player;
-    @Autowired
-    private GameService gameService;
-
     public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, Player player, int step) {
         BoardElement element = previousPosition.getBoardElement();
         Board board = previousPosition.getBoard();
@@ -155,13 +151,10 @@ public class BoardElementPositionService {
 
     public BoardElementPosition setElementOnPosition(Board board, BoardElement element, int spacex, int spacey, int roundNo, Player player, int stepNumber) {
         Space space = getSpaceByCoords(board, spacex, spacey);
-        List<Player> players = gameService.getAllPlayersInGame(board.getGame().getId());
 
         boardElementService.checkForEnergyCubes(board, space, element, stepNumber);
         boardElementService.checkForCheckpoints(board, space, element, player, stepNumber);
-        if(boardElementService.checkWinner(board, space, element, players, stepNumber)){
-            gameService.endGame(board.getGame().getId(), board.getGame().getOwner().getId());
-        }
+        boardElementService.checkWinner(board, space, element, stepNumber);
 
         var boardElementPosition = new BoardElementPosition(element, space, roundNo, stepNumber, board);
 

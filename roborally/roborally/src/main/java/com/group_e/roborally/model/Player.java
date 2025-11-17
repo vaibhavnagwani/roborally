@@ -134,15 +134,11 @@ public class Player extends BoardElement { // aka the robot
         this.energyCubes = energyCubes;
     }
 
-    public List<Checkpoint> getCheckpoints() {
-        return checkpoints;
-    }
+    public List<Checkpoint> getCheckpoints() { return checkpoints; }
 
     public int getCheckpointsCollectedCount() {
         return checkpoints.size();
     }
 
-    public void addCheckpoint(Checkpoint checkpoint) {
-        this.checkpoints.add(checkpoint);
-    }
+    public void addCheckpoint(Checkpoint checkpoint) { this.checkpoints.add(checkpoint); }
 }
