@@ -2,15 +2,14 @@ package com.group_e.roborally.cucumber_steps.services;
 
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.services.*;
-import io.cucumber.java.en.And;
-import io.cucumber.java.en.Given;
-import io.cucumber.java.en.Then;
-import io.cucumber.java.en.When;
+import io.cucumber.java.en.*;
 import io.cucumber.java.After;
+import io.cucumber.java.Before;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import com.group_e.roborally.repositories.PlayerRepo;
-import org.springframework.stereotype.Service;
+import org.mockito.Mockito;
+import static org.mockito.Mockito.verify;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.UUID;
 import java.util.List;
@@ -19,18 +18,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 public class CheckpointFinishGameSteps {
-    @Autowired
-    private GameService gameService;
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private BoardElementPositionService boardElementPositionService;
-    @Autowired
-    private BoardElementService boardElementService;
-    @Autowired
-    private PlayerService playerService;
-    @Autowired
-    private PlayerRepo playerRepo;
+
+    @Autowired private GameService gameService;
+    @Autowired private UserService userService;
+    @Autowired private BoardElementPositionService boardElementPositionService;
+    @Autowired private BoardElementService boardElementService;
+    @Autowired private PlayerService playerService;
+    @Autowired private WSService wsService;
+    private WSService wsSpy;
 
     User host;
     User guest;
@@ -43,7 +38,7 @@ public class CheckpointFinishGameSteps {
     Player randomPlayer;
 
     @Given("game is created with 2 players and the game is started")
-    public void gameIsCreatedWithTwoPLayers(){
+    public void gameIsCreated() {
         host = userService.createUser("host", "host", "host");
         guest = userService.createUser("guest", "guest", "guest");
 
@@ -54,86 +49,89 @@ public class CheckpointFinishGameSteps {
         board = game.getBoard();
     }
 
+    // ----------- SCENARIO 1 -----------s
     @When("a player finishes a move on a checkpoint space")
-    public void aPlayerFinishesAMoveOnACheckpointSpace() {
-        System.out.println("DEBUG: Board = " + board);
-
+    public void movePlayerToOneCheckpoint() {
         randomCheckpointSpace = board.getSpaces().stream().filter(r -> r.getSpaceType() == SpaceType.CHECKPOINT).findFirst().get();
         randomPlayerFromBoard = board.getElements().stream().filter(p -> p instanceof Player).findFirst().get();
 
         playerId = randomPlayerFromBoard.getId();
-        randomPlayer = (Player) randomPlayerFromBoard;
-        boardElementPositionService.setElementOnPosition(board, randomPlayerFromBoard, randomCheckpointSpace.x, randomCheckpointSpace.y, 1, randomPlayer, 1);
+
+        boardElementPositionService.setElementOnPosition(board, randomPlayerFromBoard, randomCheckpointSpace.x, randomCheckpointSpace.y, 1, 1);
     }
 
     @And("there is a checkpoint on the checkpoint space")
-    public void thereIsACheckpointOnTheCheckpointSpace() {
+    public void verifyCheckpointExists() {
         checkpoint = boardElementService.getElementOnPosition(board, randomCheckpointSpace.x, randomCheckpointSpace.y);
         assertNotNull(checkpoint);
     }
 
     @Then("the player collects the checkpoint space")
-    public void thePlayerCollectTheCheckpointSpace() {
-        assertFalse(((Player) randomPlayerFromBoard).getCheckpoints().isEmpty());
+    public void verifyCollected() {
+        assertTrue(!((Player) randomPlayerFromBoard).getCheckpoints().isEmpty());
     }
 
     @And("the checkpoint cannot be collected again on that space")
-    public void theCheckpointCannotBeCollectedAgainOnThatSpace() {
+    public void verifyCannotRecollect() {
         randomPlayerFromBoard = playerService.getPlayerById(playerId);
-        var checkpoint = ((Player)randomPlayerFromBoard).getCheckpoints().getFirst();
+        var checkpoint = ((Player)randomPlayerFromBoard).getCheckpoints().get(0);
         assertTrue(checkpoint.isReached());
     }
 
-    @And("the player has collected all checkpoints")
-    public void thePlayerHasCollectedAllCheckpoints() {
-        board.setBoardCheckpointNo((int) board.getElements().stream().filter(e -> e instanceof Checkpoint).count());
-        boardElementService.resetCheckpoints(board, randomPlayer);
+    // ----------- SCENARIO 2 -----------
+    @When("the player collects all checkpoints one by one")
+    public void collectAllCheckpoints() {
+        randomPlayerFromBoard = board.getElements().stream()
+                .filter(e -> e instanceof Player)
+                .findFirst()
+                .get();
+
+        playerId = randomPlayerFromBoard.getId();
+        randomPlayer = (Player) randomPlayerFromBoard;
 
         List<Checkpoint> checkpoints = board.getElements().stream()
-                .filter(e -> e instanceof Checkpoint cp && !cp.isReached())
+                .filter(e -> e instanceof Checkpoint)
                 .map(e -> (Checkpoint) e)
+                .sorted((a, b) -> Integer.compare(a.getNumber(), b.getNumber()))
                 .toList();
 
         for (Checkpoint cp : checkpoints) {
+            randomPlayer = playerService.getPlayerById(playerId);
             Space space = boardElementService.getCheckpointSpace(board, cp);
+
             boardElementPositionService.setElementOnPosition(
                     board,
-                    randomPlayerFromBoard,
+                    randomPlayer,
                     space.x,
                     space.y,
                     1,
-                    randomPlayer,
                     1
             );
         }
-
-        boardElementService.checkWinner(board, null, randomPlayerFromBoard, 1);
-        assertEquals(checkpoints.size(), randomPlayer.getCheckpoints().size());
     }
 
-    @And("the game ends with that player as the winner")
-    public void theGameEndsWithThatPlayerAsTheWinner() {
+    @Then("the game ends with that player as the winner")
+    public void verifyWinner() {
         assertEquals(0, board.getCheckpointNo());
     }
 
+    // ----------- SCENARIO 3 -----------
+    @Before
+    public void initWsSpy() {
+        wsSpy = Mockito.mock(WSService.class);
+        ReflectionTestUtils.setField(boardElementService, "wsService", wsSpy);
+    }
+
+    @Then("the websocket announces the winner")
+    public void verifyWebsocketWinner() {
+        verify(wsSpy, Mockito.atLeastOnce())
+                .winnerSelected(Mockito.eq(game.getId()), Mockito.anyList());
+    }
+
+
     @After
-    public void cleanUp() {
-        if (host != null) {
-            userService.removeUser(host);
-            host = null;
-        }
-        if (guest != null) {
-            userService.removeUser(guest);
-            guest = null;
-        }
-        if (game != null) {
-            gameService.deleteGame(game);
-            game = null;
-        }
-        board = null;
-        randomPlayerFromBoard = null;
-        checkpoint = null;
-        randomCheckpointSpace = null;
-        randomPlayer = null;
+    public void cleanup() {
+        if (host != null) userService.removeUser(host);
+        if (guest != null) userService.removeUser(guest);
     }
 }
