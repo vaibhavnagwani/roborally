@@ -119,6 +119,39 @@ public class GameService {
         return null;
     }
 
+    public Game createGameWithCustomBoard(UUID userId, String name, int numberOfPlayers, Board board) {
+        try{
+            var user = userService.getUserById(userId);
+            Game game = new Game(user, name, numberOfPlayers);
+            game.setCreateTime(Instant.now());
+            gameRepo.save(game);
+
+            board.initColourSlots(numberOfPlayers);
+            board.setGame(game);
+            game.setBoard(board);
+
+            user.addGame(game);
+            userRepo.save(user);
+
+            Lobby lobby = new Lobby();
+            lobby.setMaxPlayers(numberOfPlayers);
+            lobby.setGame(game);
+            lobby.setStatus(LobbyStatus.WAITING);
+            lobbyService.createLobby(lobby);
+
+            game.setLobby(lobby);
+
+            joinGame(user, game, null);
+
+            gameRepo.save(game);
+            return game;
+        }
+        catch(Exception e){
+            e.printStackTrace();
+        }
+        return null;
+    }
+
     public Game startGame(UUID userId, UUID gameId) {
         Game game = gameRepo.findById(gameId)
                 .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));

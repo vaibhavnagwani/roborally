@@ -257,6 +257,7 @@ public class BoardElementPositionService {
         return boardElementPosition;
     }
 
+
     public BoardElementPosition getCurrentPositionForBoardElement(UUID boardElementId) {
 
         return boardElementPositionRepo.findAll().stream()
