@@ -212,4 +212,5 @@ public class Board  {
     public void addPosition(BoardElementPosition position) {
         this.positions.add(position);
     }
+
 }
