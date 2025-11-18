@@ -9,6 +9,7 @@ import com.group_e.roborally.services.*;
 import io.cucumber.java.After;
 import io.cucumber.java.en.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@SpringBootTest
 public class RespawnSteps {
 
     @Autowired private UserService userService;
