@@ -1,17 +1,18 @@
 Feature: Checkpoint Finish Game
-  Scenario: Collect a single checkpoint
+  Scenario: Two players collect checkpoint 1, then one collects checkpoint 2 and wins
     Given game is created with 2 players and the game is started
-    When a player finishes a move on a checkpoint space
-    And there is a checkpoint on the checkpoint space
-    Then the player collects the checkpoint space
-    And the checkpoint cannot be collected again on that space
+    When both players move to checkpoint 1
+    Then both players have collected checkpoint 1
+    When the first player moves to checkpoint 2
+    Then that player wins the game
 
-  Scenario: Collect all checkpoints and finish the game
+  Scenario: Player cannot collect a higher checkpoint before the first one
     Given game is created with 2 players and the game is started
-    When the player collects all checkpoints one by one
-    Then the game ends with that player as the winner
+    When the first player moves to checkpoint 2 without collecting checkpoint 1
+    Then the player should still have zero collected checkpoints
 
   Scenario: Winner is announced through websocket
     Given game is created with 2 players and the game is started
-    When the player collects all checkpoints one by one
+    When both players move to checkpoint 1
+    When the first player moves to checkpoint 2
     Then the websocket announces the winner

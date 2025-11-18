@@ -68,7 +68,6 @@ public class Player extends BoardElement { // aka the robot
     @JsonIgnore
     private Lobby lobby;
 
-
     private Colour colour;
 
     private Heading heading;
@@ -76,8 +75,7 @@ public class Player extends BoardElement { // aka the robot
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<EnergyCube> energyCubes = new ArrayList<>();
 
-    @ManyToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
-    private List<Checkpoint> checkpoints = new ArrayList<>();
+    private int nextCheckpoint = 1;
 
     public Player(String name, User user) {
         super();
@@ -139,14 +137,6 @@ public class Player extends BoardElement { // aka the robot
     public void setEnergyCubes(List<EnergyCube> energyCubes) {
         this.energyCubes = energyCubes;
     }
-
-    public List<Checkpoint> getCheckpoints() { return checkpoints; }
-
-    public int getCheckpointsCollectedCount() {
-        return checkpoints.size();
-    }
-
-    public void addCheckpoint(Checkpoint checkpoint) { this.checkpoints.add(checkpoint); }
 
     public Lobby getLobby() {
         return lobby;

@@ -86,7 +86,7 @@ public class WSService {
         msg.convertAndSend("/topic/"+gameId+"/checkpoint/", event);
     }
 
-    public void winnerSelected(UUID gameId, List<String> winners) {
+    public void winnerSelected(UUID gameId, String winners) {
         WinnerEvent event = new WinnerEvent(
                 "WINNER_SELECTED",
                 gameId.toString(),

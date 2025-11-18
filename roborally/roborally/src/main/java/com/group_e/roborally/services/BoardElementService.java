@@ -46,17 +46,21 @@ public class BoardElementService {
         if (space.getSpaceType() == SpaceType.CHECKPOINT) {
             var boardElement = getElementOnPosition(board, space.x, space.y);
             if (boardElement instanceof Checkpoint ) {
-                boolean isReached = ((Checkpoint) boardElement).isReached();
-                if (!isReached) {
-                    ((Player) element).addCheckpoint((Checkpoint) boardElement);
-                    ((Checkpoint) boardElement).setReached(true);
+                int cpNo = ((Checkpoint) boardElement).getCheckpointNumber();
+                if (cpNo == ((Player) element).getNextCheckpoint()) {
+                    ((Player) element).setNextCheckpoint(cpNo + 1);
                     boardElementRepo.save(boardElement);
-                    board.setBoardCheckpointNo(board.getBoardCheckpointNo() - 1);
-                    wsService.checkpointCollected(board.getGame().getId(), boardElement.getId(), element.getId()
-                    );
+                    wsService.checkpointCollected(board.getGame().getId(), boardElement.getId(), element.getId());
 
-                    if (board.getBoardCheckpointNo() == 0) {
-                        checkWinner(board, space, element, stepNumber);
+                    int totalCheckpoints  = board.getElements().stream()
+                            .filter(e -> e instanceof Checkpoint)
+                            .toList()
+                            .size();
+
+                    if (((Player) element).getNextCheckpoint() > totalCheckpoints ) {
+                        String winnerMessage = ((Player) element).getName() + " has collected all checkpoints and won the game!";
+                        wsService.winnerSelected(board.getGame().getId(), winnerMessage);
+                        gameService.endGame(board.getGame().getId(), board.getGame().getOwner().getId());
                     }
                 }
             }
@@ -65,58 +69,12 @@ public class BoardElementService {
         }
     }
 
-    public void checkWinner (Board board, Space space, BoardElement element, int stepNumber){
-        boolean hasWinner = false;
-        List<Player> players = gameService.getAllPlayersInGame(board.getGame().getId());
-
-        if (board.getBoardCheckpointNo() == 0) {
-            int mx_checkpoint = players.stream()
-                    .mapToInt(Player::getCheckpointsCollectedCount)
-                    .max()
-                    .orElse(0);
-
-            List<String> winnerMessages = players.stream()
-                    .filter(p -> p.getCheckpointsCollectedCount() == mx_checkpoint)
-                    .map(p -> p.getName() + " has won the game with " + p.getCheckpointsCollectedCount() + " checkpoints collected!")
-                    .toList();
-
-            wsService.winnerSelected(board.getGame().getId(), winnerMessages);
-            if (!winnerMessages.isEmpty()) {
-                hasWinner = true;
-            }
-        }
-
-        if (hasWinner){
-            gameService.endGame(board.getGame().getId(), board.getGame().getOwner().getId());
-        }
-
-        return;
-    }
-
     public Space getCheckpointSpace(Board board, Checkpoint checkpoint) {
         return board.getPositions().stream()
                 .filter(p -> p.getBoardElement().getId().equals(checkpoint.getId()))
                 .findFirst()
                 .map(BoardElementPosition::getSpace)
                 .orElseThrow();
-    }
-
-    public void resetCheckpoints(Board board, Player player) {
-        // Clear player's collected checkpoints
-        player.getCheckpoints().clear();
-
-        // Reset all checkpoints on the board
-        for (BoardElement e : board.getElements()) {
-            if (e instanceof Checkpoint cp) {
-                cp.setReached(false);
-            }
-        }
-
-        // Reset how many checkpoints remain
-        long totalCheckpoints = board.getElements().stream()
-                .filter(e -> e instanceof Checkpoint)
-                .count();
-        board.setBoardCheckpointNo((int) totalCheckpoints);
     }
 
     public BoardElement getElementOnPosition(Board board, int spacex, int spacey){
