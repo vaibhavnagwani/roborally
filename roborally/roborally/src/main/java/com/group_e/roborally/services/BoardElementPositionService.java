@@ -242,8 +242,8 @@ public class BoardElementPositionService {
         Space finalSpace;
 
         //handling players differently since they can move via conveyors etc.
-        if (element instanceof Player p) {
-            finalSpace = checkEndedMoveOnConveyorBelt(board, p, spacex, spacey);
+        if (element instanceof Player player) {
+            finalSpace = checkEndedMoveOnConveyorBelt(board, player, spacex, spacey);
         } else {
             //static elements like gear, pit, reboot_token should stay where placed
             finalSpace = space;
