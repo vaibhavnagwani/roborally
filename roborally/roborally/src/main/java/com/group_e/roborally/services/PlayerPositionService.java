@@ -7,6 +7,7 @@ import com.group_e.roborally.model.Space;
 import com.group_e.roborally.repositories.BoardElementPositionRepo;
 import com.group_e.roborally.repositories.BoardRepo;
 import com.group_e.roborally.repositories.SpaceRepo;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -23,14 +24,21 @@ public class PlayerPositionService {
     @Autowired
     private BoardRepo boardRepo;
 
+    @Transactional
+    public BoardElementPosition addPlayerToPosition(Player player, Space space, int roundNumber, int stepNumber, Board board) {
+        Board managedBoard = boardRepo.findById(board.getId())
+                .orElseThrow(() -> new IllegalStateException("Board not found"));
 
-    public BoardElementPosition addPlayerToPosition(Player player, Space space, int roundNo, int step, Board board) {
-        BoardElementPosition boardElementPosition = new BoardElementPosition(player, space, roundNo, step, board);
+        BoardElementPosition position = new BoardElementPosition(player, space, roundNumber, stepNumber, managedBoard);
+        boardElementPositionRepo.save(position);
 
-        board.getPositions().add(boardElementPosition);
-        space.getPositions().add(boardElementPosition);
+        space.getPositions().add(position);
+        spaceRepo.save(space);
 
-        return boardElementPositionRepo.save(boardElementPosition);
+        managedBoard.getPositions().add(position);
+        boardRepo.save(managedBoard);
+
+        return position;
     }
 
 
