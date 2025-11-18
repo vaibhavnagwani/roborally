@@ -113,5 +113,22 @@ public class PlayerMatService {
         return playerMatRepo.findAllByRound_Id(activeRound.getId());
     }
 
+    public void discardRemainingCardsOnReboot(UUID playerId, UUID gameId) {
+        PlayerDeck deck = playerDeckRepo.findByPlayer_IdAndGame_Id(playerId, gameId)
+                .orElseThrow(() -> new RuntimeException("No deck found for player during reboot"));
 
+        //move all remaining deck cards into discarded pile
+        List<Command> remainingCards = new ArrayList<>(deck.getCards());
+        List<Command> discarded = new ArrayList<>(deck.getDiscardedCards());
+        discarded.addAll(remainingCards);
+
+        deck.setDiscardedCards(discarded);
+        deck.getCards().clear();
+
+        playerDeckRepo.save(deck);
+    }
+
+    public void savePlayerMat(PlayerMat mat) {
+        playerMatRepo.save(mat);
+    }
 }

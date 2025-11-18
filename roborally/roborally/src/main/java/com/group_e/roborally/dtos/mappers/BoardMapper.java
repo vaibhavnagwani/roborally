@@ -25,16 +25,43 @@ public interface BoardMapper {
     @Mapping(target = "colourUsers", expression = "java(toColourUsers(board))")
     GetGameBoard gameBoardToGetGameBoard(Board board);
 
+
     default List<SpaceDto> buildBoardCells(Board board) {
         var elements = board.getElements();
         var positions = board.getPositions();
 
+        // store latest per player
+        Map<UUID, BoardElementPosition> latest = new HashMap<>();
+
+        // also store non-player positions directly
+        List<BoardElementPosition> nonPlayerPositions = new ArrayList<>();
+
+        for (var pos : positions) {
+            var element = pos.getBoardElement();
+
+            if (element instanceof Player player) {
+                latest.merge(
+                        player.getId(),
+                        pos,
+                        (oldPos, newPos) -> {
+                            if (newPos.getRoundNo() > oldPos.getRoundNo()) return newPos;
+                            if (newPos.getRoundNo() < oldPos.getRoundNo()) return oldPos;
+                            return newPos.getStep() >= oldPos.getStep() ? newPos : oldPos;
+                        }
+                );
+            } else {
+                nonPlayerPositions.add(pos);
+            }
+        }
+
+        // Now merge latest player positions + non-player positions
+        nonPlayerPositions.addAll(latest.values());
+
         return board.getSpaces()
                 .stream()
-                .map(space -> toSpaceDto(space, elements, positions))  // <-- right here
+                .map(space -> toSpaceDto(space, elements, nonPlayerPositions))
                 .toList();
     }
-
 
     default SpaceDto toSpaceDto(Space space, List<BoardElement> allElements, List<BoardElementPosition> positions) {
 
@@ -112,6 +139,14 @@ public interface BoardMapper {
             dto.id = l.getId();
             dto.type = "laser";
             dto.heading = l.getHeading() != null ? l.getHeading().name() : null;
+            return dto;
+        }
+
+        if (element instanceof Checkpoint){
+            CheckpointDto dto = new CheckpointDto();
+            dto.id = element.getId();
+            dto.type = "checkpoint";
+            dto.number = ((Checkpoint) element).getNumber();
             return dto;
         }
 

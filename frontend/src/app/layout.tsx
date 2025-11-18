@@ -30,6 +30,15 @@ export default function RootLayout({
         <AuthProvider>
           <NavBar />
           <main>{children}</main>
+          <footer className="app-footer">
+            <p>
+              RoboRally - Group E Project
+              {' · '}
+              <a href="/styleguide" style={{ color: 'var(--color-accent-blue)', textDecoration: 'none' }}>
+                Styleguide
+              </a>
+            </p>
+          </footer>
         </AuthProvider>
       </body>
     </html>

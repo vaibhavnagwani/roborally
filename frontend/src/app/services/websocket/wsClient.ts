@@ -1,14 +1,18 @@
 import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
-import type { WSConnection, WSEvent } from './wsTypes'
+import type { WSConnection, WSEvent, GameListEvent, LobbyEvent, RoundEvent } from './wsTypes'
 import type { StompSubscription } from '@stomp/stompjs'
-import { RoundPhaseChangedEvent } from '@/types/api'
+
+export type ConnectionState = 'connecting' | 'connected' | 'disconnected'
 
 class WebSocketClient implements WSConnection {
   private client: Client
   private connected = false
-  private subscriptions = new Map<string, () => void>()
+  private connectionState: ConnectionState = 'disconnected'
+  private subscriptions = new Map<string, StompSubscription>()
   private pendingSubscriptions: Array<() => void> = []
+  private reconnectAttempts = 0
+  private maxReconnectDelay = 30000 // 30 seconds max
 
   constructor() {
     // Use the same base URL as HTTP client but with /ws endpoint
@@ -24,6 +28,12 @@ class WebSocketClient implements WSConnection {
       onConnect: () => {
         console.log('WebSocket connected')
         this.connected = true
+        this.connectionState = 'connected'
+        this.reconnectAttempts = 0
+        
+        // Restore all active subscriptions
+        this.restoreSubscriptions()
+        
         // Execute pending subscriptions
         this.pendingSubscriptions.forEach(subscribe => subscribe())
         this.pendingSubscriptions = []
@@ -31,6 +41,15 @@ class WebSocketClient implements WSConnection {
       onDisconnect: () => {
         console.log('WebSocket disconnected')
         this.connected = false
+        this.connectionState = 'disconnected'
+      },
+      onWebSocketClose: () => {
+        // Calculate exponential backoff for next reconnection: 5s, 10s, 20s, 30s (max)
+        const delays = [5000, 10000, 20000, 30000]
+        const delay = delays[Math.min(this.reconnectAttempts, delays.length - 1)]
+        console.log(`Will reconnect in ${delay}ms (attempt ${this.reconnectAttempts + 1})`)
+        this.client.reconnectDelay = delay
+        this.reconnectAttempts++
       },
       onStompError: (frame) => {
         console.error('STOMP error:', frame)
@@ -42,10 +61,26 @@ class WebSocketClient implements WSConnection {
           }
         }
       },
-      reconnectDelay: 5000,
+      reconnectDelay: 5000, // Start with 5 seconds
       heartbeatIncoming: 4000,
       heartbeatOutgoing: 4000,
     })
+  }
+
+  private restoreSubscriptions(): void {
+    // Store current subscriptions to restore
+    const topicsToRestore = Array.from(this.subscriptions.keys())
+    
+    // Clear old subscription objects (they're invalid after reconnect)
+    this.subscriptions.clear()
+    
+    // Trigger re-subscription by dispatching a custom event
+    // The wsService will handle re-subscribing through its stored callbacks
+    if (typeof window !== 'undefined' && topicsToRestore.length > 0) {
+      window.dispatchEvent(new CustomEvent('websocket:reconnected', {
+        detail: { topics: topicsToRestore }
+      }))
+    }
   }
 
   private getAuthHeaders(): Record<string, string> {
@@ -63,10 +98,15 @@ class WebSocketClient implements WSConnection {
 
   connect(): void {
     if (!this.client.active) {
+      this.connectionState = 'connecting'
       // Update auth headers before connecting
       this.client.connectHeaders = this.getAuthHeaders()
       this.client.activate()
     }
+  }
+
+  getConnectionState(): ConnectionState {
+    return this.connectionState
   }
 
   reconnectWithAuth(): void {
@@ -80,9 +120,10 @@ class WebSocketClient implements WSConnection {
 
   disconnect(): void {
     if (this.client.active) {
-      this.subscriptions.forEach(unsubscribe => unsubscribe())
+      this.subscriptions.forEach(subscription => subscription.unsubscribe())
       this.subscriptions.clear()
       this.pendingSubscriptions = []
+      this.connectionState = 'disconnected'
       this.client.deactivate()
     }
   }
@@ -99,12 +140,67 @@ class WebSocketClient implements WSConnection {
     }
   }
 
-  subscribeToGame(gameId: string, callback: (event: WSEvent) => void): () => void {
-    const topic = `/topic/game/${gameId}`
-    let subscription: StompSubscription | null = null
+  subscribeToGlobalGames(callback: (event: GameListEvent) => void): () => void {
+    const topic = '/topic/games'
 
     const doSubscribe = () => {
-      subscription = this.client.subscribe(topic, (message) => {
+      const subscription = this.client.subscribe(topic, (message) => {
+        try {
+          const event: GameListEvent = JSON.parse(message.body)
+          callback(event)
+        } catch (error) {
+          console.error('Error parsing GameListEvent:', error)
+        }
+      })
+      this.subscriptions.set(topic, subscription)
+    }
+
+    this.executeWhenConnected(doSubscribe)
+
+    const unsubscribe = () => {
+      const subscription = this.subscriptions.get(topic)
+      if (subscription) {
+        subscription.unsubscribe()
+        this.subscriptions.delete(topic)
+      }
+    }
+
+    return unsubscribe
+  }
+
+  subscribeToLobby(gameId: string, callback: (event: LobbyEvent) => void): () => void {
+    const topic = `/topic/${gameId}/lobby/`
+
+    const doSubscribe = () => {
+      const subscription = this.client.subscribe(topic, (message) => {
+        try {
+          const event: LobbyEvent = JSON.parse(message.body)
+          callback(event)
+        } catch (error) {
+          console.error('Error parsing LobbyEvent:', error)
+        }
+      })
+      this.subscriptions.set(topic, subscription)
+    }
+
+    this.executeWhenConnected(doSubscribe)
+
+    const unsubscribe = () => {
+      const subscription = this.subscriptions.get(topic)
+      if (subscription) {
+        subscription.unsubscribe()
+        this.subscriptions.delete(topic)
+      }
+    }
+
+    return unsubscribe
+  }
+
+  subscribeToGame(gameId: string, callback: (event: WSEvent) => void): () => void {
+    const topic = `/topic/game/${gameId}`
+
+    const doSubscribe = () => {
+      const subscription = this.client.subscribe(topic, (message) => {
         try {
           const event: WSEvent = JSON.parse(message.body)
           callback(event)
@@ -112,46 +208,47 @@ class WebSocketClient implements WSConnection {
           console.error('Error parsing WebSocket message:', error)
         }
       })
+      this.subscriptions.set(topic, subscription)
     }
 
     this.executeWhenConnected(doSubscribe)
 
     const unsubscribe = () => {
+      const subscription = this.subscriptions.get(topic)
       if (subscription) {
         subscription.unsubscribe()
+        this.subscriptions.delete(topic)
       }
-      this.subscriptions.delete(topic)
     }
 
-    this.subscriptions.set(topic, unsubscribe)
     return unsubscribe
   }
 
-  subscribeToRound(gameId: string, callback: (event: RoundPhaseChangedEvent) => void): () => void {
+  subscribeToRound(gameId: string, callback: (event: RoundEvent) => void): () => void {
     const topic = `/topic/${gameId}/round-phase/`
-    let subscription: StompSubscription | null = null
 
     const doSubscribe = () => {
-      subscription = this.client.subscribe(topic, (message) => {
+      const subscription = this.client.subscribe(topic, (message) => {
         try {
-          const event: RoundPhaseChangedEvent = JSON.parse(message.body)
+          const event: RoundEvent = JSON.parse(message.body)
           callback(event)
         } catch (error) {
-          console.error('Error parsing RoundPhaseChangedEvent:', error)
+          console.error('Error parsing RoundEvent:', error)
         }
       })
+      this.subscriptions.set(topic, subscription)
     }
 
     this.executeWhenConnected(doSubscribe)
 
     const unsubscribe = () => {
+      const subscription = this.subscriptions.get(topic)
       if (subscription) {
         subscription.unsubscribe()
+        this.subscriptions.delete(topic)
       }
-      this.subscriptions.delete(topic)
     }
 
-    this.subscriptions.set(topic, unsubscribe)
     return unsubscribe
   }
 }

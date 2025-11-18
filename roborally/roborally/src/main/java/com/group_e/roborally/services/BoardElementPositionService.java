@@ -11,12 +11,12 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.group_e.roborally.model.Heading.*;
+
 @Service
 public class BoardElementPositionService {
-
     @Autowired
     private BoardElementPositionRepo boardElementPositionRepo;
-
     @Autowired
     private RoundRepo roundRepo;
     @Autowired
@@ -28,7 +28,11 @@ public class BoardElementPositionService {
     @Autowired
     private SpaceRepo spaceRepo;
     @Autowired
+    private PlayerMatService playerMatService;
+    @Autowired
     private BoardElementService boardElementService;
+    @Autowired
+    private PlayerPositionService playerPositionService;
 
     public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, Player player, int step) {
         BoardElement element = previousPosition.getBoardElement();
@@ -108,9 +112,8 @@ public class BoardElementPositionService {
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, player, stepNumber );
         } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD || cmd == Command.FF_FORWARD) {
             int movementSteps = 1;
-            if (cmd == Command.FORWARD) movementSteps = 1;
-            else if (cmd == Command.FAST_FORWARD) movementSteps = 2; // existing FAST_FORWARD kept as 2-step
-            else if (cmd == Command.FF_FORWARD) movementSteps = 3; // new 3-step fast-forward
+            if (cmd == Command.FAST_FORWARD) movementSteps = 2; // existing FAST_FORWARD kept as 2-step
+            else movementSteps = 3; // new 3-step fast-forward
             Space targetSpace = computeTargetSpaceForPlayer(player, game.getBoard(), movementSteps, previousPosition);
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, player, stepNumber);
         } else {        // added else block so that it is easier for future command additions
@@ -123,44 +126,279 @@ public class BoardElementPositionService {
     }
 
     private Space computeTargetSpaceForPlayer(Player player, Board board, int movementSteps, BoardElementPosition previousPos) {
-        /*
-            This is a helper method for computing the new space after movement via commands, on the prev space.
-            Returns the updated Space.
-        */
+    /*
+        Computes the new space for a player after movement.
+        If the player falls off or into a pit, triggers a reboot.
+    */
         int startX = previousPos.getSpace().getX();
         int startY = previousPos.getSpace().getY();
 
         int targetX = startX;
         int targetY = startY;
+
         switch (player.getHeading()) {
             case NORTH -> targetY -= movementSteps;
             case SOUTH -> targetY += movementSteps;
             case EAST -> targetX += movementSteps;
             case WEST -> targetX -= movementSteps;
         }
-        //prevents overflow of player from the board. Player stays at previous position for now, in case.
-        if (targetX < 0||targetX >= board.getWidth() || targetY < 0||targetY >= board.getHeight()) {
-            return previousPos.getSpace();
+
+        //out of bounds -> reboot
+        if (targetX < 0 || targetX >= board.getWidth() || targetY < 0 || targetY >= board.getHeight()) {
+            handleReboot(player, board, previousPos.getSpace());
+            return getRebootSpaceForType(previousPos.getSpace().getSpaceType(), board, player);
         }
-        return getSpaceByCoords(board, targetX, targetY);
+
+        Space targetSpace = getSpaceByCoords(board, targetX, targetY);
+
+        //fell into a pit -> reboot
+        boolean isPit = targetSpace.getPositions().stream()
+                .anyMatch(pos -> pos.getBoardElement() instanceof Pit);
+
+        if (isPit) {
+            handleReboot(player, board, targetSpace);
+            return getRebootSpaceForType(targetSpace.getSpaceType(), board, player);
+        }
+
+        return targetSpace;
     }
+
+    private void handleReboot(Player player, Board board, Space space) {
+        UUID playerId = player.getId();
+        UUID gameId = board.getGame().getId();
+
+        Round latestRound = board.getGame().getRounds().isEmpty()
+                ? null : board.getGame().getRounds().getLast();
+
+        if (latestRound == null) {
+            throw new IllegalStateException("No active round found for reboot handling");
+        }
+
+        //step 1:discard remaining cards
+        Optional<PlayerMat> playerMat = playerMatService.getPlayerMatsForRound(latestRound.getId())
+                .stream()
+                .filter(pm -> pm.getPlayer().getId().equals(playerId))
+                .findFirst();
+
+        playerMat.ifPresent(mat -> {
+            if (!mat.getProgramRegisters().isEmpty()) {
+                playerMatService.discardRemainingCardsOnReboot(playerId, gameId);
+                mat.getProgramRegisters().clear();
+            }
+        });
+
+        //step 2:determine where to reboot
+        Space rebootSpace = getRebootSpaceForType(space.getSpaceType(), board, player);
+
+        //step 3:respawning the player
+        playerPositionService.addPlayerToPosition(
+                player,
+                rebootSpace,
+                latestRound.getRoundNumber(),
+                0, // step 0 since reboot happens before card execution continues
+                board
+        );
+    }
+
+    private Space getRebootSpaceForType(SpaceType type, Board board, Player player) {
+        UUID boardId = board.getId();
+
+        //primary → respawn on the reboot token
+        if (type == SpaceType.PRIMARY) {
+            BoardElementPosition rebootPos =
+                    boardElementPositionRepo.findFirstByBoard_IdAndBoardElement_Type(boardId, "reboot_token")
+                            .orElseThrow(() ->
+                                    new IllegalStateException("No RebootToken found on the primary board"));
+
+            return rebootPos.getSpace();
+        }
+
+        //secondary → respawn on the gear assigned to the player
+        UUID playerId = player.getId();
+        BoardElementPosition gearPos =
+                boardElementPositionRepo.findAllByBoard_IdAndBoardElement_Type(boardId, "gear")
+                        .stream().filter(pos -> {
+                            Gear g = (Gear) pos.getBoardElement();
+                            return g.getAssignedPlayer().getId().equals(playerId);
+                        }).findFirst().orElseThrow(() -> new IllegalStateException("Player has no assigned gear"));
+        return gearPos.getSpace();
+    }
+
+
 
     public Space getSpaceByCoords(Board board, int x, int y) {
         return spaceRepo.findByBoard_IdAndXAndY(board.getId(), x, y).orElse(null);
     }
 
+    @Transactional
     public BoardElementPosition setElementOnPosition(Board board, BoardElement element, int spacex, int spacey, int roundNo, Player player, int stepNumber) {
         Space space = getSpaceByCoords(board, spacex, spacey);
+        if (space == null)
+            throw new IllegalStateException("Space not found at (" + spacex + "," + spacey + ")");
 
         boardElementService.checkForEnergyCubes(board, space, element, stepNumber);
+
+        Space finalSpace;
         boardElementService.checkForCheckpoints(board, space, element, player, stepNumber);
         boardElementService.checkWinner(board, space, element, stepNumber);
 
-        var boardElementPosition = new BoardElementPosition(element, space, roundNo, stepNumber, board);
+        //handling players differently since they can move via conveyors etc.
+        if (element instanceof Player player) {
+            finalSpace = checkEndedMoveOnConveyorBelt(board, player, spacex, spacey);
+        } else {
+            //static elements like gear, pit, reboot_token should stay where placed
+            finalSpace = space;
+        }
 
+        var boardElementPosition = new BoardElementPosition(element, finalSpace, roundNo, stepNumber, board);
         boardElementPositionRepo.save(boardElementPosition);
         board.addPosition(boardElementPosition);
         boardRepo.save(board);
+
         return boardElementPosition;
     }
+
+
+    public BoardElementPosition getCurrentPositionForBoardElement(UUID boardElementId) {
+
+        return boardElementPositionRepo.findAll().stream()
+                .filter(pos -> pos.getBoardElement().getId().equals(boardElementId))
+                .max(Comparator.comparingInt(BoardElementPosition::getRoundNo)
+                        .thenComparingInt(BoardElementPosition::getStep))
+                .orElse(null);  // or throw if you expect it to exist
+    }
+
+    public Space checkEndedMoveOnConveyorBelt(Board board, Player element,  int spacex, int spacey) {
+
+        // find conveyor on this space
+        var conveyorPos = board.getPositions().stream()
+                .filter(p -> p.getBoardElement() instanceof ConveyorBelt
+                        && p.getSpace().getX() == spacex
+                        && p.getSpace().getY() == spacey)
+                .findFirst();
+
+        // If no conveyor belt here, player stays
+        if (conveyorPos.isEmpty()) {
+            return getSpaceByCoords(board, spacex, spacey);
+        }
+
+        ConveyorBelt conveyor = (ConveyorBelt) conveyorPos.get().getBoardElement();
+
+        int newX = spacex;
+        int newY = spacey;
+
+        var player_heading = element.getHeading();
+
+        switch (conveyor.getDirection()) {
+
+            // Single step
+            case SOUTH -> newY += 1;
+            case NORTH -> newY -= 1;
+            case EAST  -> newX += 1;
+            case WEST  -> newX -= 1;
+
+            // Double step straight
+            case SOUTH_SOUTH -> newY += 2;
+            case NORTH_NORTH -> newY -= 2;
+            case EAST_EAST   -> newX += 2;
+            case WEST_WEST   -> newX -= 2;
+
+            // Double step diagonal (first + second direction)
+            case SOUTH_WEST -> {
+                newY += 1;
+                newX -= 1;
+            }
+            case SOUTH_EAST -> {
+                newY += 1;
+                newX += 1;
+            }
+            case NORTH_WEST -> {
+                newY -= 1;
+                newX -= 1;
+            }
+            case NORTH_EAST -> {
+                newY -= 1;
+                newX += 1;
+            }
+
+            // “double move but not symmetric” diagonal variants:
+            // WEST_NORTH, WEST_SOUTH, EAST_SOUTH, EAST_NORTH
+            // → WEST_SOUTH = one WEST + one SOUTH, etc.
+            case WEST_NORTH -> {
+                newX -= 1;
+                newY -= 1;
+            }
+            case WEST_SOUTH -> {
+                newX -= 1;
+                newY += 1;
+            }
+            case EAST_NORTH -> {
+                newX += 1;
+                newY -= 1;
+            }
+            case EAST_SOUTH -> {
+                newX += 1;
+                newY += 1;
+            }
+            // Turn conveyors (move one cell, then turn the player)
+
+            case GO_WEST_TURN_SOUTH -> {
+                newX -= 1;
+                element.setHeading(Heading.SOUTH);
+            }
+            case GO_WEST_TURN_NORTH -> {
+                newX -= 1;
+                element.setHeading(Heading.NORTH);
+            }
+            case GO_EAST_TURN_NORTH -> {
+                newX += 1;
+                element.setHeading(Heading.NORTH);
+            }
+            case GO_EAST_TURN_SOUTH -> {
+                newX += 1;
+                element.setHeading(Heading.SOUTH);
+            }
+            case GO_SOUTH_TURN_EAST -> {
+                newY += 1;
+                element.setHeading(Heading.EAST);
+            }
+            case GO_SOUTH_TURN_WEST -> {
+                newY += 1;
+                element.setHeading(Heading.WEST);
+            }
+            case GO_NORTH_TURN_EAST -> {
+                newY -= 1;
+                element.setHeading(Heading.EAST);
+            }
+            case GO_NORTH_TURN_WEST -> {
+                newY -= 1;
+                element.setHeading(Heading.WEST);
+            }
+        }
+
+        return getSpaceByCoords(board, newX, newY);
+    }
+
+    private Heading turnLeft(Heading h) {
+        return switch (h) {
+            case NORTH -> WEST;
+            case WEST  -> SOUTH;
+            case SOUTH -> EAST;
+            case EAST  -> NORTH;
+        };
+    }
+
+    private Heading turnRight(Heading h) {
+        return switch (h) {
+            case NORTH -> EAST;
+            case EAST  -> SOUTH;
+            case SOUTH -> WEST;
+            case WEST  -> NORTH;
+        };
+    }
+
+    public List<BoardElementPosition> getAllPositions() {
+        return boardElementPositionRepo.findAll();
+    }
+
 }

@@ -1,8 +1,7 @@
 "use client"
 
 import { useState, useEffect } from 'react'
-import { RegisterUserInput } from '@/types/api'
-import { registerUser, AuthError } from '@/services/authService'
+import { authService, AuthError } from '@/services/authService'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/app/contexts/AuthContext'
 import Link from 'next/link'
@@ -174,8 +173,9 @@ export default function SignUpForm() {
     setLoading(true)
 
     try {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { confirmPassword, ...registrationData } = formData
-      const response = await registerUser(registrationData)
+      const response = await authService.register(registrationData)
       
       // Log the user in automatically after successful registration
       login({

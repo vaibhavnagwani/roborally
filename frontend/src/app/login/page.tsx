@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { loginUser, AuthError, getFieldError, getGeneralError } from '@/services/authService'
 import { useAuth } from '../contexts/AuthContext'
 import Link from 'next/link'
+import styles from './page.module.css'
 
 export default function LoginPage() {
   const [username, setUsername] = useState('')
@@ -15,7 +16,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isLoggedIn) {
-      router.replace('/games')
+      router.replace('/dashboard')
     }
   }, [isLoggedIn, router])
 
@@ -32,7 +33,7 @@ export default function LoginPage() {
         token: response.token,
         user: response.user
       })
-      router.replace('/games')
+      router.replace('/dashboard')
     } catch (err) {
       setError(err as AuthError)
     } finally {
@@ -45,77 +46,70 @@ export default function LoginPage() {
   const generalError = getGeneralError(error)
 
   return (
-    <div style={{ padding: 24, maxWidth: 480, margin: '48px auto' }}>
-      <h1>Login</h1>
-      <p>Enter your username and password to continue.</p>
-      
-      {generalError && (
-        <div style={{ 
-          padding: 12, 
-          marginBottom: 16, 
-          backgroundColor: 'var(--color-error-bg, #fee)', 
-          color: 'var(--color-error, #c00)', 
-          border: '1px solid var(--color-error, #c00)', 
-          borderRadius: 4 
-        }}>
-          {generalError}
+    <div className={styles.container}>
+      <div className={styles.content}>
+        <div className={styles.header}>
+          <h1 className={styles.title}>RoboRally Login</h1>
+          <p className={styles.subtitle}>Enter your username and password to continue.</p>
         </div>
-      )}
-      
-      <form onSubmit={onSubmit} style={{ display: 'grid', gap: 12 }}>
-        <label>
-          Username
-          <input
-            type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            minLength={3}
-            maxLength={50}
-            required
-            style={{ 
-              width: '100%', 
-              padding: 8,
-              borderColor: usernameError ? 'var(--color-error, #c00)' : undefined
-            }}
-          />
-          {usernameError && (
-            <div style={{ fontSize: 14, color: 'var(--color-error, #c00)', marginTop: 4 }}>
-              {usernameError}
+        
+        <div className={styles.formContainer}>
+          {generalError && (
+            <div className={styles.errorMessage}>
+              {generalError}
             </div>
           )}
-        </label>
-        
-        <label>
-          Password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            minLength={8}
-            required
-            style={{ 
-              width: '100%', 
-              padding: 8,
-              borderColor: passwordError ? 'var(--color-error, #c00)' : undefined
-            }}
-          />
-          {passwordError && (
-            <div style={{ fontSize: 14, color: 'var(--color-error, #c00)', marginTop: 4 }}>
-              {passwordError}
+          
+          <form onSubmit={onSubmit} className={styles.form}>
+            <div className={styles.formGroup}>
+              <label className={styles.label}>Username</label>
+              <input
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                minLength={3}
+                maxLength={50}
+                required
+                className={`form-input ${usernameError ? 'form-input-error' : ''}`}
+              />
+              {usernameError && (
+                <div className={styles.fieldError}>
+                  {usernameError}
+                </div>
+              )}
             </div>
-          )}
-        </label>
+            
+            <div className={styles.formGroup}>
+              <label className={styles.label}>Password</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                minLength={8}
+                required
+                className={`form-input ${passwordError ? 'form-input-error' : ''}`}
+              />
+              {passwordError && (
+                <div className={styles.fieldError}>
+                  {passwordError}
+                </div>
+              )}
+            </div>
+            
+            <button disabled={loading || !username || !password} type="submit" className="btn btn-primary">
+              {loading ? 'Logging in...' : 'Login'}
+            </button>
+          </form>
+        </div>
         
-        <button disabled={loading || !username || !password} type="submit" className="btn btn-primary">
-          {loading ? 'Logging in...' : 'Login'}
-        </button>
-      </form>
-      
-      <div style={{ textAlign: 'center', marginTop: 24, fontSize: 14, color: 'var(--color-text-secondary)' }}>
-        Don&apos;t have an account?{' '}
-        <Link href="/signup" style={{ color: 'var(--color-accent-blue)', textDecoration: 'none' }}>
-          Sign up here
-        </Link>
+        <div className={styles.footer}>
+          <p className={styles.footerText}>
+            Don&apos;t have an account?{' '}
+            <Link href="/signup" className={styles.footerLink}>
+              Sign up here
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   )

@@ -1,61 +1,61 @@
 "use client"
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
-import { getUser } from '../services/auth'
-import type { User } from '@/types/api'
 import { useRouter } from 'next/navigation'
+import { useAuth } from '../contexts/AuthContext'
 import type { Game, JoinGameInput } from '@/types/api'
 import { gameService } from '@/services/gameService'
 import { wsClient } from '../services/websocket/wsClient'
+import { useGlobalGames } from '../hooks'
+import type { GameListEvent } from '../services/websocket/wsTypes'
+import GameList from '../components/GameList'
+import Pagination from '../components/Pagination'
+import styles from './page.module.css'
 
-// Narrower helper for WebSocket payloads used on this page
-function hasStatusPayload(p: unknown): p is { status: string } {
-  return typeof p === 'object' && p !== null && typeof (p as Record<string, unknown>).status === 'string'
-}
+const ITEMS_PER_PAGE = 10
 
-export default function GamesPage() {
+export default function AllGamesPage() {
+  const { user, isLoggedIn, isLoading } = useAuth()
+  const router = useRouter()
   const [games, setGames] = useState<Game[]>([])
   const [loading, setLoading] = useState(true)
-  const router = useRouter()
-  const [user, setUser] = useState<User | null | undefined>(undefined)
   const [remainingColours, setRemainingColours] = useState<Record<string, string[]>>({})
+  const [showJoinableOnly, setShowJoinableOnly] = useState(false)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [recentlyUpdatedGameIds, setRecentlyUpdatedGameIds] = useState<Set<string>>(new Set())
 
   useEffect(() => {
-    setUser(getUser())
-  }, [])
-
-  const isPlayer = (g: Game, u: User) => {
-    const playerColours = g.colourUsers ?? {}
-    return Object.values(playerColours).some(p => p?.id === u.id)
-  }
+    if (!isLoading && !isLoggedIn) {
+      router.push('/login')
+    }
+  }, [isLoggedIn, isLoading, router])
 
   useEffect(() => {
-    if (user === undefined) return // still determining
-    if (!user) { router.replace('/login'); return }
+    if (!isLoggedIn || !user) return
 
     let active = true
     const load = async () => {
       try {
         const data = await gameService.list()
-        if (active) setGames(data)
+        // Reverse the list to show newest games first
+        if (active) setGames(data.reverse())
       } finally {
         if (active) setLoading(false)
       }
     }
     load()
     return () => { active = false }
-  }, [router, user])
+  }, [isLoggedIn, user])
 
   useEffect(() => {
     if (!games.length) return
     games.forEach(async (g) => {
       const colours = await gameService.listColours({ gameId: g.id })
-      console.log(`🎨 Remaining colours for game ${g.id}:`, colours)
       setRemainingColours(prev => ({ ...prev, [g.id]: colours }))
     })
   }, [games])
 
-  // WebSocket connexion (once)
+  // WebSocket connection (once)
   useEffect(() => {
     wsClient.connect()
 
@@ -64,32 +64,115 @@ export default function GamesPage() {
     }
   }, [])
 
-  useEffect(() => {
-    const unsubscribeCallbacks: (() => void)[] = []
-
-    // Subscribe to each game individually for status changes
-    if (games.length > 0) {
-      games.forEach(game => {
-        const unsubscribeGame = wsClient.subscribeToGame(game.id, (event) => {
-          console.log(`📡 Game Event for ${game.id}:`, event)
-
-          if (event.type === 'GAME_STATUS_CHANGED' && hasStatusPayload(event.payload)) {
-            console.log('🎮 Game Status Changed:', {
-              gameId: event.gameId,
-              status: event.payload.status,
-            })
-          }
-        })
-        unsubscribeCallbacks.push(unsubscribeGame)
+  // Helper function to mark a game as recently updated
+  const markGameAsUpdated = useCallback((gameId: string) => {
+    setRecentlyUpdatedGameIds(prev => new Set(prev).add(gameId))
+    
+    // Remove the highlight after quick pling animation
+    setTimeout(() => {
+      setRecentlyUpdatedGameIds(prev => {
+        const next = new Set(prev)
+        next.delete(gameId)
+        return next
       })
-    }
+    }, 1200)
+  }, [])
 
-    return () => {
-      unsubscribeCallbacks.forEach(unsubscribe => unsubscribe())
+  // Helper: Handle game creation event
+  const handleGameCreated = useCallback((payload: { gameId?: string; gameName?: string; maxPlayers?: number }) => {
+    if (!payload?.gameId) return
+
+    const gameId = payload.gameId
+    setGames(prevGames => {
+      const exists = prevGames.some(g => g.id === gameId)
+      if (exists) return prevGames
+
+      const newGame: Game = {
+        id: gameId,
+        name: payload.gameName || 'Unnamed Game',
+        numberOfPlayers: payload.maxPlayers || 4,
+        status: 'LOBBY',
+        colourUsers: {},
+        board: null,
+        startedAt: null,
+        rounds: []
+      }
+      
+      markGameAsUpdated(gameId)
+      // Add new game at the beginning (newest first)
+      return [newGame, ...prevGames]
+    })
+  }, [markGameAsUpdated])
+
+  // Helper: Handle game deletion event
+  const handleGameDeleted = useCallback((payload: { gameId?: string }) => {
+    if (!payload?.gameId) return
+    setGames(prevGames => prevGames.filter(g => g.id !== payload.gameId))
+  }, [])
+
+  // Helper: Handle player joined event
+  const handlePlayerJoined = useCallback((payload: { gameId?: string; colour?: string; userId?: string; username?: string }) => {
+    if (!payload?.gameId) return
+
+    const gameId = payload.gameId
+    setGames(prevGames => prevGames.map(game => {
+      if (game.id !== gameId) return game
+
+      const updatedColourUsers = { ...game.colourUsers }
+      if (payload.colour && payload.userId && payload.username) {
+        updatedColourUsers[payload.colour] = {
+          id: payload.userId,
+          username: payload.username,
+          nickName: payload.username
+        }
+      }
+
+      return { ...game, colourUsers: updatedColourUsers }
+    }))
+    
+    markGameAsUpdated(gameId)
+  }, [markGameAsUpdated])
+
+  // Helper: Handle game status changed event
+  const handleGameStatusChanged = useCallback((payload: { gameId?: string; status?: string }) => {
+    if (!payload?.gameId || !payload?.status) return
+
+    const gameId = payload.gameId
+    setGames(prevGames => prevGames.map(game => 
+      game.id === gameId ? { ...game, status: payload.status } : game
+    ))
+    
+    markGameAsUpdated(gameId)
+  }, [markGameAsUpdated])
+
+  // Handle global game list events using the hook
+  const handleGlobalGameEvent = useCallback((event: GameListEvent) => {
+    console.log('📡 Global Game Event:', event)
+
+    switch (event.type) {
+      case 'GAME_CREATED':
+        handleGameCreated(event.payload)
+        break
+      case 'GAME_DELETED':
+        handleGameDeleted(event.payload)
+        break
+      case 'PLAYER_JOINED':
+        handlePlayerJoined(event.payload)
+        break
+      case 'GAME_STATUS_CHANGED':
+        handleGameStatusChanged(event.payload)
+        break
+      default:
+        console.log('Unhandled global game event type:', event.type)
     }
-  }, [games])
+  }, [handleGameCreated, handleGameDeleted, handlePlayerJoined, handleGameStatusChanged])
+
+  // Subscribe to global game events
+  useGlobalGames(handleGlobalGameEvent)
 
   async function joinGame(gameId: string) {
+    if (!user) return
+
     const coloursLeft = remainingColours[gameId] ?? []
     if (coloursLeft.length === 0) {
       alert('Game is full')
@@ -98,7 +181,7 @@ export default function GamesPage() {
 
     const randomColour = coloursLeft[Math.floor(Math.random() * coloursLeft.length)]
     const input: JoinGameInput = {
-      userId: user!.id,
+      userId: user.id,
       gameId,
       colour: randomColour
     }
@@ -116,71 +199,76 @@ export default function GamesPage() {
     }
   }
 
+  // Client-side filtering
+  const filteredGames = games.filter(game => {
+    if (!showJoinableOnly) return true
+    return game.status === 'LOBBY' || game.status === 'IN_PROGRESS'
+  })
+
+  // Client-side pagination
+  const totalPages = Math.ceil(filteredGames.length / ITEMS_PER_PAGE)
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE
+  const paginatedGames = filteredGames.slice(startIndex, startIndex + ITEMS_PER_PAGE)
+
+  // Reset to page 1 when filter changes
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [showJoinableOnly])
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page)
+  }
+
+  if (isLoading || !user) {
+    return (
+      <div className={styles.container}>
+        <div className="text-center padding-large">Loading...</div>
+      </div>
+    )
+  }
+
   return (
-    <div style={{ padding: 24, maxWidth: 900, margin: '24px auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1>Games</h1>
+    <div className={styles.container}>
+      <div className={styles.header}>
+        <h1>All Games</h1>
         <Link href="/games/create" className="btn btn-primary">Create Game</Link>
       </div>
-      <div style={{ marginTop: 8, color: '#666' }}>
-        {user && (<span>Welcome, <strong>{user.nickName}</strong> — {user.id.slice(0, 8)}…</span>)}
+
+      <div className={styles.filterContainer}>
+        <label className={styles.filterLabel}>
+          <input
+            type="checkbox"
+            checked={showJoinableOnly}
+            onChange={(e) => setShowJoinableOnly(e.target.checked)}
+            className={styles.filterCheckbox}
+          />
+          <span>Joinable Only</span>
+        </label>
       </div>
-      {loading ? <p>Loading…</p> : (
-        <table style={{ width: '100%', marginTop: 16, borderCollapse: 'collapse' }}>
-          <thead>
-            <tr>
-              <th style={{ textAlign: 'left', padding: 8 }}>Board</th>
-              <th style={{ textAlign: 'left', padding: 8 }}>Status</th>
-              <th style={{ textAlign: 'left', padding: 8 }}>Players</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {games.map((g) => {
-              const id = g.id
-              const coloursLeft = remainingColours[id] ?? []
-              const nbPlayers = g.numberOfPlayers ?? 0
-              const joined = nbPlayers - coloursLeft.length
-              const isFull = coloursLeft.length === 0
-              const ended = g.status === 'FINISHED'
 
-
-              // If the game is ended, don't show it
-              if (ended) {
-                return null
-              }
-
-              return (
-                <tr key={id} style={{ borderTop: '1px solid #eee' }}>
-                  <td style={{ padding: 8 }}>{g.name || '-'}</td>
-                  <td style={{ padding: 8 }}>{g.status || '-'}</td>
-                  <td style={{ padding: 8 }}>
-                    {nbPlayers > 0 ? `${joined}/${nbPlayers}` : '-'}
-                  </td>
-                  <td style={{ padding: 8 }}>
-                    {user && isPlayer(g, user) ? (
-                      <Link href={`/games/${id}`}>
-                        <button className="btn btn-secondary" style={{ float: 'right' }}>Open</button>
-                      </Link>
-                    ) : (g.status === 'LOBBY' &&
-                      <button
-                        className="btn btn-primary"
-                        style={{ float: 'right' }}
-                        disabled={isFull}
-                        onClick={async () => { joinGame(id) }}
-                      >
-                        {isFull ? 'Full' : 'Join'}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              )
-            })}
-            {!games.length && !loading && (
-              <tr><td colSpan={4} style={{ padding: 12, color: '#666' }}>No games yet. Create one.</td></tr>
-            )}
-          </tbody>
-        </table>
+      {loading ? (
+        <p>Loading…</p>
+      ) : filteredGames.length === 0 ? (
+        <p className={styles.emptyMessage}>
+          {showJoinableOnly ? 'No joinable games available' : 'No games yet. Create one.'}
+        </p>
+      ) : (
+        <>
+          <GameList
+            games={paginatedGames}
+            currentUser={user}
+            onJoinGame={joinGame}
+            recentlyUpdatedGameIds={recentlyUpdatedGameIds}
+          />
+          
+          {totalPages > 1 && (
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+            />
+          )}
+        </>
       )}
     </div>
   )

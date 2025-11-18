@@ -45,12 +45,10 @@ public class Game {
     @JsonIgnore
     private List<Round> rounds = new ArrayList<>();
 
-/*
-    @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<PlayerDeck> playerDecks = new ArrayList<>();
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "lobby_id")
+    private Lobby lobby;
 
-
- */
     private Instant createTime;
 
     private String name;
@@ -145,4 +143,11 @@ public class Game {
         this.createTime = createTime;
     }
 
+    public Lobby getLobby() {
+        return lobby;
+    }
+
+    public void setLobby(Lobby lobby) {
+        this.lobby = lobby;
+    }
 }
