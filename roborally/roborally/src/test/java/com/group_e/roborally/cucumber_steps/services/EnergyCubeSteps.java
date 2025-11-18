@@ -62,7 +62,7 @@ public class EnergyCubeSteps {
 
         playerId = randomPlayerFromBoard.getId();
 
-        boardElementPositionService.setElementOnPosition(board, randomPlayerFromBoard, randomEnergySpace.x, randomEnergySpace.y, 1, randomPlayer, 1);
+        boardElementPositionService.setElementOnPosition(board, randomPlayerFromBoard, randomEnergySpace.x, randomEnergySpace.y, 1, 1);
     }
 
     @And("there is an energy cube on the energy space")
