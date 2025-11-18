@@ -13,7 +13,6 @@ import java.util.ArrayList;
 
 @Service
 public class BoardElementService {
-
     @Autowired
     private BoardElementRepo boardElementRepo;
     @Autowired
@@ -43,30 +42,26 @@ public class BoardElementService {
         }
     }
 
-    public void checkForCheckpoints(Board board, Space space, BoardElement element, Player player, int stepNumber) {
-        if (space.getSpaceType() != SpaceType.CHECKPOINT) return;
+    public void checkForCheckpoints(Board board, Space space, BoardElement element, int stepNumber) {
+        if (space.getSpaceType() == SpaceType.CHECKPOINT) {
+            var boardElement = getElementOnPosition(board, space.x, space.y);
+            if (boardElement instanceof Checkpoint ) {
+                boolean isReached = ((Checkpoint) boardElement).isReached();
+                if (!isReached) {
+                    ((Player) element).addCheckpoint((Checkpoint) boardElement);
+                    ((Checkpoint) boardElement).setReached(true);
+                    boardElementRepo.save(boardElement);
+                    board.setBoardCheckpointNo(board.getBoardCheckpointNo() - 1);
+                    wsService.checkpointCollected(board.getGame().getId(), boardElement.getId(), element.getId()
+                    );
 
-        var boardElement = getElementOnPosition(board, space.x, space.y);
-
-        if (boardElement instanceof Checkpoint checkpoint) {
-            if (!checkpoint.isReached()) {
-
-                if (!player.getCheckpoints().contains(checkpoint)) {
-                    player.addCheckpoint(checkpoint);
+                    if (board.getBoardCheckpointNo() == 0) {
+                        checkWinner(board, space, element, stepNumber);
+                    }
                 }
-
-                checkpoint.setReached(true);
-                board.setBoardCheckpointNo(board.getBoardCheckpointNo() - 1);
-
-                boardElementRepo.save(checkpoint);
-                boardRepo.save(board);
-
-                wsService.checkpointCollected(
-                        board.getGame().getId(),
-                        checkpoint.getId(),
-                        element.getId()
-                );
             }
+        }else {
+            return;
         }
     }
 
@@ -109,7 +104,6 @@ public class BoardElementService {
     public void resetCheckpoints(Board board, Player player) {
         // Clear player's collected checkpoints
         player.getCheckpoints().clear();
-        playerRepo.save(player);
 
         // Reset all checkpoints on the board
         for (BoardElement e : board.getElements()) {
@@ -124,8 +118,6 @@ public class BoardElementService {
                 .count();
         board.setBoardCheckpointNo((int) totalCheckpoints);
     }
-
-
 
     public BoardElement getElementOnPosition(Board board, int spacex, int spacey){
         var boardElementPosition = board.getPositions().stream().filter(e -> e.getSpace().getX() == spacex && e.getSpace().getY() == spacey).findFirst();
