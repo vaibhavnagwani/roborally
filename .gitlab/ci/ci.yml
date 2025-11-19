@@ -63,7 +63,7 @@ frontend:typecheck:
     paths: [$FRONTEND_DIR/node_modules]
   script:
     - cd "$FRONTEND_DIR"
-    - npx tsc --noEmit
+    - npm run typecheck
 
 backend:compile:
   stage: typecheck
