@@ -94,7 +94,7 @@ public class RoundService {
         var allPlayers = gameService.getAllPlayersInGame(gameId);
         var allMats = playerMatService.getAllMatsForRound(activeRound);
 
-
+        // Notify via WebSocket that the player has finished programming
         wsService.playerFinishedProgramming(
                 gameId,
                 playerId,
