@@ -145,4 +145,36 @@ public class Player extends BoardElement { // aka the robot
     public void setLobby(Lobby lobby) {
         this.lobby = lobby;
     }
+
+    public List<PlayerMat> getMats() {
+        return mats;
+    }
+
+    public void setMats(List<PlayerMat> mats) {
+        this.mats = mats;
+    }
+
+    public PlayerColourMapping getColourMapping() {
+        return colourMapping;
+    }
+
+    public void setColourMapping(PlayerColourMapping colourMapping) {
+        this.colourMapping = colourMapping;
+    }
+
+    public List<PlayerDeck> getPlayerDecks() {
+        return playerDecks;
+    }
+
+    public void setPlayerDecks(List<PlayerDeck> playerDecks) {
+        this.playerDecks = playerDecks;
+    }
+
+    public int getNextCheckpoint() {
+        return nextCheckpoint;
+    }
+
+    public void setNextCheckpoint(int nextCheckpoint) {
+        this.nextCheckpoint = nextCheckpoint;
+    }
 }
