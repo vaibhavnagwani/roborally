@@ -1,19 +1,18 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import Figure from "../pion"
 import { defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard } from "@/services/cardService"
-import { GameExecutionService } from "./services/gameExecutionService"
-import { GameBoard, RobotControls, PlayerHand, RegisterArea, ExecuteButton, EndGameButton, GameEndedModal } from "./components"
+import { LobbyView, GameView } from "./components"
 import { getSession } from "@/app/services/auth"
-import type { Colour, UserSession } from "@/types/api"
+import type { UserSession } from "@/types/api"
 import { useRouter, useParams } from "next/navigation"
 import { boardService } from "@/services/boardService"
 import { Board, BoardPlayer } from "@/types/api"
 import { wsClient } from "@/app/services/websocket/wsClient"
 import { gameService } from "@/services/gameService"
 import { roundService } from "@/services/roundService"
+import { useRoundEvents, useLobbyEvents } from "@/app/hooks"
 
 export default function Gamify() {
   const params = useParams()
@@ -28,11 +27,20 @@ export default function Gamify() {
   const [isProgrammingLocked, setProgrammingLocked] = useState(false)
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
   const [gameEnded, setGameEnded] = useState(false)
+  const [currentPhase, setCurrentPhase] = useState<string | null>(null)
+  const [phaseNotification, setPhaseNotification] = useState<string | null>(null)
+  const [lobbyNotification, setLobbyNotification] = useState<string | null>(null)
   const router = useRouter()
 
   // Narrower helper for WebSocket payloads used on this page
   function hasStatusPayload(p: unknown): p is { status: string } {
     return typeof p === "object" && p !== null && typeof (p as Record<string, unknown>).status === "string"
+  }
+
+  // Show a temporary notification message
+  const showLobbyNotification = (message: string, duration: number = 3000) => {
+    setLobbyNotification(message)
+    setTimeout(() => setLobbyNotification(null), duration)
   }
 
   // WebSocket connexion (once)
@@ -77,48 +85,112 @@ export default function Gamify() {
     })
     unsubscribeCallbacks.push(unsubscribeGame)
 
-    const unsubscribeRound = wsClient.subscribeToRound(routeGameId, async (event) => {
-      console.log(`📡 Round Event for game ${routeGameId}:`, event)
-
-      if (event.type === "ROUND_PHASE_CHANGED") {
-        if (event.phase === "ACTIVATION") {
-          try {
-            // wait 3 seconds before proceeding (so animations/updates can settle)
-            await new Promise((resolve) => setTimeout(resolve, 3000))
-            const data = await boardService.getBoard({ gameId: routeGameId })
-            setBoard(data)
-
-            const gamePlayers: BoardPlayer[] = data.players ?? []
-
-            const playersFromBoard: BoardPlayer[] = []
-            const spaces = data.spaces || []
-            for (const s of spaces) {
-              const els = Array.isArray(s.elements) ? s.elements : []
-              const player = els.find(e => e.type === 'player')
-              if (player) {
-                const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
-                if (gp) {
-                  const direction = player.heading ?? 'SOUTH'
-                  playersFromBoard.push({ ...gp, id: player.id, heading: direction })
-                }
-              }
-            }
-
-            setPlayers(playersFromBoard)
-          } catch (err) {
-            console.error("Failed to fetch board on ACTIVATION phase", err)
-          }
-        } else if (event.phase === "PROGRAMMING") {
-          setDisplayCards(true)
-        }
-      }
-    })
-    unsubscribeCallbacks.push(unsubscribeRound)
-
     return () => {
       unsubscribeCallbacks.forEach((unsubscribe) => unsubscribe())
     }
-  }, [routeGameId, user])
+  }, [routeGameId, user, board])
+
+  // Refresh board data and update player list
+  const refreshBoardData = async () => {
+    try {
+      const data = await boardService.getBoard({ gameId: routeGameId })
+      
+      const gamePlayers: BoardPlayer[] = data.players ?? []
+      const playersFromBoard: BoardPlayer[] = []
+      const spaces = data.spaces || []
+      
+      for (const s of spaces) {
+        const els = Array.isArray(s.elements) ? s.elements : []
+        const player = els.find(e => e.type === 'player')
+        if (player) {
+          const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
+          if (gp) {
+            const direction = player.heading ?? 'SOUTH'
+            playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+          }
+        }
+      }
+
+      setBoard(data)
+      setPlayers(playersFromBoard)
+      
+      // Update active player if current user is still in the game
+      if (user) {
+        const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
+        if (player) {
+          setActivePlayer(player)
+        }
+      }
+    } catch (error) {
+      console.error('Failed to refresh board data:', error)
+    }
+  }
+
+  // Handle lobby events - centralized in page.tsx
+  const handleLobbyEvent = async (event: { type: string; payload?: { username?: string; status?: string } }) => {
+    console.log('📡 Lobby Event:', event)
+
+    if (event.type === 'USER_JOINED_LOBBY') {
+      const username = event.payload?.username || 'A player'
+      showLobbyNotification(`${username} joined the lobby`)
+
+      // Add a small delay to ensure database transaction is committed
+      await new Promise(resolve => setTimeout(resolve, 300))
+      
+      await refreshBoardData()
+    } else if (event.type === 'GAME_STATUS_CHANGED') {
+      // Game status changed - will be handled by the game event subscription
+      console.log('Game status changed in lobby:', event.payload)
+    }
+  }
+
+  // Subscribe to lobby events - centralized in page.tsx
+  useLobbyEvents(routeGameId, handleLobbyEvent)
+
+  // Use the useRoundEvents hook for round phase changes
+  useRoundEvents(routeGameId, async (event) => {
+    console.log(`📡 Round Event for game ${routeGameId}:`, event)
+
+    if (event.type === "ROUND_PHASE_CHANGED") {
+      // Update current phase
+      setCurrentPhase(event.phase)
+
+      // Display notification based on phase
+      if (event.phase === "PROGRAMMING") {
+        setPhaseNotification("Programming Phase - Select your cards!")
+        setDisplayCards(true)
+      } else if (event.phase === "ACTIVATION") {
+        setPhaseNotification("Activation Phase - Watch your robot move!")
+
+        try {
+          // wait 3 seconds before proceeding (so animations/updates can settle)
+          await new Promise((resolve) => setTimeout(resolve, 3000))
+          const data = await boardService.getBoard({ gameId: routeGameId })
+          setBoard(data)
+
+          const gamePlayers: BoardPlayer[] = data.players ?? []
+
+          const playersFromBoard: BoardPlayer[] = []
+          const spaces = data.spaces || []
+          for (const s of spaces) {
+            const els = Array.isArray(s.elements) ? s.elements : []
+            const player = els.find(e => e.type === 'player')
+            if (player) {
+              const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
+              if (gp) {
+                const direction = player.heading ?? 'SOUTH'
+                playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+              }
+            }
+          }
+
+          setPlayers(playersFromBoard)
+        } catch (err) {
+          console.error("Failed to fetch board on ACTIVATION phase", err)
+        }
+      }
+    }
+  })
 
   useEffect(() => {
     setUser(getSession())
@@ -182,23 +254,24 @@ export default function Gamify() {
     return () => { active = false }
   }, [routeGameId, router, user])
 
-  const updatePlayer = (id: string, newPion: Figure) => {
-    setPlayers((prev) => prev.map((p) => (p.id === id ? { ...p, pion: newPion } : p)))
-  }
+  // Unused handlers kept for potential future use
+  // const updatePlayer = (id: string, newPion: Figure) => {
+  //   setPlayers((prev) => prev.map((p) => (p.id === id ? { ...p, pion: newPion } : p)))
+  // }
 
-  const handleMove = (id: string) => {
-    const player = players.find((p) => p.id === id)
-    if (!player || !player.pion) return
-    player.pion.move_button()
-    updatePlayer(player.id, Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion))
-  }
+  // const handleMove = (id: string) => {
+  //   const player = players.find((p) => p.id === id)
+  //   if (!player || !player.pion) return
+  //   player.pion.move_button()
+  //   updatePlayer(player.id, Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion))
+  // }
 
-  const handleOrientation = (id: string) => {
-    const player = players.find((p) => p.id === id)
-    if (!player || !player.pion) return
-    player.pion.rotateRight()
-    updatePlayer(player.id, Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion))
-  }
+  // const handleOrientation = (id: string) => {
+  //   const player = players.find((p) => p.id === id)
+  //   if (!player || !player.pion) return
+  //   player.pion.rotateRight()
+  //   updatePlayer(player.id, Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion))
+  // }
 
   const handleExecute = async () => {
     const playerHand = cardService.getPlayerHand(activePlayer!.id)
@@ -363,7 +436,7 @@ export default function Gamify() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: "2rem",
+          fontSize: "var(--text-3xl)",
         }}
       >
         Loading...
@@ -371,158 +444,58 @@ export default function Gamify() {
     )
   }
 
-  return (
-    <div
-      className="container"
-      style={{
-        minHeight: "100vh",
-        padding: "var(--space-6) var(--space-2)",
-        maxWidth: "1400px",
-      }}
-    >
-      {/* Players list */}
-      <div style={{ margin: "1rem 0" }}>
-        <div
-          style={{
-            display: "grid",
-            gap: "0.5rem",
-            gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-          }}
-        >
-          {players?.map((p, i) => {
-            const name = p.name
-            const color = p.color
-            const isActive = activePlayer?.id === p.id
-            const playerColors: Record<Colour, string> = {
-              BLUE: "var(--color-accent-blue)",
-              GREEN: "var(--color-accent-green)",
-              YELLOW: "var(--color-accent-yellow)",
-              RED: "var(--color-accent-red)",
-              PINK: "var(--color-accent-pink)",
-              PURPLE: "var(--color-accent-purple)",
-            }
-
-            return (
-              <div
-                key={`player-${p.id || i}`}
-                title={name}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.75rem",
-                  padding: "0.5rem 0.75rem",
-                  borderRadius: 8,
-                  cursor: "default",
-                  textAlign: "left",
-                  minHeight: 56,
-                }}
-              >
-                <div
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: "50%",
-                    background:
-                      playerColors[(color ?? "BLUE") as keyof typeof playerColors] ??
-                      "var(--color-accent-blue)",
-                  }}
-                />
-                <div style={{ flex: 1, overflow: "hidden" }}>
-                  <div
-                    style={{
-                      fontSize: "1rem",
-                      fontWeight: isActive ? 700 : 600,
-                      whiteSpace: "nowrap",
-                      textOverflow: "ellipsis",
-                      overflow: "hidden",
-                    }}
-                  >
-                    {name}
-                    {isActive ? ` (You)` : null}
-                  </div>
-                </div>
-              </div>
-            )
-          })}
-        </div>
+  if (!board) {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: "var(--text-3xl)",
+        }}
+      >
+        Game not found
       </div>
+    )
+  }
 
-      {/* Game Board */}
-      <GameBoard board={board!} players={players} />
+  // Render lobby view when game is in LOBBY status
+  if (board.status === "LOBBY") {
+    return (
+      <LobbyView
+        board={board}
+        players={players}
+        user={user ?? null}
+        gameId={routeGameId}
+        notification={lobbyNotification}
+        onStartGame={startGame}
+        onEndGame={handleEndGame}
+      />
+    )
+  }
 
-      {user && board && user.user.id === board.ownerId && board.status === "LOBBY" && players.length >= 2 && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => startGame(routeGameId)}>
-            Start Game
-          </button>
-        </div>
-      )}
-
-      {user && board && user.user.id === board.ownerId && board.status === "IN_PROGRESS" && players.length >= 2 && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => startNextRound(routeGameId)}>
-            Start Next round
-          </button>
-        </div>
-      )}
-
-      {/* End Game Button - visible to host only */}
-      {user && board && user.user.id === board.ownerId && (
-        <EndGameButton isHost={true} gameId={routeGameId} onEndGame={handleEndGame} />
-      )}
-
-      {board && board.status === "LOBBY" && (
-        <div
-          style={{
-            margin: "1rem 0",
-            padding: "0.75rem 1rem",
-            borderRadius: "6px",
-            background: "rgba(0,0,0,0.04)",
-            textAlign: "center",
-            fontSize: "2rem",
-          }}
-        >
-          Waiting for the game to start...
-        </div>
-      )}
-      {board && board.status === "IN_PROGRESS" && !displayCards && (
-        <div
-          style={{
-            margin: "1rem 0",
-            padding: "0.75rem 1rem",
-            borderRadius: "6px",
-            background: "rgba(0,0,0,0.04)",
-            textAlign: "center",
-            fontSize: "2rem",
-          }}
-        >
-          Waiting for the next round to start...
-        </div>
-      )}
-
-      {/* Register Area */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
-        <RegisterArea
-          activePlayer={activePlayer}
-          registerSlots={registerSlots}
-          onCardDrop={handleCardDrop}
-          onCardRemove={handleCardRemove}
-          onCardReorder={handleCardReorder}
-        />
-      )}
-
-      {/* Player Hand */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
-        <PlayerHand activePlayer={activePlayer} playerHand={playerHand} registerSlots={registerSlots} />
-      )}
-
-      {/* Execute Button */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
-        <ExecuteButton registerSlots={registerSlots} onExecute={handleExecute} />
-      )}
-
-      {/* Game Ended Modal */}
-      <GameEndedModal isVisible={gameEnded} />
-    </div>
+  // Render game view when game is IN_PROGRESS or FINISHED
+  return (
+    <GameView
+      board={board}
+      players={players}
+      activePlayer={activePlayer}
+      playerHand={playerHand}
+      registerSlots={registerSlots}
+      displayCards={displayCards}
+      user={user ?? null}
+      gameId={routeGameId}
+      onCardDrop={handleCardDrop}
+      onCardRemove={handleCardRemove}
+      onCardReorder={handleCardReorder}
+      onExecute={handleExecute}
+      onEndGame={handleEndGame}
+      onStartGame={startGame}
+      onStartNextRound={startNextRound}
+      gameEnded={gameEnded}
+      currentPhase={currentPhase}
+      phaseNotification={phaseNotification}
+    />
   )
 }

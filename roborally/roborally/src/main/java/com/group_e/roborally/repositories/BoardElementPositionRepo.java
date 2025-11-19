@@ -6,10 +6,29 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface BoardElementPositionRepo extends JpaRepository<BoardElementPosition, Long> {
+
     Optional<BoardElementPosition> findFirstByBoardElement_IdOrderByIdDesc(UUID boardElementId);
+
+    @Query("SELECT bep FROM BoardElementPosition bep " +
+            "WHERE bep.board.id = :boardId " +
+            "AND bep.boardElement.type = :type " +
+            "ORDER BY bep.id DESC")
+    Optional<BoardElementPosition> findFirstByBoard_IdAndBoardElement_Type(
+            @Param("boardId") UUID boardId,
+            @Param("type") String type
+    );
+
+    @Query("SELECT bep FROM BoardElementPosition bep " +
+            "WHERE bep.board.id = :boardId " +
+            "AND bep.boardElement.type = :type")
+    List<BoardElementPosition> findAllByBoard_IdAndBoardElement_Type(
+            @Param("boardId") UUID boardId,
+            @Param("type") String type
+    );
 }

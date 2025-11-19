@@ -1,9 +1,4 @@
-type BoardLimitProps = {
-  x: number
-  y: number
-}
-
-export default function BoardLimit({ x, y }: BoardLimitProps) {
+export default function BoardLimit() {
   return (
     <div
       style={{

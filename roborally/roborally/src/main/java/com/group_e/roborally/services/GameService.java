@@ -74,6 +74,43 @@ public class GameService {
             joinGame(user, game, null);
 
             gameRepo.save(game);
+
+            // Publish game created event after successful database commit
+            wsService.gameCreated(game.getId(), game.getName(), game.getNumberOfPlayers(), user.getNickName());
+
+            return game;
+        }
+        catch(Exception e){
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    public Game createGameWithCustomBoard(UUID userId, String name, int numberOfPlayers, Board board) {
+        try{
+            var user = userService.getUserById(userId);
+            Game game = new Game(user, name, numberOfPlayers);
+            game.setCreateTime(Instant.now());
+            gameRepo.save(game);
+
+            board.initColourSlots(numberOfPlayers);
+            board.setGame(game);
+            game.setBoard(board);
+
+            user.addGame(game);
+            userRepo.save(user);
+
+            Lobby lobby = new Lobby();
+            lobby.setMaxPlayers(numberOfPlayers);
+            lobby.setGame(game);
+            lobby.setStatus(LobbyStatus.WAITING);
+            lobbyService.createLobby(lobby);
+
+            game.setLobby(lobby);
+
+            joinGame(user, game, null);
+
+            gameRepo.save(game);
             return game;
         }
         catch(Exception e){
@@ -107,7 +144,7 @@ public class GameService {
 
         game.setCreateTime(now);
 
-      //  Round firstRound = roundService.startRound(game, now);
+        //  Round firstRound = roundService.startRound(game, now);
         var firstRound = roundService.createRound(game.getId());
         game.addRound(firstRound);
 
@@ -144,15 +181,17 @@ public class GameService {
 
         var board = game.getBoard();
 
+        if (board.getElements() == null || board.getElements().isEmpty()) {
+            throw new IllegalStateException("Board has no elements (gears) to assign starting positions!");
+        }
+
+
         var availableGear = board.getElements().stream()
                 .filter(e -> e instanceof Gear)                 // first ensure it's actually a Gear
                 .map(e -> (Gear) e)                             // cast it
                 .filter(g -> g.getAssignedPlayer() == null)     // now Gear methods are available
                 .findFirst()
                 .orElseThrow();
-
-
-
 
         Player newPlayer = new Player(user.getNickName(), user);
         newPlayer.setBoard(board);
@@ -180,6 +219,11 @@ public class GameService {
 
 //        var freeSpace = playerPositionService.getFreeSpaceInTheStartingArea(board);
         playerPositionService.addPlayerToPosition(newPlayer, gearPosition.getSpace(), 0, 0, board);
+
+        // Publish player joined event after successful database commit
+        var updatedPlayerCount = getAllPlayersInGame(game.getId()).size();
+        String playerColour = newPlayer.getColour() != null ? newPlayer.getColour().toString() : "UNASSIGNED";
+        wsService.playerJoinedGame(game.getId(), user.getId(), user.getNickName(), playerColour, updatedPlayerCount, game.getNumberOfPlayers());
     }
 
     public List<Colour> getAvailableColours(Game game) {
@@ -214,6 +258,9 @@ public class GameService {
             game.getLobby().setStatus(LobbyStatus.FINISHED);
             gameRepo.save(game);
             wsService.gameStatusChanged(gameId.toString(), GameStatus.FINISHED.toString());
+
+            // Publish game deleted event after successful database commit
+            wsService.gameDeleted(gameId);
         }
         return game;
     }

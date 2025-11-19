@@ -3,6 +3,7 @@ package com.group_e.roborally.services;
 import com.group_e.roborally.dtos.EnergyCubeEvent;
 import com.group_e.roborally.dtos.GameEvent;
 import com.group_e.roborally.dtos.RoundEvent;
+import com.group_e.roborally.dtos.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import java.util.List;
 
 @Service
 public class WSService {
@@ -70,6 +72,65 @@ public class WSService {
                 playerId.toString()
         );
         msg.convertAndSend("/topic/"+gameId+"/energy-cube/", event);
+    }
+
+    public void checkpointCollected(UUID gameId, UUID checkpointId, UUID playerId) {
+        CheckpointEvent event = new CheckpointEvent(
+                "CHECKPOINT_COLLECTED_EVENT",
+                gameId.toString(),
+                checkpointId.toString(),
+                playerId.toString()
+        );
+        msg.convertAndSend("/topic/"+gameId+"/checkpoint/", event);
+    }
+
+    public void winnerSelected(UUID gameId, String winners) {
+        WinnerEvent event = new WinnerEvent(
+                "WINNER_SELECTED",
+                gameId.toString(),
+                winners
+        );
+        msg.convertAndSend("/topic/"+gameId+"/winner/", event);
+    }
+
+    // ---- Global game list events ----
+    public void gameCreated(UUID gameId, String gameName, int maxPlayers, String ownerName) {
+        GameListEvent event = new GameListEvent(
+                "GAME_CREATED",
+                gameId,
+                Map.of(
+                        "gameId", gameId.toString(),
+                        "gameName", gameName,
+                        "maxPlayers", maxPlayers,
+                        "ownerName", ownerName
+                ),
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/games", event);
+    }
+
+    public void gameDeleted(UUID gameId) {
+        GameListEvent event = new GameListEvent(
+                "GAME_DELETED",
+                gameId,
+                Map.of("gameId", gameId.toString()),
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/games", event);
+    }
+
+    public void playerJoinedGame(UUID gameId, UUID userId, String username, String colour, int currentPlayerCount, int maxPlayers) {
+        PlayerJoinedEvent event = new PlayerJoinedEvent(
+                "PLAYER_JOINED",
+                gameId,
+                userId,
+                username,
+                colour,
+                currentPlayerCount,
+                maxPlayers,
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/games", event);
     }
 
     public void playerKickedFromLobby(UUID lobbyId, UUID playerId) {

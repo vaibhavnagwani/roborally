@@ -37,13 +37,12 @@ export function generateNine(): Card[] {
 type Props = {
   available?: Card[]
   onPick?: (card: Card, slotIndex: number) => void
-  onClearSlot?: (slotIndex: number) => void
   color?: string
   textColor?: string
   btnClass?: string
 }
 
-export default function ProgrammingCards({ available, onPick, onClearSlot, color = "var(--color-accent-blue)", textColor = "white", btnClass = "btn btn-primary" }: Props) {
+export default function ProgrammingCards({ available, onPick, color = "var(--color-accent-blue)", textColor = "white", btnClass = "btn btn-primary" }: Props) {
   const [nine, setNine] = React.useState<Card[]>(() => available ?? generateNine())
 
   // Keep internal pool in sync with the active player's available prop

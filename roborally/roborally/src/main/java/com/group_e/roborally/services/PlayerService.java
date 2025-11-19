@@ -88,4 +88,7 @@ public class PlayerService {
     }
 
 
+    public void savePlayer(Player player) {
+        playerRepo.save(player);
+    }
 }

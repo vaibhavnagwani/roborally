@@ -8,11 +8,11 @@ import lombok.Setter;
 @Getter
 @Setter
 public class Checkpoint extends BoardElement {
-    private int number;
+    private int checkpointNumber;
 
-    public Checkpoint(int number) {
+    public Checkpoint(int checkpointNumber) {
         super();
-        this.number = number;
+        this.checkpointNumber = checkpointNumber;
         this.setType("checkpoint");
     }
 
@@ -21,11 +21,7 @@ public class Checkpoint extends BoardElement {
         this.setType("checkpoint");
     }
 
-    public int getNumber() {
-        return number;
-    }
+    public int getNumber() { return checkpointNumber; }
 
-    public void setNumber(int number) {
-        this.number = number;
-    }
+    public void setNumber(int checkpointNumber) { this.checkpointNumber = checkpointNumber; }
 }
