@@ -2,8 +2,6 @@ package com.group_e.roborally.services;
 
 import com.group_e.roborally.dtos.EnergyCubeEvent;
 import com.group_e.roborally.dtos.GameEvent;
-import com.group_e.roborally.dtos.GameListEvent;
-import com.group_e.roborally.dtos.PlayerJoinedEvent;
 import com.group_e.roborally.dtos.RoundEvent;
 import com.group_e.roborally.dtos.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -134,4 +132,18 @@ public class WSService {
         );
         msg.convertAndSend("/topic/games", event);
     }
+
+    public void playerKickedFromLobby(UUID lobbyId, UUID playerId) {
+        GameEvent event = new GameEvent(
+                "PLAYER_KICKED_FROM_LOBBY",
+                lobbyId.toString(),
+                Map.of(
+                        "playerId", playerId.toString()
+                ),
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/"+lobbyId+"/lobby/", event);
+    }
+
+
 }

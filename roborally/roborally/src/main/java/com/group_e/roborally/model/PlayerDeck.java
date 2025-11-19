@@ -30,6 +30,12 @@ public class PlayerDeck {
     @Enumerated(EnumType.STRING)
     private List<Command> discardedCards = new ArrayList<>();
 
+/*
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Enumerated(EnumType.STRING)
+    private List<Command> nineCardsForAround = new ArrayList<>();
+    */
+
     private Date createdAt;
 
 
