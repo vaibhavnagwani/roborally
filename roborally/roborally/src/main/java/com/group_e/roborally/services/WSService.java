@@ -146,4 +146,17 @@ public class WSService {
     }
 
 
+    public void playerFinishedProgramming(UUID gameId, UUID playerId, String userName) {
+        GameEvent event = new GameEvent(
+                "PLAYER_FINISHED_PROGRAMMING",
+                gameId.toString(),
+                Map.of(
+                        "playerId", playerId.toString(),
+                        "userName", userName
+                ),
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/" + gameId + "/programming/", event);
+    }
+
 }
