@@ -71,4 +71,18 @@ public class WSService {
         );
         msg.convertAndSend("/topic/"+gameId+"/energy-cube/", event);
     }
+
+    public void playerKickedFromLobby(UUID lobbyId, UUID playerId) {
+        GameEvent event = new GameEvent(
+                "PLAYER_KICKED_FROM_LOBBY",
+                lobbyId.toString(),
+                Map.of(
+                        "playerId", playerId.toString()
+                ),
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/"+lobbyId+"/lobby/", event);
+    }
+
+
 }

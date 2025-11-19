@@ -89,7 +89,7 @@ public class LobbySteps {
 
         assertNotNull(playerToKick, "Player should exist in lobby");
 
-        lobbyService.kickPlayerFromLobby(lobby, playerToKick);
+        lobbyService.kickPlayerFromLobby(lobby.getId(), playerToKick.getId());
 
 
     }

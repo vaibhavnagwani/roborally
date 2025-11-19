@@ -9,6 +9,8 @@ import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.UUID;
+
 @Service
 public class LobbyService {
 
@@ -17,6 +19,8 @@ public class LobbyService {
     @Autowired
     private PlayerRepo playerRepo;
 
+    @Autowired
+    private WSService wsService;
 
     public LobbyService(LobbyRepo lobbyRepo) {
         this.lobbyRepo = lobbyRepo;
@@ -38,9 +42,9 @@ public class LobbyService {
     }
 
 
-    public void kickPlayerFromLobby(Lobby lobby, Player player) {
-        var findLobby = lobbyRepo.findById(lobby.getId()).orElse(null);
-        var findPlayer = playerRepo.findById(player.getId()).orElse(null);
+    public void kickPlayerFromLobby(UUID lobbyId, UUID playerId) {
+        var findLobby = lobbyRepo.findById(lobbyId).orElse(null);
+        var findPlayer = playerRepo.findById(playerId).orElse(null);
 
         if(findLobby == null) {
             throw new RuntimeException("Lobby not found");
@@ -53,6 +57,7 @@ public class LobbyService {
         // Save changes
         lobbyRepo.save(findLobby);
         playerRepo.save(findPlayer);
+        wsService.playerKickedFromLobby(lobbyId, playerId);
 
 
     }
