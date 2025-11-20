@@ -51,6 +51,13 @@ export interface RoundEvent extends BaseWSEvent {
   phase: string
 }
 
+// Programming timer events
+export interface ProgrammingTimerEvent extends BaseWSEvent {
+  type: 'PROGRAMMING_TIMER_STARTED' | 'PROGRAMMING_TIMER_UPDATE' | 'PROGRAMMING_TIMER_EXPIRED'
+  gameId: string
+  remainingSeconds?: number
+}
+
 // Type guards for event type checking
 export function isGameListEvent(event: BaseWSEvent): event is GameListEvent {
   return ['GAME_CREATED', 'GAME_DELETED', 'GAME_LIST_REFRESH', 'PLAYER_JOINED', 'GAME_STATUS_CHANGED'].includes(event.type)
@@ -66,6 +73,10 @@ export function isGameEvent(event: BaseWSEvent): event is GameEvent {
 
 export function isRoundEvent(event: BaseWSEvent): event is RoundEvent {
   return event.type === 'ROUND_PHASE_CHANGED'
+}
+
+export function isProgrammingTimerEvent(event: BaseWSEvent): event is ProgrammingTimerEvent {
+  return ['PROGRAMMING_TIMER_STARTED', 'PROGRAMMING_TIMER_UPDATE', 'PROGRAMMING_TIMER_EXPIRED'].includes(event.type)
 }
 
 // Legacy interface for backward compatibility

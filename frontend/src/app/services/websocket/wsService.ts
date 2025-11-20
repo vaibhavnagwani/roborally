@@ -1,5 +1,5 @@
 import { wsClient } from './wsClient'
-import type { WSEvent, GameListEvent, LobbyEvent, RoundEvent } from './wsTypes'
+import type { WSEvent, GameListEvent, LobbyEvent, RoundEvent, ProgrammingTimerEvent } from './wsTypes'
 
 export class WSService {
   private static instance: WSService
@@ -9,12 +9,14 @@ export class WSService {
   private gameSubscriptions = new Map<string, Set<(event: WSEvent) => void>>()
   private lobbySubscriptions = new Map<string, Set<(event: LobbyEvent) => void>>()
   private roundSubscriptions = new Map<string, Set<(event: RoundEvent) => void>>()
+  private programmingSubscriptions = new Map<string, Set<(event: ProgrammingTimerEvent | WSEvent) => void>>()
   
   // WebSocket unsubscribe functions
   private globalGamesUnsubscribe: (() => void) | null = null
   private gameUnsubscribers = new Map<string, () => void>()
   private lobbyUnsubscribers = new Map<string, () => void>()
   private roundUnsubscribers = new Map<string, () => void>()
+  private programmingUnsubscribers = new Map<string, () => void>()
   
   private authEventListeners: (() => void)[] = []
 
@@ -74,11 +76,15 @@ export class WSService {
     this.roundUnsubscribers.forEach(unsub => unsub())
     this.roundUnsubscribers.clear()
     
+    this.programmingUnsubscribers.forEach(unsub => unsub())
+    this.programmingUnsubscribers.clear()
+    
     // Clear all subscription callbacks
     this.globalGamesSubscriptions.clear()
     this.gameSubscriptions.clear()
     this.lobbySubscriptions.clear()
     this.roundSubscriptions.clear()
+    this.programmingSubscriptions.clear()
     
     // Disconnect WebSocket
     wsClient.disconnect()
@@ -265,6 +271,55 @@ export class WSService {
         if (unsubscribe) {
           unsubscribe()
           this.roundUnsubscribers.delete(gameId)
+        }
+      }
+    }
+  }
+
+  /**
+   * Subscribe to programming phase events (timer events and player finished events) for a specific game
+   * Implements deduplication - only one WebSocket subscription per gameId
+   * Multiple components can register callbacks for the same game
+   */
+  subscribeToProgramming(gameId: string, callback: (event: ProgrammingTimerEvent | WSEvent) => void): () => void {
+    // Initialize callback set for this gameId if it doesn't exist
+    if (!this.programmingSubscriptions.has(gameId)) {
+      this.programmingSubscriptions.set(gameId, new Set())
+    }
+    
+    const callbacks = this.programmingSubscriptions.get(gameId)!
+    callbacks.add(callback)
+    
+    // If this is the first subscription for this game, create the WebSocket subscription
+    if (callbacks.size === 1 && !this.programmingUnsubscribers.has(gameId)) {
+      const unsubscribe = wsClient.subscribeToProgramming(gameId, (event) => {
+        // Distribute event to all registered callbacks for this game
+        const gameCallbacks = this.programmingSubscriptions.get(gameId)
+        if (gameCallbacks) {
+          gameCallbacks.forEach(cb => {
+            try {
+              cb(event)
+            } catch (error) {
+              console.error(`Error in programming callback for game ${gameId}:`, error)
+            }
+          })
+        }
+      })
+      this.programmingUnsubscribers.set(gameId, unsubscribe)
+    }
+
+    // Return unsubscribe function
+    return () => {
+      callbacks.delete(callback)
+      
+      // If this was the last subscription for this game, unsubscribe from WebSocket
+      if (callbacks.size === 0) {
+        this.programmingSubscriptions.delete(gameId)
+        
+        const unsubscribe = this.programmingUnsubscribers.get(gameId)
+        if (unsubscribe) {
+          unsubscribe()
+          this.programmingUnsubscribers.delete(gameId)
         }
       }
     }

@@ -32,6 +32,9 @@ public class RoundService {
     @Autowired
     private WSService wsService;
 
+    @Autowired
+    private ProgrammingTimerService programmingTimerService;
+
 
     public Round createRound(UUID gameId) {
         var now = Instant.now();
@@ -57,6 +60,11 @@ public class RoundService {
         round.setPhase(phase);
         roundRepo.save(round);
         wsService.roundPhaseChanged(gameId, round.getId(), phase.toString());
+        
+        // Cancel timer if phase changes to ACTIVATION
+        if (phase == Phase.ACTIVATION) {
+            programmingTimerService.cancelTimer(gameId);
+        }
     }
 
 
@@ -101,6 +109,10 @@ public class RoundService {
                 player.getUser().getUsername()
         );
 
+        // Start timer if this is the first submission
+        if (!programmingTimerService.isTimerRunning(gameId)) {
+            programmingTimerService.startTimer(gameId);
+        }
 
         // when a player submits, there we create a playerMat and then set
         // the cards and submitted=true
@@ -108,7 +120,9 @@ public class RoundService {
         boolean sameCount = allMats.size() == allPlayers.size();
         boolean everyoneSubmitted = allMats.stream().allMatch(PlayerMat::isSubmitted);
 
+        // Cancel timer if everyone has submitted
         if (sameCount && everyoneSubmitted) {
+            programmingTimerService.cancelTimer(gameId);
             setRoundPhase(gameId, activeRound.getId(), Phase.ACTIVATION);
             allMats.forEach(m -> m.setLocked(true));
             startActivationPhase(gameId, allPlayers);
@@ -174,6 +188,81 @@ public class RoundService {
             }
         }
         endRound(latestRound);
+    }
+
+    /**
+     * Force submit cards for all players who haven't submitted yet.
+     * This is called when the programming timer expires.
+     * For players without selected cards, we randomly select 5 cards from their deck.
+     */
+    @Transactional
+    public void forceSubmitAllPlayers(UUID gameId) {
+        Round activeRound = getActiveRound(gameId);
+        if (activeRound == null || activeRound.getPhase() != Phase.PROGRAMMING) {
+            return; // Not in programming phase, don't force submit
+        }
+
+        var allPlayers = gameService.getAllPlayersInGame(gameId);
+        var allMats = playerMatService.getAllMatsForRound(activeRound);
+        
+        // Get set of player IDs who have already submitted
+        var submittedPlayerIds = allMats.stream()
+                .filter(PlayerMat::isSubmitted)
+                .map(mat -> mat.getPlayer().getId())
+                .collect(java.util.stream.Collectors.toSet());
+
+        // Force submit for each player who hasn't submitted
+        for (Player player : allPlayers) {
+            if (!submittedPlayerIds.contains(player.getId())) {
+                try {
+                    // Get player's mat to check if they have any cards selected
+                    PlayerMat existingMat = allMats.stream()
+                            .filter(mat -> mat.getPlayer().getId().equals(player.getId()))
+                            .findFirst()
+                            .orElse(null);
+
+                    List<Command> selectedCards;
+                    List<Command> discardedCards = new ArrayList<>();
+
+                    if (existingMat != null && !existingMat.getProgramRegisters().isEmpty()) {
+                        // Use existing selected cards if any
+                        selectedCards = new ArrayList<>(existingMat.getProgramRegisters());
+                    } else {
+                        // No cards selected, get 5 random cards from player's deck
+                        ArrayList<Command> randomCards = playerMatService.getRandomCardsForAPlayer(player.getId(), gameId);
+                        if (randomCards.size() >= 5) {
+                            selectedCards = randomCards.subList(0, 5);
+                            discardedCards = new ArrayList<>(randomCards.subList(5, randomCards.size()));
+                        } else {
+                            // Not enough cards available, use what we have and pad with FORWARD
+                            selectedCards = new ArrayList<>(randomCards);
+                            while (selectedCards.size() < 5) {
+                                selectedCards.add(Command.FORWARD);
+                            }
+                        }
+                    }
+
+                    // Ensure exactly 5 cards
+                    if (selectedCards.size() != 5) {
+                        if (selectedCards.size() < 5) {
+                            // Pad with FORWARD commands
+                            while (selectedCards.size() < 5) {
+                                selectedCards.add(Command.FORWARD);
+                            }
+                        } else {
+                            // Take first 5
+                            selectedCards = selectedCards.subList(0, 5);
+                        }
+                    }
+
+                    // Submit the cards
+                    submitSelectedCards(gameId, player.getId(), selectedCards, discardedCards);
+                } catch (Exception e) {
+                    System.err.println("Error forcing submission for player " + player.getId() + ": " + e.getMessage());
+                    // Continue with other players
+                }
+            }
+        }
     }
 
 

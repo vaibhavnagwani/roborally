@@ -1,6 +1,6 @@
 import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
-import type { WSConnection, WSEvent, GameListEvent, LobbyEvent, RoundEvent } from './wsTypes'
+import type { WSConnection, WSEvent, GameListEvent, LobbyEvent, RoundEvent, ProgrammingTimerEvent } from './wsTypes'
 import type { StompSubscription } from '@stomp/stompjs'
 
 export type ConnectionState = 'connecting' | 'connected' | 'disconnected'
@@ -234,6 +234,42 @@ class WebSocketClient implements WSConnection {
           callback(event)
         } catch (error) {
           console.error('Error parsing RoundEvent:', error)
+        }
+      })
+      this.subscriptions.set(topic, subscription)
+    }
+
+    this.executeWhenConnected(doSubscribe)
+
+    const unsubscribe = () => {
+      const subscription = this.subscriptions.get(topic)
+      if (subscription) {
+        subscription.unsubscribe()
+        this.subscriptions.delete(topic)
+      }
+    }
+
+    return unsubscribe
+  }
+
+  subscribeToProgramming(gameId: string, callback: (event: ProgrammingTimerEvent | WSEvent) => void): () => void {
+    const topic = `/topic/${gameId}/programming/`
+
+    const doSubscribe = () => {
+      const subscription = this.client.subscribe(topic, (message) => {
+        try {
+          const data = JSON.parse(message.body)
+          // Check if it's a timer event or a game event
+          if (data.type && ['PROGRAMMING_TIMER_STARTED', 'PROGRAMMING_TIMER_UPDATE', 'PROGRAMMING_TIMER_EXPIRED'].includes(data.type)) {
+            const event: ProgrammingTimerEvent = data
+            callback(event)
+          } else {
+            // It's a game event (like PLAYER_FINISHED_PROGRAMMING)
+            const event: WSEvent = data
+            callback(event)
+          }
+        } catch (error) {
+          console.error('Error parsing Programming/Game event:', error)
         }
       })
       this.subscriptions.set(topic, subscription)

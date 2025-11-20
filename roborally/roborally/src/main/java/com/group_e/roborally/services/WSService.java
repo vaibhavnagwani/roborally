@@ -159,4 +159,34 @@ public class WSService {
         msg.convertAndSend("/topic/" + gameId + "/programming/", event);
     }
 
+    public void programmingTimerStarted(UUID gameId, int initialSeconds) {
+        ProgrammingTimerEvent event = new ProgrammingTimerEvent(
+                "PROGRAMMING_TIMER_STARTED",
+                gameId.toString(),
+                initialSeconds,
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/" + gameId + "/programming/", event);
+    }
+
+    public void programmingTimerUpdate(UUID gameId, int remainingSeconds) {
+        ProgrammingTimerEvent event = new ProgrammingTimerEvent(
+                "PROGRAMMING_TIMER_UPDATE",
+                gameId.toString(),
+                remainingSeconds,
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/" + gameId + "/programming/", event);
+    }
+
+    public void programmingTimerExpired(UUID gameId) {
+        ProgrammingTimerEvent event = new ProgrammingTimerEvent(
+                "PROGRAMMING_TIMER_EXPIRED",
+                gameId.toString(),
+                0,
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/" + gameId + "/programming/", event);
+    }
+
 }
