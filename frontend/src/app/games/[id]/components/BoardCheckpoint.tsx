@@ -6,9 +6,9 @@ export default function CheckpointTile({ number = 1 }: CheckpointTileProps) {
     return (
         <div
             style={{
-                width: 65,
-                height: 65,
-                padding: "var(--space-1)",
+                width: "85%",
+                height: "85%",
+                padding: "2px",
                 backgroundColor: "var(--color-accent-yellow)",
                 border: "1px solid var(--color-border)",
                 display: "flex",
@@ -17,7 +17,7 @@ export default function CheckpointTile({ number = 1 }: CheckpointTileProps) {
                 transition: "all var(--transition-base)",
                 boxShadow: "var(--shadow-sm)",
                 position: "relative",
-                borderRadius: "var(--radius-lg)",
+                borderRadius: "var(--radius-md)",
             }}
         >
             <div style={{
@@ -30,13 +30,13 @@ export default function CheckpointTile({ number = 1 }: CheckpointTileProps) {
                 flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: "32px",
+                fontSize: "20px",
                 fontWeight: "bold",
                 color: "var(--color-text-primary)",
                 textShadow: "1px 1px 2px rgba(0,0,0,0.5)",
             }}>
-                <div style={{ fontSize: "20px", marginBottom: "1px" }}>🚩</div>
-                <div style={{ fontSize: "16px" }}>{number}</div>
+                <div style={{ fontSize: "14px", marginBottom: "1px" }}>🚩</div>
+                <div style={{ fontSize: "12px" }}>{number}</div>
             </div>
         </div>
     )

@@ -17,23 +17,29 @@ export default function ExecuteButton({ registerSlots, onExecute }: ExecuteButto
   const executeColor = "var(--color-accent-teal)"
 
   return (
-    <div className="text-center">
-      <button
-        className="btn btn-xl"
-        onClick={onExecute}
-        disabled={isDisabled}
-        style={{
-          background: executeColor,
-          color: "black",
-          fontWeight: 700,
-          borderRadius: "8px",
-          boxShadow: "0 0 8px 2px rgba(255,140,0,0.3)",
-          opacity: isDisabled ? 0.5 : 1,
-          cursor: isDisabled ? "not-allowed" : "pointer"
-        }}
-      >
-        Confirm Cards
-      </button>
-    </div>
+    <button
+      className="btn"
+      onClick={onExecute}
+      disabled={isDisabled}
+      style={{
+        width: "100%",
+        background: executeColor,
+        color: "var(--color-text-inverse)",
+        fontWeight: "var(--font-weight-bold)",
+        borderRadius: "var(--radius-md)",
+        boxShadow: "0 0 8px 2px rgba(255,140,0,0.3)",
+        opacity: isDisabled ? 0.5 : 1,
+        cursor: isDisabled ? "not-allowed" : "pointer",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: "var(--space-2)",
+        padding: "var(--space-3) var(--space-4)",
+        fontSize: "var(--text-base)",
+      }}
+    >
+      <span>✓</span>
+      Confirm Cards
+    </button>
   )
 }

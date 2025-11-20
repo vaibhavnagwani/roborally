@@ -30,8 +30,8 @@ export default function BoardPlayer({ color, heading }: BoardPlayerProps) {
 
   return (
     <svg
-      width="75%"
-      height="75%"
+      width="65%"
+      height="65%"
       viewBox="0 0 32 32"
       style={{
         position: "absolute",
@@ -40,7 +40,7 @@ export default function BoardPlayer({ color, heading }: BoardPlayerProps) {
         transform: `translate(-50%, -50%) ${getRotation(heading)}`,
         zIndex: 100,
         pointerEvents: "none",
-        filter: "drop-shadow(0 0 8px rgba(255,255,255,0.7)) drop-shadow(0 0 16px currentColor)",
+        filter: "drop-shadow(0 0 4px rgba(255,255,255,0.5)) drop-shadow(0 0 8px currentColor)",
         color: fillColor,
       }}
     >

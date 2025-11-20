@@ -4,10 +4,10 @@ export default function RebootTokenTile() {
     return (
         <div
             style={{
-                width: 65,
-                height: 65,
-                borderRadius: "var(--radius-lg)",
-                boxShadow: "0 1.5px 5px 0 rgba(0,0,0,0.20)",
+                width: "85%",
+                height: "85%",
+                borderRadius: "var(--radius-md)",
+                boxShadow: "0 1px 3px 0 rgba(0,0,0,0.20)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -17,8 +17,8 @@ export default function RebootTokenTile() {
             <Image
                 src="/RebootToken.jpg"
                 alt="Reboot Token"
-                width={70}
-                height={70}
+                width={45}
+                height={45}
                 style={{
                     objectFit: "contain"
                 }}

@@ -2,12 +2,12 @@ export default function BoardEnergyCube() {
   return (
     <div
       style={{
-        width: 32,
-        height: 32,
+        width: "70%",
+        height: "70%",
         position: "relative",
         transformStyle: "preserve-3d",
         transform: "rotateX(15deg) rotateY(-30deg)",
-        filter: "drop-shadow(0 8px 12px rgba(0,0,0,0.6))",
+        filter: "drop-shadow(0 4px 6px rgba(0,0,0,0.4))",
       }}
     >
       <div

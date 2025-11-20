@@ -95,16 +95,16 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
   }
 
   return (
-    <div className="card" style={{ marginBottom: "var(--space-6)" }}>
-      <h3 className="text-semibold" style={{ marginBottom: "var(--space-4)", color: playerColor }}>
+    <div className="card" style={{ marginBottom: "var(--space-4)", padding: "var(--space-3)" }}>
+      <h3 className="text-semibold" style={{ marginBottom: "var(--space-2)", color: playerColor, fontSize: "var(--text-sm)" }}>
         Your Hand
       </h3>
       <div style={{
         display: "flex",
-        flexWrap: "nowrap",
+        flexWrap: "wrap",
         gap: "var(--space-2)",
-        overflowX: "auto",
-        paddingBottom: "var(--space-2)"
+        justifyContent: "center",
+        paddingBottom: "var(--space-1)"
       }}>
         {playerHand.map((card) => {
           const isFlipped = flippedCards.has(card.id)
@@ -114,10 +114,10 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
               key={card.id}
               className="card card-elevated"
               style={{
-                height: "100px",
                 flex: "0 0 auto",
-                minHeight: "150px",
-                minWidth: "140px",
+                width: "clamp(95px, 7vw, 115px)",
+                height: "clamp(115px, 8.5vw, 140px)",
+                minHeight: "clamp(115px, 8.5vw, 140px)",
                 position: "relative",
                 backgroundColor: isInRegister
                   ? `${playerColor}20`
@@ -131,6 +131,7 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
                 overflow: "hidden",
                 perspective: "1000px",
                 cursor: isInRegister ? "not-allowed" : "grab",
+                padding: "clamp(4px, 0.5vw, 8px)",
               }}
               draggable={!isInRegister}
               onDragStart={(e) => handleDragStart(e, card)}
@@ -152,20 +153,20 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
                   position: "absolute",
                   top: 0,
                   left: 0,
-                  padding: "var(--space-1)",
+                  padding: "clamp(2px, 0.3vw, 4px)",
                   boxSizing: "border-box",
                 }}
               >
                 <div style={{
-                  fontSize: "32px",
-                  marginBottom: "4px",
+                  fontSize: "clamp(20px, 1.8vw, 26px)",
+                  marginBottom: "clamp(2px, 0.3vw, 4px)",
                 }}>
                   {card.icon}
                 </div>
                 <h4 className="text-xs text-primary text-center" style={{
                   margin: "0",
                   fontWeight: "var(--font-weight-semibold)",
-                  fontSize: "16px",
+                  fontSize: "clamp(11px, 0.9vw, 13px)",
                   lineHeight: "1.2"
                 }}>
                   {card.name}
@@ -175,19 +176,19 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
                 {isInRegister && (
                   <div style={{
                     position: "absolute",
-                    top: "var(--space-1)",
-                    left: "var(--space-1)",
-                    width: "18px",
-                    height: "18px",
+                    top: "clamp(2px, 0.3vw, 4px)",
+                    left: "clamp(2px, 0.3vw, 4px)",
+                    width: "clamp(14px, 1.1vw, 18px)",
+                    height: "clamp(14px, 1.1vw, 18px)",
                     backgroundColor: playerColor,
                     borderRadius: "50%",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    fontSize: "12px",
+                    fontSize: "clamp(10px, 0.75vw, 12px)",
                     color: "var(--color-text-inverse)",
                     fontWeight: "var(--font-weight-bold)",
-                    border: "2px solid var(--color-bg-primary)"
+                    border: "1px solid var(--color-bg-primary)"
                   }}>
                     ✓
                   </div>
@@ -209,15 +210,15 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
                   position: "absolute",
                   top: 0,
                   left: 0,
-                  padding: "var(--space-1)",
+                  padding: "clamp(2px, 0.3vw, 4px)",
                   backgroundColor: "var(--color-bg-secondary)",
                   boxSizing: "border-box",
                 }}
               >
                 <p className="text-xs text-secondary text-center" style={{
-                  margin: "0 0 4px 0",
+                  margin: "0",
                   lineHeight: "1.2",
-                  fontSize: "14px"
+                  fontSize: "clamp(10px, 0.8vw, 12px)"
                 }}>
                   {card.description}
                 </p>
@@ -228,15 +229,15 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
                 onClick={(e) => toggleCardFlip(card.id, e)}
                 style={{
                   position: "absolute",
-                  bottom: "var(--space-1)",
-                  right: "var(--space-1)",
-                  width: "16px",
-                  height: "16px",
+                  bottom: "clamp(2px, 0.3vw, 4px)",
+                  right: "clamp(2px, 0.3vw, 4px)",
+                  width: "clamp(14px, 1.1vw, 18px)",
+                  height: "clamp(14px, 1.1vw, 18px)",
                   borderRadius: "50%",
                   backgroundColor: playerColor,
                   border: "none",
                   color: "var(--color-text-inverse)",
-                  fontSize: "12px",
+                  fontSize: "clamp(10px, 0.75vw, 12px)",
                   fontWeight: "var(--font-weight-bold)",
                   cursor: "pointer",
                   display: "flex",
@@ -251,13 +252,6 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
             </div>
           )
         })}
-      </div>
-      <div style={{
-        marginTop: "var(--space-4)",
-        textAlign: "center",
-        color: "var(--color-text-secondary)"
-      }}>
-        Drag cards to the register area to program your robot
       </div>
     </div>
   )

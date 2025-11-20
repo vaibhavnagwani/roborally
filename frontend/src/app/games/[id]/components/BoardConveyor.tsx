@@ -34,7 +34,7 @@ const isDouble = (d: ConveyorBeltDirection) => ["NORTH_NORTH", "EAST_EAST", "SOU
 const Wrapper = ({ children }: { children: React.ReactNode }) => (
   <div style={{
     width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center",
-    background: "#222", border: "2px solid #444", borderRadius: "7px", position: "relative", overflow: "hidden"
+    background: "#222", border: "1px solid #444", borderRadius: "4px", position: "relative", overflow: "hidden"
   }}>{children}</div>
 );
 
@@ -45,7 +45,7 @@ export default function ConveyorTile({ direction = "NORTH" }: ConveyorTileProps)
     const [first, second] = parseGoTurn(direction);
     return (
       <Wrapper>
-        <svg width={60} height={60} viewBox="0 0 44 44" style={{ zIndex: 1 }}>
+        <svg width="85%" height="85%" viewBox="0 0 44 44" style={{ zIndex: 1 }}>
           <g style={{ transform: `rotate(${ROTATIONS[first]}deg)`, transformOrigin: "22px 22px" }}>
             <rect x="20" y="6" width="4" height="18" fill={green} />
           </g>
@@ -63,7 +63,7 @@ export default function ConveyorTile({ direction = "NORTH" }: ConveyorTileProps)
     const [first, second] = parseSeq(direction);
     return (
       <Wrapper>
-        <svg width={60} height={60} viewBox="0 0 44 44" style={{ zIndex: 1 }}>
+        <svg width="85%" height="85%" viewBox="0 0 44 44" style={{ zIndex: 1 }}>
           <g style={{ transform: `rotate(${ROTATIONS[first]}deg)`, transformOrigin: "22px 22px" }}>
             <rect x="20" y="4" width="4" height="10" fill={blue} />
             <polygon points="17,14 22,20 27,14" fill={blue} />
@@ -81,7 +81,7 @@ export default function ConveyorTile({ direction = "NORTH" }: ConveyorTileProps)
   if (isDouble(direction)) {
     return (
       <Wrapper>
-        <svg width={60} height={60} viewBox="0 0 44 44" style={{ zIndex: 1, transform: `rotate(${ROTATIONS[direction]}deg)` }}>
+        <svg width="85%" height="85%" viewBox="0 0 44 44" style={{ zIndex: 1, transform: `rotate(${ROTATIONS[direction]}deg)` }}>
           <rect x="13" y="10" width="6" height="16" fill={blue} />
           <polygon points="10,25 16,35 22,25" fill={blue} />
           <rect x="25" y="10" width="6" height="16" fill={blue} />
@@ -94,7 +94,7 @@ export default function ConveyorTile({ direction = "NORTH" }: ConveyorTileProps)
   // Green conveyor belts
   return (
     <Wrapper>
-      <svg width={60} height={60} viewBox="0 0 44 44" style={{ zIndex: 1, transform: `rotate(${ROTATIONS[direction]}deg)` }}>
+      <svg width="85%" height="85%" viewBox="0 0 44 44" style={{ zIndex: 1, transform: `rotate(${ROTATIONS[direction]}deg)` }}>
         <rect x="17" y="10" width="10" height="20" fill={green} />
         <polygon points="12,26 22,38 32,26" fill={green} />
       </svg>

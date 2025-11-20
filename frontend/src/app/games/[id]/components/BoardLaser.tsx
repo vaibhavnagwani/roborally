@@ -17,23 +17,25 @@ export default function BoardLaser({ direction }: BoardLaserProps) {
       <div
         style={{
           position: "absolute",
-          width: 12,
-          height: 12,
+          width: "20%",
+          height: "20%",
+          minWidth: "8px",
+          minHeight: "8px",
           backgroundColor: "#ff3333",
-          border: "2px solid #ffffff",
+          border: "1px solid #ffffff",
           borderRadius: "50%",
           left: "50%",
           top: "50%",
           transform: "translate(-50%, -50%)",
           zIndex: 6,
-          boxShadow: "0 0 6px #ff3333",
+          boxShadow: "0 0 3px #ff3333",
         }}
       />
       <div
         style={{
           position: "absolute",
-          width: direction === "NORTH" || direction === "SOUTH" ? 4 : 45,
-          height: direction === "NORTH" || direction === "SOUTH" ? 45 : 4,
+          width: direction === "NORTH" || direction === "SOUTH" ? "8%" : "85%",
+          height: direction === "NORTH" || direction === "SOUTH" ? "85%" : "8%",
           background: "linear-gradient(90deg, transparent, #ff3333, transparent)",
           left: "50%",
           top: "50%",

@@ -5,11 +5,9 @@ import {
   GameBoard, 
   PlayerHand, 
   RegisterArea, 
-  ExecuteButton, 
-  EndGameButton, 
   GameEndedModal,
   PhaseNotification,
-  PhaseIndicator
+  GameControlsPanel
 } from "./"
 import type { HandCard } from "@/services/cardService"
 import type { UserSession } from "@/types/api"
@@ -64,152 +62,214 @@ export default function GameView({
     PURPLE: "var(--color-accent-purple)",
   }
 
+  const isHost = user && board && user.user.id === board.ownerId
+
+  // Separate active player from others
+  const activePlayerData = activePlayer
+    ? players.find((p) => p.id === activePlayer.id)
+    : null
+  const otherPlayers = players.filter((p) => p.id !== activePlayer?.id)
+
   return (
     <div
       className="container"
       style={{
         minHeight: "100vh",
-        padding: "var(--space-6) var(--space-2)",
-        maxWidth: "1400px",
+        padding: "var(--space-6) var(--space-4)",
+        maxWidth: "1600px",
+        display: "flex",
+        flexDirection: "column",
+        gap: "var(--space-4)",
       }}
     >
       {/* Phase Notification */}
       <PhaseNotification message={phaseNotification} />
 
-      {/* Phase Indicator */}
-      <PhaseIndicator phase={currentPhase} gameStatus={board.status} />
-
-      {/* Players list */}
-      <div style={{ margin: "1rem 0" }}>
-        <div
+      {/* Top Row: Player List */}
+      {players.length > 0 && (
+        <ul
           style={{
-            display: "grid",
-            gap: "0.5rem",
-            gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: "var(--space-6)",
+            listStyle: "none",
+            padding: 0,
+            margin: "0 0 var(--space-4) 0",
+            flexWrap: "wrap",
           }}
         >
-          {players?.map((p, i) => {
-            const name = p.name
-            const color = p.color
+          {players.map((p, i) => {
             const isActive = activePlayer?.id === p.id
-
             return (
-              <div
+              <li
                 key={`player-${p.id || i}`}
-                title={name}
                 style={{
                   display: "flex",
+                  flexDirection: "column",
                   alignItems: "center",
-                  gap: "0.75rem",
-                  padding: "0.5rem 0.75rem",
-                  borderRadius: 8,
-                  cursor: "default",
-                  textAlign: "left",
-                  minHeight: 56,
+                  gap: "var(--space-2)",
                 }}
               >
+                {/* Player Avatar */}
                 <div
                   style={{
-                    width: 34,
-                    height: 34,
+                    width: "48px",
+                    height: "48px",
                     borderRadius: "50%",
                     background:
-                      playerColors[(color ?? "BLUE") as keyof typeof playerColors] ??
+                      playerColors[(p.color ?? "BLUE") as keyof typeof playerColors] ??
                       "var(--color-accent-blue)",
+                    flexShrink: 0,
+                    border: isActive ? "3px solid var(--color-accent-teal)" : "none",
                   }}
                 />
-                <div style={{ flex: 1, overflow: "hidden" }}>
+                
+                {/* Player Name */}
+                <div
+                  style={{
+                    fontSize: "var(--text-sm)",
+                    fontWeight: isActive ? "var(--font-weight-bold)" : "var(--font-weight-medium)",
+                    color: "var(--color-text-primary)",
+                    textAlign: "center",
+                  }}
+                >
+                  {p.name}
+                  {isActive && " (You)"}
+                </div>
+
+                {/* Energy and Checkpoints */}
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "var(--space-3)",
+                    alignItems: "center",
+                    fontSize: "var(--text-xs)",
+                    color: "var(--color-text-secondary)",
+                  }}
+                >
+                  {/* Energy */}
                   <div
                     style={{
-                      fontSize: "var(--text-base)",
-                      fontWeight: isActive ? 700 : 600,
-                      whiteSpace: "nowrap",
-                      textOverflow: "ellipsis",
-                      overflow: "hidden",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "var(--space-1)",
                     }}
                   >
-                    {name}
-                    {isActive ? ` (You)` : null}
+                    <span>⚡</span>
+                    <span>0</span>
+                  </div>
+
+                  {/* Checkpoints */}
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "var(--space-1)",
+                    }}
+                  >
+                    <span>🚩</span>
+                    <span>0</span>
                   </div>
                 </div>
-              </div>
+              </li>
             )
           })}
+        </ul>
+      )}
+
+      {/* Main Content Area: Board on Left, Controls on Right */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1fr auto",
+          gap: "var(--space-6)",
+          alignItems: "start",
+        }}
+      >
+        {/* Left: Game Board */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+          <GameBoard board={board} players={players} />
+
+          {/* Lobby/Start Game Controls */}
+          {isHost && board.status === "LOBBY" && players.length >= 2 && (
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+              <button className="btn btn-primary" onClick={() => onStartGame(gameId)}>
+                Start Game
+              </button>
+            </div>
+          )}
+
+          {/* Waiting Messages */}
+          {board.status === "LOBBY" && (
+            <div
+              className="card"
+              style={{
+                padding: "var(--space-4)",
+                textAlign: "center",
+                fontSize: "var(--text-lg)",
+                color: "var(--color-text-secondary)",
+              }}
+            >
+              Waiting for the game to start...
+            </div>
+          )}
+          {board.status === "IN_PROGRESS" && !displayCards && (
+            <div
+              className="card"
+              style={{
+                padding: "var(--space-4)",
+                textAlign: "center",
+                fontSize: "var(--text-lg)",
+                color: "var(--color-text-secondary)",
+              }}
+            >
+              Waiting for the next round to start...
+            </div>
+          )}
+        </div>
+
+        {/* Right: Controls Panel */}
+        <div>
+          <GameControlsPanel
+            currentPhase={currentPhase}
+            gameStatus={board.status}
+            registerSlots={registerSlots}
+            onExecute={onExecute}
+            onStartNextRound={() => onStartNextRound(gameId)}
+            onEndGame={onEndGame}
+            isHost={!!isHost}
+            displayCards={displayCards}
+          />
         </div>
       </div>
 
-      {/* Game Board */}
-      <GameBoard board={board} players={players} />
-
-      {user && board && user.user.id === board.ownerId && board.status === "LOBBY" && players.length >= 2 && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => onStartGame(gameId)}>
-            Start Game
-          </button>
-        </div>
-      )}
-
-      {user && board && user.user.id === board.ownerId && board.status === "IN_PROGRESS" && players.length >= 2 && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => onStartNextRound(gameId)}>
-            Start Next round
-          </button>
-        </div>
-      )}
-
-      {/* End Game Button - visible to host only */}
-      {user && board && user.user.id === board.ownerId && (
-        <EndGameButton isHost={true} onEndGame={onEndGame} />
-      )}
-
-      {board && board.status === "LOBBY" && (
+      {/* Bottom: Programming Area (Register and Hand) */}
+      {activePlayer && board.status === "IN_PROGRESS" && displayCards && (
         <div
           style={{
-            margin: "1rem 0",
-            padding: "0.75rem 1rem",
-            borderRadius: "6px",
-            background: "rgba(0,0,0,0.04)",
-            textAlign: "center",
-            fontSize: "var(--text-3xl)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "var(--space-4)",
+            marginTop: "var(--space-2)",
           }}
         >
-          Waiting for the game to start...
+          {/* Register Area */}
+          <RegisterArea
+            activePlayer={activePlayer}
+            registerSlots={registerSlots}
+            onCardDrop={onCardDrop}
+            onCardRemove={onCardRemove}
+            onCardReorder={onCardReorder}
+          />
+
+          {/* Player Hand */}
+          <PlayerHand
+            activePlayer={activePlayer}
+            playerHand={playerHand}
+            registerSlots={registerSlots}
+          />
         </div>
-      )}
-      {board && board.status === "IN_PROGRESS" && !displayCards && (
-        <div
-          style={{
-            margin: "1rem 0",
-            padding: "0.75rem 1rem",
-            borderRadius: "6px",
-            background: "rgba(0,0,0,0.04)",
-            textAlign: "center",
-            fontSize: "var(--text-3xl)",
-          }}
-        >
-          Waiting for the next round to start...
-        </div>
-      )}
-
-      {/* Register Area */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
-        <RegisterArea
-          activePlayer={activePlayer}
-          registerSlots={registerSlots}
-          onCardDrop={onCardDrop}
-          onCardRemove={onCardRemove}
-          onCardReorder={onCardReorder}
-        />
-      )}
-
-      {/* Player Hand */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
-        <PlayerHand activePlayer={activePlayer} playerHand={playerHand} registerSlots={registerSlots} />
-      )}
-
-      {/* Execute Button */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
-        <ExecuteButton registerSlots={registerSlots} onExecute={onExecute} />
       )}
 
       {/* Game Ended Modal */}

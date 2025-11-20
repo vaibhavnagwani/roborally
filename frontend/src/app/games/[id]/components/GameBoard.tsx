@@ -65,17 +65,19 @@ export default function GameBoard({ board, players }: GameBoardProps) {
     }
   }
 
+  const cellSize = 52 // Slightly larger to accommodate assets better
+
   return (
-    <div className="flex flex-center" style={{ marginBottom: "var(--space-8)" }}>
-      <div className="card card-metallic" style={{ padding: "var(--space-2)" }}>
+    <div style={{ display: "flex", justifyContent: "flex-start" }}>
+      <div className="card card-metallic" style={{ padding: "var(--space-1)" }}>
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: `repeat(${cols}, 65px)`,
-            gridTemplateRows: `repeat(${rows}, 65px)`,
-            gap: "2px",
+            gridTemplateColumns: `repeat(${cols}, ${cellSize}px)`,
+            gridTemplateRows: `repeat(${rows}, ${cellSize}px)`,
+            gap: "1px",
             backgroundColor: "var(--color-bg-primary)",
-            padding: "var(--space-2)",
+            padding: "var(--space-1)",
             borderRadius: "var(--radius-md)",
             border: "2px solid var(--color-border-accent)",
           }}
@@ -85,19 +87,34 @@ export default function GameBoard({ board, players }: GameBoardProps) {
               key={`${space.x}-${space.y}-${i}`}
               className="card"
               style={{
-                width: 65,
-                height: 65,
+                width: cellSize,
+                height: cellSize,
                 backgroundColor: "var(--color-bg-secondary)",
                 border: "1px solid var(--color-border)",
                 position: "relative",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                overflow: "hidden",
+                padding: "2px",
               }}
             >
               {space.x === 2 && <BoardLimit />}
               {space.elements?.map((el, j) => (
-                <div key={j}>{renderElement(el)}</div>
+                <div 
+                  key={j}
+                  style={{
+                    position: "absolute",
+                    width: "100%",
+                    height: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    zIndex: j + 1,
+                  }}
+                >
+                  {renderElement(el)}
+                </div>
               ))}
             </div>
           ))}

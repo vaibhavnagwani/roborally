@@ -73,8 +73,8 @@ export default function RegisterArea({
   }
 
   return (
-    <div className="card" style={{ marginBottom: "var(--space-6)" }}>
-      <h3 className="text-semibold" style={{ marginBottom: "var(--space-4)", color: playerColor }}>
+    <div className="card" style={{ marginBottom: "var(--space-4)", padding: "var(--space-3)" }}>
+      <h3 className="text-semibold" style={{ marginBottom: "var(--space-2)", color: playerColor, fontSize: "var(--text-sm)" }}>
         Programming Register
       </h3>
       <div style={{
@@ -88,9 +88,9 @@ export default function RegisterArea({
             key={slotIndex}
             className="card card-elevated"
             style={{
-              width: "120px",
-              height: "150px",
-              minHeight: "150px",
+              width: "clamp(95px, 7vw, 115px)",
+              height: "clamp(115px, 8.5vw, 140px)",
+              minHeight: "clamp(115px, 8.5vw, 140px)",
               position: "relative",
               backgroundColor: card
                 ? `${playerColor}20`
@@ -98,7 +98,7 @@ export default function RegisterArea({
               border: card
                 ? `2px solid ${playerColor}`
                 : `2px dashed ${playerColor}40`,
-              borderRadius: "8px",
+              borderRadius: "var(--radius-md)",
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
@@ -106,6 +106,7 @@ export default function RegisterArea({
               cursor: card ? "grab" : "default",
               transition: "all var(--transition-base)",
               opacity: card ? 1 : 0.6,
+              padding: "clamp(4px, 0.5vw, 8px)",
             }}
             draggable={!!card}
             onDragStart={(e) => handleSlotDragStart(e, slotIndex)}
@@ -115,19 +116,19 @@ export default function RegisterArea({
             {/* Slot number */}
             <div style={{
               position: "absolute",
-              top: "var(--space-1)",
-              left: "var(--space-1)",
-              width: "20px",
-              height: "20px",
+              top: "clamp(2px, 0.3vw, 4px)",
+              left: "clamp(2px, 0.3vw, 4px)",
+              width: "clamp(16px, 1.2vw, 20px)",
+              height: "clamp(16px, 1.2vw, 20px)",
               backgroundColor: playerColor,
               borderRadius: "50%",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: "12px",
+              fontSize: "clamp(10px, 0.75vw, 12px)",
               color: "var(--color-text-inverse)",
               fontWeight: "var(--font-weight-bold)",
-              border: "2px solid var(--color-bg-primary)"
+              border: "1px solid var(--color-bg-primary)"
             }}>
               {slotIndex + 1}
             </div>
@@ -136,15 +137,15 @@ export default function RegisterArea({
               <>
                 {/* Card content */}
                 <div style={{
-                  fontSize: "24px",
-                  marginBottom: "4px",
+                  fontSize: "clamp(20px, 1.8vw, 26px)",
+                  marginBottom: "clamp(2px, 0.3vw, 4px)",
                 }}>
                   {card.icon}
                 </div>
                 <h4 className="text-xs text-primary text-center" style={{
                   margin: "0",
                   fontWeight: "var(--font-weight-semibold)",
-                  fontSize: "14px",
+                  fontSize: "clamp(11px, 0.9vw, 13px)",
                   lineHeight: "1.2"
                 }}>
                   {card.name}
@@ -155,15 +156,15 @@ export default function RegisterArea({
                   onClick={(e) => handleCardRemove(slotIndex, e)}
                   style={{
                     position: "absolute",
-                    top: "var(--space-1)",
-                    right: "var(--space-1)",
-                    width: "16px",
-                    height: "16px",
+                    top: "clamp(2px, 0.3vw, 4px)",
+                    right: "clamp(2px, 0.3vw, 4px)",
+                    width: "clamp(14px, 1.1vw, 18px)",
+                    height: "clamp(14px, 1.1vw, 18px)",
                     borderRadius: "50%",
                     backgroundColor: "var(--color-error)",
                     border: "none",
                     color: "var(--color-text-inverse)",
-                    fontSize: "10px",
+                    fontSize: "clamp(9px, 0.7vw, 11px)",
                     fontWeight: "var(--font-weight-bold)",
                     cursor: "pointer",
                     display: "flex",
@@ -179,23 +180,15 @@ export default function RegisterArea({
             ) : (
               <div style={{
                 color: "var(--color-text-secondary)",
-                fontSize: "12px",
+                fontSize: "clamp(10px, 0.8vw, 12px)",
                 textAlign: "center",
                 fontStyle: "italic"
               }}>
-                Drop card here
+                Drop card
               </div>
             )}
           </div>
         ))}
-      </div>
-      <div style={{
-        marginTop: "var(--space-4)",
-        textAlign: "center",
-        color: "var(--color-text-secondary)",
-        fontSize: "14px"
-      }}>
-        Drag cards from your hand to program your robot&apos;s moves
       </div>
     </div>
   )
