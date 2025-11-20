@@ -134,7 +134,7 @@ public class RespawnSteps {
         playerService.savePlayer(activePlayer);
         boardElementPositionService.executeCardForAPlayerInRound(
                 playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round, cards),
-                round.getId(), 0, game, playerPos, cards.get(0));
+                round.getId(), 0, game, playerPos);
     }
 
     @Then("the player respawns at a reboot token")
@@ -164,7 +164,7 @@ public class RespawnSteps {
         playerService.savePlayer(activePlayer);
         boardElementPositionService.executeCardForAPlayerInRound(
                 playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round, cards),
-                round.getId(), 0, game, playerPos, cards.get(0));
+                round.getId(), 0, game, playerPos);
     }
 
     @Then("the player respawns at a gear position")
@@ -193,7 +193,7 @@ public class RespawnSteps {
         playerService.savePlayer(activePlayer);
         boardElementPositionService.executeCardForAPlayerInRound(
                 playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round, cards),
-                round.getId(), 0, game, playerPos, cards.get(0));
+                round.getId(), 0, game, playerPos);
     }
 
     @Then("the player respawns at a reboot token after pit fall")

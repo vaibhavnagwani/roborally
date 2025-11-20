@@ -85,7 +85,7 @@ public class ActivationPhaseSteps {
     }
 
     @When("activation phase is started for the active round")
-    @Transactional
+//    @Transactional
     public void the_activation_phase_is_started_for_the_active_round() {
         roundService.startActivationPhase(game.getId(), gameService.getAllPlayersInGame(game.getId()));
         game = gameService.getGameById(game.getId());

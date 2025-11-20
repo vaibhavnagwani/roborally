@@ -83,11 +83,12 @@ public class BoardElementPositionService {
     }
 
     @Transactional
-    public BoardElementPosition executeCardForAPlayerInRound(PlayerMat playerMat, UUID roundId, int cardIndex, Game game, BoardElementPosition previousPosition, Command command) {
+    public BoardElementPosition executeCardForAPlayerInRound(PlayerMat playerMat, UUID roundId, int cardIndex, Game game, BoardElementPosition previousPosition) {
         /*
             This method executes the card command for the player, both from the playerMat. Returns the
             BoardElementPosition after the movement according to the card.
         */
+
         Player player = playerMat.getPlayer();
         if (player == null) throw new IllegalArgumentException("playerMat has no player");
         UUID playerId = player.getId();
@@ -97,26 +98,26 @@ public class BoardElementPositionService {
 
         int currentRoundNo = round.getRoundNumber();
         String playerName = player.getName();
+
+
+        // Get registers from DB or from the entity – but use ONE source consistently.
         List<Command> registers = playerMatService.getRegistersForMat(playerMat.getMatId());
 
-        Command cmd;
+        // SAFETY: if no registers or index out of range, do nothing this step.
+        if (registers == null || registers.isEmpty()) {
+            // no cards programmed -> stay where you are
+            return previousPosition;
+        }
 
-         if(cardIndex > registers.size() || playerMat.getProgramRegisters().isEmpty()) {
-            System.out.println("Card index out of bounds");
-             try {
-                 Thread.sleep(1500);
-                 registers = playerMatService.getRegistersForMat(playerMat.getMatId());
-                 cmd = command;
-             } catch (InterruptedException e) {
-                 throw new RuntimeException(e);
-             }
-         }
+        if (cardIndex < 0 || cardIndex >= registers.size()) {
+            // index beyond what the player programmed -> stay where you are
+            return previousPosition;
+        }
 
-        cmd = registers.get(cardIndex);
-
-
-
+        Command cmd = registers.get(cardIndex);
         int stepNumber = cardIndex + 1;
+
+
         BoardElementPosition newPosition;
 
         if (cmd == Command.LEFT) {

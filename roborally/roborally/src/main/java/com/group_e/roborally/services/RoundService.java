@@ -1,10 +1,15 @@
 package com.group_e.roborally.services;
 
+import com.group_e.roborally.dtos.responses.ActivationEvent;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.GameRepo;
+import com.group_e.roborally.repositories.PlayerMatRepo;
 import com.group_e.roborally.repositories.RoundRepo;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -28,9 +33,15 @@ public class RoundService {
     @Autowired
     private GameService gameService;
 
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Autowired
     private WSService wsService;
+    @Autowired
+    private PlayerMatRepo playerMatRepo;
+    @Autowired
+    private ApplicationEventPublisher applicationEventPublisher;
 
 
     public Round createRound(UUID gameId) {
@@ -110,9 +121,11 @@ public class RoundService {
         if (sameCount && everyoneSubmitted) {
             setRoundPhase(gameId, activeRound.getId(), Phase.ACTIVATION);
             allMats.forEach(m -> m.setLocked(true));
+            playerMatRepo.flush();
+            entityManager.clear();
             startActivationPhase(gameId, allPlayers);
+            applicationEventPublisher.publishEvent(new ActivationEvent(gameId, allPlayers));
         }
-
     }
 
     public Round getRoundById(UUID roundId) {
@@ -160,14 +173,11 @@ public class RoundService {
                     roundIdToUse = previousRound.getId();
                 }
 
-                List<Command> registers = playerMatService.getRegistersForMat(mat.getMatId());
-                var command = registers.get(cardNumber);
-
                 BoardElementPosition previousPos =
                         boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, roundIdToUse);
 
                 BoardElementPosition newPosition =
-                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardNumber, game, previousPos, command);
+                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardNumber, game, previousPos);
 
                 System.out.println(newPosition);
             }
