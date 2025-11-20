@@ -65,21 +65,14 @@ public class ActivationPhaseSteps {
         latestRound = rounds.getLast();
         latestRound.setActive(true);
         latestRound.setPhase(Phase.PROGRAMMING);
-
-        for (Player p : players) {
-            playerMatService.createMatForRoundIfNotExists(p.getId(), latestRound);
-        }
     }
 
     @Given("every player has {int} programming cards selected for the round")
     public void each_player_has_programming_cards_selected_for_the_round(Integer cardCount) {
-
         Command[] allCommands = Command.values();
         Random random = new Random();
 
         for (Player p : players) {
-            PlayerMat mat = playerMatService.createMatForRoundIfNotExists(p.getId(), latestRound);
-
             List<Command> cards = IntStream.range(0, cardCount)
                     .mapToObj(i -> allCommands[random.nextInt(allCommands.length)])
                     .collect(Collectors.toList());

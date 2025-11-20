@@ -35,7 +35,7 @@ public class LobbySteps {
 
     private User host;
     private User guest;
-    private Optional<Game> game;
+    private Game game;
     private Player playerToKick;
     private List<Player> players;
 
@@ -51,35 +51,34 @@ public class LobbySteps {
 
     @When("I create a new game with the name {string}")  // ✅ Only ONE annotation
     public void iCreateANewGame(String arg0) {
-        game = Optional.ofNullable(gameService.createGame(host.getId(), arg0, 4, BoardType.RISKY_CROSSING));
-        game = Optional.ofNullable(gameService.getGameById(game.get().getId()));
+        game = gameService.createGame(host.getId(), arg0, 4, BoardType.RISKY_CROSSING);
     }
 
     @Then("The lobby is created with given host name {string}")
     public void theLobbyIsCreatedWithGivenHostName(String arg0) {
-        game = Optional.ofNullable(gameService.getGameById(game.get().getId()));
-        UUID lobbyId = game.get().getLobby().getId();
+        game = gameService.getGameById(game.getId());
+        UUID lobbyId = game.getLobby().getId();
         assertNotNull(lobbyId, "Lobby should exist in game");
     }
 
     @And("a user with name {string} joins the game lobby with name {string}")
     public void aUserWithNameJoinsTheGameLobbyWithName(String arg0, String arg1) {
-        gameService.joinGame(guest, game.orElse(null), YELLOW);
-        game = Optional.ofNullable(gameService.getGameById(game.get().getId()));
+        gameService.joinGame(guest, game, YELLOW);
+        game = gameService.getGameById(game.getId());
     }
 
     @Then("The lobby has {int} players")
     public void theLobbyHasPlayers(int arg0) {
-        game = Optional.ofNullable(gameService.getGameById(game.get().getId()));
-        List<Player> players = game.get().getLobby().getPlayers();
+        game = gameService.getGameById(game.getId());
+        List<Player> players = game.getLobby().getPlayers();
         assertEquals(arg0, players.size(), "Lobby should have the correct number of players");
     }
 
     @When("I kick the user with name {string} from the game lobby with name {string}")
     public void iKickTheUserWithNameFromTheGameLobbyWithName(String userName, String gameName) {
-        game = gameService.getTheGameById(game.get().getId());
+        game = gameService.getGameById(game.getId());
 
-        Lobby lobby = game.get().getLobby();
+        Lobby lobby = game.getLobby();
         players = lobby.getPlayers();
 
         playerToKick = players.stream()
@@ -98,29 +97,28 @@ public class LobbySteps {
     public void thePlayerHasBeenKickedAndTheLobbyHasPlayer(int expectedCount) {
        // game = Optional.ofNullable(gameService.getGameById(game.get().getId()));
 
-        boolean playerStillExists = game.get().getLobby().getPlayers().stream()
+        boolean playerStillExists = game.getLobby().getPlayers().stream()
                 .anyMatch(player -> player.getUser().getUsername().equals(playerToKick.getUser().getUsername()));
 
         assertFalse(playerStillExists, "Player should have been kicked from the lobby");
 
-        int playerCount = game.get().getLobby().getPlayers().size();
+        int playerCount = game.getLobby().getPlayers().size();
         assertEquals(expectedCount, playerCount,
                 "Lobby should have " + expectedCount + " player(s)");
     }
 
     @After
-    @Transactional
     public void removeNewlyCreatedUser() {
-        if (game.isPresent()) {
+        if (game != null) {
             try {
-                Game gameToDelete = gameService.getGameById(game.get().getId());
+                Game gameToDelete = gameService.getGameById(game.getId());
                 if (gameToDelete != null) {
                     gameService.deleteGame(gameToDelete);
                 }
             } catch (Exception e) {
                 System.err.println("Could not clean up game: " + e.getMessage());
             } finally {
-                game = Optional.empty();
+                game = null;
             }
         }
 

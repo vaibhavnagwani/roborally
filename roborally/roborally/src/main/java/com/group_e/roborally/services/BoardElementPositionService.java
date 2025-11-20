@@ -82,9 +82,8 @@ public class BoardElementPositionService {
         return result;
     }
 
-    // @Transactional
-    // Activation phase
-    public BoardElementPosition executeCardForAPlayerInRound(PlayerMat playerMat, UUID roundId, int cardIndex, Game game, BoardElementPosition previousPosition) {
+    @Transactional
+    public BoardElementPosition executeCardForAPlayerInRound(PlayerMat playerMat, UUID roundId, int cardIndex, Game game, BoardElementPosition previousPosition, Command command) {
         /*
             This method executes the card command for the player, both from the playerMat. Returns the
             BoardElementPosition after the movement according to the card.
@@ -98,8 +97,24 @@ public class BoardElementPositionService {
 
         int currentRoundNo = round.getRoundNumber();
         String playerName = player.getName();
-        List<Command> registers = playerMat.getProgramRegisters();
-        Command cmd = registers.get(cardIndex);
+        List<Command> registers = playerMatService.getRegistersForMat(playerMat.getMatId());
+
+        Command cmd;
+
+         if(cardIndex > registers.size() || playerMat.getProgramRegisters().isEmpty()) {
+            System.out.println("Card index out of bounds");
+             try {
+                 Thread.sleep(1500);
+                 registers = playerMatService.getRegistersForMat(playerMat.getMatId());
+                 cmd = command;
+             } catch (InterruptedException e) {
+                 throw new RuntimeException(e);
+             }
+         }
+
+        cmd = registers.get(cardIndex);
+
+
 
         int stepNumber = cardIndex + 1;
         BoardElementPosition newPosition;

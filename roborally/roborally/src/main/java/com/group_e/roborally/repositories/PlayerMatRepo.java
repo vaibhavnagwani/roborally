@@ -1,8 +1,10 @@
 package com.group_e.roborally.repositories;
 
+import com.group_e.roborally.model.Command;
 import com.group_e.roborally.model.Player;
 import com.group_e.roborally.model.PlayerMat;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -18,4 +20,7 @@ public interface PlayerMatRepo extends JpaRepository<PlayerMat, UUID> {
     List<PlayerMat> findByRound_Id(UUID roundId);
 
     void deleteByPlayerId(UUID playerId);
+    @Query("SELECT r FROM PlayerMat p JOIN p.programRegisters r WHERE p.matId = :matId")
+    List<Command> findRegistersByMatId(UUID matId);
+
 }

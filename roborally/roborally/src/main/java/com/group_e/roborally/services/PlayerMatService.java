@@ -71,31 +71,29 @@ public class PlayerMatService {
         return dealtCards; // May be less than 9 if both deck + discard < 9
     }
 
-
-
-
-    public PlayerMat createMatForRoundIfNotExists(UUID playerId, Round round) {
+    public PlayerMat createMatForRoundIfNotExists(UUID playerId, Round round, List<Command> selected) {
         PlayerMat existing = playerMatRepo.findByPlayer_IdAndRound_Id(playerId, round.getId()).orElse(null);
         if (existing != null) {
+            existing.setProgramRegisters(selected);
+            existing = playerMatRepo.save(existing);
             return existing;
         }
-        Player playerRef = playerRepo.getReferenceById(playerId);
-        PlayerMat mat = new PlayerMat();
-        mat.setPlayer(playerRef);
-        mat.setRound(round);
-        return playerMatRepo.save(mat);
+        else{
+
+            Player playerRef = playerRepo.getReferenceById(playerId);
+            PlayerMat mat = new PlayerMat();
+            mat.setPlayer(playerRef);
+            mat.setRound(round);
+            mat.setProgramRegisters(selected);
+            return playerMatRepo.save(mat);
+        }
     }
     // no explicit save needed in a @Transactional method
     @Transactional
     public PlayerMat setSelectedCards(UUID playerId, Round round, List<Command> selected) {
-
-        PlayerMat mat = createMatForRoundIfNotExists(playerId, round);
-        mat.setProgramRegisters(selected);    // safer with ElementCollection
-        mat.setSubmitted(true);
+        PlayerMat mat = createMatForRoundIfNotExists(playerId, round, selected);
         return mat;
-
     }
-
 
     @Transactional
     public List<Command> getSelectedCards(UUID playerId, UUID roundId) {
@@ -131,4 +129,22 @@ public class PlayerMatService {
     public void savePlayerMat(PlayerMat mat) {
         playerMatRepo.save(mat);
     }
+
+//    @Transactional
+    public PlayerMat createAndPersistMat(UUID playerId, Round round) {
+        PlayerMat mat = new PlayerMat(playerRepo.getReferenceById(playerId));
+        mat.setRound(round);
+        mat = playerMatRepo.save(mat);
+        playerMatRepo.flush(); // forces INSERT now, not later
+        return mat;
+    }
+
+    public List<Command> getRegistersForMat(UUID matId){
+        PlayerMat mat = playerMatRepo.findById(matId)
+                .orElseThrow(() -> new IllegalArgumentException("Mat not found: " + matId));
+
+        return new ArrayList<>(mat.getProgramRegisters());
+    }
+
+
 }

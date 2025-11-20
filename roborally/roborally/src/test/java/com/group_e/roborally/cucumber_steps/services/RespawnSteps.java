@@ -35,6 +35,7 @@ public class RespawnSteps {
     private Player activePlayer;
     User host;
     User guest;
+    List<Command> cards;
 
     @Given("a game exists with {int} players, a reboot token, 2 gears and a pit")
     public void a_game_exists_with_players_and_board_elements(Integer numberOfPlayers) {
@@ -99,7 +100,7 @@ public class RespawnSteps {
     @And("each player has {int} cards")
     public void eachPlayerHasCards(int cardCount) {
         //hardcoding the card sequence that leads to falling/rebooting in tests
-        List<Command> cards = List.of(
+        cards = List.of(
                 Command.FAST_FORWARD,
                 Command.FORWARD,
                 Command.RIGHT,
@@ -132,8 +133,8 @@ public class RespawnSteps {
         activePlayer.setHeading(Heading.EAST);
         playerService.savePlayer(activePlayer);
         boardElementPositionService.executeCardForAPlayerInRound(
-                playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round),
-                round.getId(), 0, game, playerPos);
+                playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round, cards),
+                round.getId(), 0, game, playerPos, cards.get(0));
     }
 
     @Then("the player respawns at a reboot token")
@@ -162,8 +163,8 @@ public class RespawnSteps {
         activePlayer.setHeading(Heading.WEST);
         playerService.savePlayer(activePlayer);
         boardElementPositionService.executeCardForAPlayerInRound(
-                playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round),
-                round.getId(), 0, game, playerPos);
+                playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round, cards),
+                round.getId(), 0, game, playerPos, cards.get(0));
     }
 
     @Then("the player respawns at a gear position")
@@ -191,8 +192,8 @@ public class RespawnSteps {
         activePlayer.setHeading(Heading.EAST);
         playerService.savePlayer(activePlayer);
         boardElementPositionService.executeCardForAPlayerInRound(
-                playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round),
-                round.getId(), 0, game, playerPos);
+                playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round, cards),
+                round.getId(), 0, game, playerPos, cards.get(0));
     }
 
     @Then("the player respawns at a reboot token after pit fall")

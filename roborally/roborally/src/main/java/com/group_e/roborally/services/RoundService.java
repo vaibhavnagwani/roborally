@@ -101,7 +101,6 @@ public class RoundService {
                 player.getUser().getUsername()
         );
 
-
         // when a player submits, there we create a playerMat and then set
         // the cards and submitted=true
         // allMats.size() == allPlayers.size(); we make sure each player has a mat
@@ -125,7 +124,6 @@ public class RoundService {
     }
 
 
-    //    @Transactional
     public void startActivationPhase(UUID gameId, List<Player> allPLayersInGame) {
         Game game = gameRepo.findById(gameId)
                 .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));
@@ -148,14 +146,12 @@ public class RoundService {
                 ? game.getRounds().get(game.getRounds().size() - 2)
                 : null;
 
-
         for (int cardNumber = 0; cardNumber < 5; cardNumber++) {
             for (Player player : players) {
                 UUID playerId = player.getId();
                 PlayerMat mat = allPlayerMats.stream()
                         .filter(pm -> pm.getPlayer().getId().equals(playerId))
-                        .findFirst()
-                        .orElse(playerMatService.createMatForRoundIfNotExists(playerId, latestRound));
+                        .findFirst().get();
 
                 UUID roundIdToUse = latestRound.getId();
 
@@ -164,11 +160,14 @@ public class RoundService {
                     roundIdToUse = previousRound.getId();
                 }
 
+                List<Command> registers = playerMatService.getRegistersForMat(mat.getMatId());
+                var command = registers.get(cardNumber);
+
                 BoardElementPosition previousPos =
                         boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, roundIdToUse);
 
                 BoardElementPosition newPosition =
-                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardNumber, game, previousPos);
+                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardNumber, game, previousPos, command);
 
                 System.out.println(newPosition);
             }

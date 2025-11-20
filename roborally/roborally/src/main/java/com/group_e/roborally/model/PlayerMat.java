@@ -15,7 +15,7 @@ public class PlayerMat {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID matId;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "player_id", referencedColumnName = "id")
     private Player player;
 
@@ -25,6 +25,7 @@ public class PlayerMat {
 
 
     @ElementCollection(fetch = FetchType.EAGER)
+//    @OneToMany(fetch = FetchType.EAGER)
     @CollectionTable(name = "player_mat_Register_commands", joinColumns = @JoinColumn(name = "player_mat_id"))
     @Enumerated(EnumType.STRING)
     @Column(name = "command")
