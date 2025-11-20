@@ -12,6 +12,16 @@ Feature: create lobby
   Scenario: joining game lobby
     Given a registered user with name "ali"
     And a registered user with name different name "veli"
-    And I create a new game with the name "test"
-    When a user with name "veli" joins the game lobby with name "test"
+    When I create a new game with the name "test"
+    And a user with name "veli" joins the game lobby with name "test"
     Then The lobby has 2 players
+
+
+
+  Scenario: kicking player from game lobby
+    Given a registered user with name "ali"
+    And a registered user with name different name "veli"
+    And I create a new game with the name "test"
+    And a user with name "veli" joins the game lobby with name "test"
+    When I kick the user with name "guestuser" from the game lobby with name "test"
+    Then The player has been kicked and the lobby has 1 player

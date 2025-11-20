@@ -93,6 +93,15 @@ public class RoundService {
 
         var allPlayers = gameService.getAllPlayersInGame(gameId);
         var allMats = playerMatService.getAllMatsForRound(activeRound);
+
+        // Notify via WebSocket that the player has finished programming
+        wsService.playerFinishedProgramming(
+                gameId,
+                playerId,
+                player.getUser().getUsername()
+        );
+
+
         // when a player submits, there we create a playerMat and then set
         // the cards and submitted=true
         // allMats.size() == allPlayers.size(); we make sure each player has a mat
