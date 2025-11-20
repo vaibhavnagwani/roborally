@@ -24,4 +24,12 @@ public class Checkpoint extends BoardElement {
     public int getNumber() { return checkpointNumber; }
 
     public void setNumber(int checkpointNumber) { this.checkpointNumber = checkpointNumber; }
+
+    public int getCheckpointNumber() {
+        return checkpointNumber;
+    }
+
+    public void setCheckpointNumber(int checkpointNumber) {
+        this.checkpointNumber = checkpointNumber;
+    }
 }

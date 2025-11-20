@@ -7,4 +7,5 @@ public class PlayerDto extends BoardElementDto {
     public String heading;
     public String colour;
     public UUID userId;
+    public int checkpointsPassed;
 }
