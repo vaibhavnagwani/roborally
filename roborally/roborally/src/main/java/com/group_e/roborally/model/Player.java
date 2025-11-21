@@ -145,11 +145,4 @@ public class Player extends BoardElement { // aka the robot
         this.lobby = lobby;
     }
 
-    public int getNextCheckpoint() {
-        return nextCheckpoint;
-    }
-
-    public void setNextCheckpoint(int nextCheckpoint) {
-        this.nextCheckpoint = nextCheckpoint;
-    }
 }
