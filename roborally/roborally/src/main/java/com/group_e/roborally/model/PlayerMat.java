@@ -25,7 +25,6 @@ public class PlayerMat {
 
 
     @ElementCollection(fetch = FetchType.EAGER)
-//    @OneToMany(fetch = FetchType.EAGER)
     @CollectionTable(name = "player_mat_Register_commands", joinColumns = @JoinColumn(name = "player_mat_id"))
     @Enumerated(EnumType.STRING)
     @Column(name = "command")

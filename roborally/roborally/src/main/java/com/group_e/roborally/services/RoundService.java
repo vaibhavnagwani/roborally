@@ -119,13 +119,17 @@ public class RoundService {
         boolean everyoneSubmitted = allMats.stream().allMatch(PlayerMat::isSubmitted);
 
         if (sameCount && everyoneSubmitted) {
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
             setRoundPhase(gameId, activeRound.getId(), Phase.ACTIVATION);
             allMats.forEach(m -> m.setLocked(true));
-//            playerMatRepo.flush();
-//            entityManager.clear();
-//            startActivationPhase(gameId, allPlayers);
-            applicationEventPublisher.publishEvent(new ActivationEvent(gameId, allPlayers));
+//            applicationEventPublisher.publishEvent(new ActivationEvent(gameId, allPlayers));
+            startActivationPhase(gameId, gameService.getAllPlayersInGame(gameId));
         }
+
     }
 
     public Round getRoundById(UUID roundId) {

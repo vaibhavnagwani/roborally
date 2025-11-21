@@ -91,7 +91,6 @@ public class BoardElementPositionService {
 
         Player player = playerMat.getPlayer();
         if (player == null) throw new IllegalArgumentException("playerMat has no player");
-        UUID playerId = player.getId();
 
         Round round = game.getRounds().stream().filter(r -> r.getId().equals(roundId)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Round not found: " + roundId));
@@ -99,24 +98,11 @@ public class BoardElementPositionService {
         int currentRoundNo = round.getRoundNumber();
         String playerName = player.getName();
 
-
         // Get registers from DB or from the entity – but use ONE source consistently.
         List<Command> registers = playerMatService.getRegistersForMat(playerMat.getMatId());
 
-        // SAFETY: if no registers or index out of range, do nothing this step.
-        if (registers == null || registers.isEmpty()) {
-            // no cards programmed -> stay where you are
-            return previousPosition;
-        }
-
-        if (cardIndex < 0 || cardIndex >= registers.size()) {
-            // index beyond what the player programmed -> stay where you are
-            return previousPosition;
-        }
-
         Command cmd = registers.get(cardIndex);
         int stepNumber = cardIndex + 1;
-
 
         BoardElementPosition newPosition;
 
