@@ -121,9 +121,9 @@ public class RoundService {
         if (sameCount && everyoneSubmitted) {
             setRoundPhase(gameId, activeRound.getId(), Phase.ACTIVATION);
             allMats.forEach(m -> m.setLocked(true));
-            playerMatRepo.flush();
-            entityManager.clear();
-            startActivationPhase(gameId, allPlayers);
+//            playerMatRepo.flush();
+//            entityManager.clear();
+//            startActivationPhase(gameId, allPlayers);
             applicationEventPublisher.publishEvent(new ActivationEvent(gameId, allPlayers));
         }
     }
