@@ -68,14 +68,13 @@ public class Player extends BoardElement { // aka the robot
     @JsonIgnore
     private Lobby lobby;
 
+
     private Colour colour;
 
     private Heading heading;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<EnergyCube> energyCubes = new ArrayList<>();
-
-    private int nextCheckpoint = 1;
 
     public Player(String name, User user) {
         super();

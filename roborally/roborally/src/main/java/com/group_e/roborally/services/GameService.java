@@ -74,10 +74,10 @@ public class GameService {
             joinGame(user, game, null);
 
             gameRepo.save(game);
-
+            
             // Publish game created event after successful database commit
             wsService.gameCreated(game.getId(), game.getName(), game.getNumberOfPlayers(), user.getNickName());
-
+            
             return game;
         }
         catch(Exception e){
@@ -144,7 +144,7 @@ public class GameService {
 
         game.setCreateTime(now);
 
-        //  Round firstRound = roundService.startRound(game, now);
+      //  Round firstRound = roundService.startRound(game, now);
         var firstRound = roundService.createRound(game.getId());
         game.addRound(firstRound);
 
@@ -219,7 +219,7 @@ public class GameService {
 
 //        var freeSpace = playerPositionService.getFreeSpaceInTheStartingArea(board);
         playerPositionService.addPlayerToPosition(newPlayer, gearPosition.getSpace(), 0, 0, board);
-
+        
         // Publish player joined event after successful database commit
         var updatedPlayerCount = getAllPlayersInGame(game.getId()).size();
         String playerColour = newPlayer.getColour() != null ? newPlayer.getColour().toString() : "UNASSIGNED";
@@ -258,7 +258,7 @@ public class GameService {
             game.getLobby().setStatus(LobbyStatus.FINISHED);
             gameRepo.save(game);
             wsService.gameStatusChanged(gameId.toString(), GameStatus.FINISHED.toString());
-
+            
             // Publish game deleted event after successful database commit
             wsService.gameDeleted(gameId);
         }

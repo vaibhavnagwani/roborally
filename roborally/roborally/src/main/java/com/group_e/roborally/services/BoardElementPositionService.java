@@ -15,6 +15,7 @@ import static com.group_e.roborally.model.Heading.*;
 
 @Service
 public class BoardElementPositionService {
+
     @Autowired
     private BoardElementPositionRepo boardElementPositionRepo;
     @Autowired
@@ -237,7 +238,6 @@ public class BoardElementPositionService {
             throw new IllegalStateException("Space not found at (" + spacex + "," + spacey + ")");
 
         boardElementService.checkForEnergyCubes(board, space, element, stepNumber);
-        boardElementService.checkForCheckpoints(board, space, element, stepNumber);
 
         Space finalSpace;
 
@@ -256,6 +256,7 @@ public class BoardElementPositionService {
 
         return boardElementPosition;
     }
+
 
     public BoardElementPosition getCurrentPositionForBoardElement(UUID boardElementId) {
 

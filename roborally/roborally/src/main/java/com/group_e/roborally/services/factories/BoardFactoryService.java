@@ -32,14 +32,15 @@ public class BoardFactoryService {
 
     private void addElement(Board board, BoardElement element, int x, int y) {
         element.setBoard(board);
+
         board.addElement(element);
 
         Space space = boardElementPositionService.getSpaceByCoords(board, x, y);
-        BoardElementPosition bep = new BoardElementPosition(element, space, 0, 0, board);
-        board.addPosition(bep);
+        var bep = new BoardElementPosition(element, space, 0, 0, board);
 
-        boardElementRepo.save(element);
+        board.addPosition(bep);
     }
+
 
     public Board createRiskyCrossingBoard(Game game) {
         Board board = boardService.createBoardForTheGame(game, 13, 10);
@@ -47,7 +48,6 @@ public class BoardFactoryService {
 
         board = boardService.setSecondarySpaces(board, 0, 2, 0, 9);
 
-        // Energy Cubes
         boardService.setEnergySpaceOnPosition(board, 7,2);
         boardService.setEnergySpaceOnPosition(board, 6,5);
         boardService.setEnergySpaceOnPosition(board, 9,4);
@@ -65,9 +65,6 @@ public class BoardFactoryService {
         addElement(board, new Gear(), 1, 8);
 
         // Checkpoints
-        boardService.setCheckpointSpaceOnPosition(board, 8,7);
-        boardService.setCheckpointSpaceOnPosition(board, 11,0);
-
         addElement(board, new Checkpoint(1), 8, 7);
         addElement(board, new Checkpoint(2), 11, 0);
 
@@ -147,7 +144,9 @@ public class BoardFactoryService {
 
         addElement(board, new PriorityAntenna(), 0, 4);
 
-        return boardRepo.save(board);
+        board = boardRepo.save(board);
+
+        return board;
     }
 
 }
