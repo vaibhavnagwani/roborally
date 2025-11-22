@@ -149,6 +149,8 @@ public class RoundService {
     public void endRound(Round round) {
         round = roundRepo.findById(round.getId()).orElseThrow();
         round.setActive(false);
+        wsService.roundPhaseChanged(round.getGame().getId(), round.getId(), round.getPhase().toString());
+
     }
 
     @Transactional
@@ -168,7 +170,6 @@ public class RoundService {
         updatePhase(latestRound.getId(), Phase.ACTIVATION);
 
         List<Player> players = allPLayersInGame;
-//        Set<PlayerMat> allPlayerMats = new HashSet<>(latestRound.getPlayerMats());
 
         if (allPlayerMats.size() != players.size()){
             throw new RuntimeException("Player mats do not match");

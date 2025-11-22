@@ -237,7 +237,7 @@ public class BoardElementPositionService {
                 boardElementPositionRepo.findAllByBoard_IdAndBoardElement_Type(boardId, "gear")
                         .stream().filter(pos -> {
                             Gear g = (Gear) pos.getBoardElement();
-                            return g.getAssignedPlayer().getId().equals(playerId);
+                            return g.getPlayerId().equals(playerId);
                         }).findFirst().orElseThrow(() -> new IllegalStateException("Player has no assigned gear"));
         return gearPos.getSpace();
     }
