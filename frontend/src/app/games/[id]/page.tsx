@@ -94,11 +94,11 @@ export default function Gamify() {
   const refreshBoardData = async () => {
     try {
       const data = await boardService.getBoard({ gameId: routeGameId })
-      
+
       const gamePlayers: BoardPlayer[] = data.players ?? []
       const playersFromBoard: BoardPlayer[] = []
       const spaces = data.spaces || []
-      
+
       for (const s of spaces) {
         const els = Array.isArray(s.elements) ? s.elements : []
         const player = els.find(e => e.type === 'player')
@@ -106,14 +106,14 @@ export default function Gamify() {
           const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
           if (gp) {
             const direction = player.heading ?? 'SOUTH'
-            playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+            playersFromBoard.push({ ...gp, id: player.id, heading: direction, checkpointsPassed: player.checkpointsPassed ?? 0 })
           }
         }
       }
 
       setBoard(data)
       setPlayers(playersFromBoard)
-      
+
       // Update active player if current user is still in the game
       if (user) {
         const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
@@ -136,7 +136,7 @@ export default function Gamify() {
 
       // Add a small delay to ensure database transaction is committed
       await new Promise(resolve => setTimeout(resolve, 300))
-      
+
       await refreshBoardData()
     } else if (event.type === 'GAME_STATUS_CHANGED') {
       // Game status changed - will be handled by the game event subscription
@@ -179,7 +179,7 @@ export default function Gamify() {
               const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
               if (gp) {
                 const direction = player.heading ?? 'SOUTH'
-                playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+                playersFromBoard.push({ ...gp, id: player.id, heading: direction, checkpointsPassed: player.checkpointsPassed ?? 0 })
               }
             }
           }
@@ -226,11 +226,10 @@ export default function Gamify() {
             const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
             if (gp) {
               const direction = player.heading ?? 'SOUTH'
-              playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+              playersFromBoard.push({ ...gp, id: player.id, heading: direction, checkpointsPassed: 1 })
             }
           }
         }
-
 
         setPlayers(playersFromBoard)
 
