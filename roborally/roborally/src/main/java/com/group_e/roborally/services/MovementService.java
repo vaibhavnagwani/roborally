@@ -32,7 +32,7 @@ public class MovementService {
     }
 
 //    @Transactional
-    public Movement recordMovement(Round round, Command cmd, BoardElementPosition from, BoardElementPosition to, int orderInRound, String playerName) {
+    public Movement recordMovement(Round round, Command cmd, BoardElementPosition from, BoardElementPosition to, int orderInRound, String playerName, int checkpointCnt) {
         Movement m = new Movement();
         m.setRound(round);
         m.setCommand(cmd);
@@ -40,6 +40,7 @@ public class MovementService {
         m.setTo(to);
         m.setOrderInRound(orderInRound);
         m.setPlayerName(playerName);
+        m.setCheckpointCnt(checkpointCnt);
         return movementRepo.save(m);
     }
 
@@ -62,6 +63,7 @@ public class MovementService {
                             Map<String, Object> info = new LinkedHashMap<>();
                             info.put("command", m.getCommand());
                             info.put("stepNumber", m.getOrderInRound());
+                            info.put("checkpointCnt", m.getCheckpointCnt());
 
                             if (m.getFrom() != null && m.getFrom().getSpace() != null) {
                                 info.put("from", Map.of(

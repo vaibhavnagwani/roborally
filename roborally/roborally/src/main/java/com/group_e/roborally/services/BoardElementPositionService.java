@@ -98,6 +98,7 @@ public class BoardElementPositionService {
 
         int currentRoundNo = round.getRoundNumber();
         String playerName = player.getName();
+        int checkpointCnt = player.getNextCheckpoint()-1;
         List<Command> registers = playerMat.getProgramRegisters();
         Command cmd = registers.get(cardIndex);
 
@@ -120,7 +121,7 @@ public class BoardElementPositionService {
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber);
         }
 
-        Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName);
+        Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName, checkpointCnt);
         round.getMovements().add(movement);
         return newPosition;
     }

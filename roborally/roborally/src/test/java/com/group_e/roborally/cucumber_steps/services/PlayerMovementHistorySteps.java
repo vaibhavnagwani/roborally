@@ -14,7 +14,7 @@ import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
+@SpringBootTest
 public class PlayerMovementHistorySteps {
     private final RestTemplate restTemplate = new RestTemplate();
 
@@ -36,7 +36,7 @@ public class PlayerMovementHistorySteps {
         System.out.println("Movement history response: " + response);
 
         Assertions.assertNotNull(response, "Expected non-null response map");
-//        Assertions.assertTrue((int) response.get("movementCount") >= 0, "Movement count should be >= 0");
+        // Assertions.assertEquals(1,2);
         Assertions.assertTrue(response.containsKey("players"), "Response missing 'players'");
         Assertions.assertTrue(response.containsKey("playerCount"), "Response missing 'playerCount'");
     }
