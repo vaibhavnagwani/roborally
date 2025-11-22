@@ -377,6 +377,9 @@ paths:
                           stepNumber:
                             type: integer
                             example: 2
+                          checkpointCnt:
+                            type: integer
+                            example: 1
                           from:
                             type: object
                             properties:

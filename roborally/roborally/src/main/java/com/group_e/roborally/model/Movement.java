@@ -24,6 +24,7 @@ public class Movement {
     private BoardElementPosition to;
 
     private String playerName;
+    private int checkpointCnt;
 
     // shows the order of this movement in the round.
     // Can be between 1 and 5
@@ -88,4 +89,8 @@ public class Movement {
     public void setPlayerName(String playerName) { this.playerName = playerName; }
 
     public String getPlayerName() { return playerName; }
+
+    public void setCheckpointCnt(int checkpointCnt) { this.checkpointCnt = checkpointCnt; }
+
+    public int getCheckpointCnt() { return checkpointCnt; }
 }
