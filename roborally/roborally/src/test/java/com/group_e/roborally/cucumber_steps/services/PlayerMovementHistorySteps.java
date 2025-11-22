@@ -36,7 +36,6 @@ public class PlayerMovementHistorySteps {
         System.out.println("Movement history response: " + response);
 
         Assertions.assertNotNull(response, "Expected non-null response map");
-        // Assertions.assertEquals(1,2);
         Assertions.assertTrue(response.containsKey("players"), "Response missing 'players'");
         Assertions.assertTrue(response.containsKey("playerCount"), "Response missing 'playerCount'");
     }
