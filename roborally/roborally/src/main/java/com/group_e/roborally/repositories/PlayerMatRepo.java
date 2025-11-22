@@ -20,7 +20,9 @@ public interface PlayerMatRepo extends JpaRepository<PlayerMat, UUID> {
     List<PlayerMat> findByRound_Id(UUID roundId);
 
     void deleteByPlayerId(UUID playerId);
+
     @Query("SELECT r FROM PlayerMat p JOIN p.programRegisters r WHERE p.matId = :matId")
     List<Command> findRegistersByMatId(UUID matId);
+
 
 }

@@ -107,7 +107,7 @@ public class RespawnSteps {
                 Command.FAST_FORWARD,
                 Command.LEFT
         );
-        playerMatService.setSelectedCards(activePlayer.getId(), round, cards);
+        playerMatService.setSelectedCards(activePlayer.getId(), round.getId(), cards);
     }
 
     @And("the game is in the Activation phase")
@@ -133,7 +133,7 @@ public class RespawnSteps {
         activePlayer.setHeading(Heading.EAST);
         playerService.savePlayer(activePlayer);
         boardElementPositionService.executeCardForAPlayerInRound(
-                playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round, cards),
+                playerMatService.setSelectedCards(activePlayer.getId(), round.getId(), cards),
                 round.getId(), 0, game, playerPos);
     }
 
@@ -163,7 +163,7 @@ public class RespawnSteps {
         activePlayer.setHeading(Heading.WEST);
         playerService.savePlayer(activePlayer);
         boardElementPositionService.executeCardForAPlayerInRound(
-                playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round, cards),
+                playerMatService.setSelectedCards(activePlayer.getId(), round.getId(), cards),
                 round.getId(), 0, game, playerPos);
     }
 
@@ -192,7 +192,7 @@ public class RespawnSteps {
         activePlayer.setHeading(Heading.EAST);
         playerService.savePlayer(activePlayer);
         boardElementPositionService.executeCardForAPlayerInRound(
-                playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round, cards),
+                playerMatService.setSelectedCards(activePlayer.getId(), round.getId(), cards),
                 round.getId(), 0, game, playerPos);
     }
 

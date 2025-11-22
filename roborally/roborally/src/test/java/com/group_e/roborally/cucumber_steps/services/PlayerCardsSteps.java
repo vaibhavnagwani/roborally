@@ -124,7 +124,7 @@ public class PlayerCardsSteps {
 
 
         // NEW: round-aware API
-        playerMatService.setSelectedCards(player.getId(), round, ownerSelectedCards);
+        playerMatService.setSelectedCards(player.getId(), round.getId(), ownerSelectedCards);
 
         assertEquals(arg0, ownerSelectedCards.size(), "Selected cards count should match");
     }
@@ -161,7 +161,7 @@ public class PlayerCardsSteps {
         playerService.AddPlayerDiscardedCards(player.getId(), game.getId(), discardedCards);
 
         // NEW: round-aware API
-        playerMatService.setSelectedCards(player.getId(), round, ownerSelectedCards);
+        playerMatService.setSelectedCards(player.getId(), round.getId(), ownerSelectedCards);
 
         assertEquals(arg0, ownerSelectedCards.size(), "Selected cards count should match");
         assertEquals(4, discardedCards.size(), "Discarded cards count should match");

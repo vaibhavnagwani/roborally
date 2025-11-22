@@ -12,12 +12,13 @@ public class ActivationPhaseListener {
     @Autowired
     RoundService roundService;
 
-    public ActivationPhaseListener(RoundService roundService) {
-        this.roundService = roundService;
+
+    public ActivationPhaseListener() {
+
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onActivation(ActivationEvent e) {
-        roundService.startActivationPhase(e.gameId(), e.players());
+        roundService.startActivationPhase(e.gameId(), e.players(), roundService.getActiveRound(e.gameId()));
     }
 }

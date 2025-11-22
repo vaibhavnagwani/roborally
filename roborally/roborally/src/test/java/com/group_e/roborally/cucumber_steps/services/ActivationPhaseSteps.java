@@ -10,9 +10,7 @@ import org.junit.jupiter.api.Assertions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Random;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -29,15 +27,19 @@ public class ActivationPhaseSteps {
 
     @Autowired
     private RoundService roundService;
+    @Autowired
+    private BoardElementPositionService boardElementPositionService;
 
     private Game game;
     private Round latestRound;
     private List<Player> players;
+    private Board board;
 
     @Given("game exists with {int} players")
     public void a_game_exists_with_players(Integer numberOfPlayers) {
         User owner = userService.createUser("owner", "password", "owner");
         game = gameService.createGame(owner.getId(), "testGame", numberOfPlayers, BoardType.RISKY_CROSSING);
+        board = game.getBoard();
 
         players = gameService.getAllPlayersInGame(game.getId());
         while (players.size() < numberOfPlayers) {
@@ -68,34 +70,44 @@ public class ActivationPhaseSteps {
     }
 
     @Given("every player has {int} programming cards selected for the round")
+    @Transactional
     public void each_player_has_programming_cards_selected_for_the_round(Integer cardCount) {
-        Command[] allCommands = Command.values();
-        Random random = new Random();
+
+        List<Command> cards = Arrays.asList(Command.LEFT, Command.RIGHT, Command.FORWARD, Command.MOVE_BACKWARD, Command.U_TURN);
+
+        int y = 5;
+        int x = 5;
 
         for (Player p : players) {
-            List<Command> cards = IntStream.range(0, cardCount)
-                    .mapToObj(i -> allCommands[random.nextInt(allCommands.length)])
-                    .collect(Collectors.toList());
 
-            playerMatService.setSelectedCards(p.getId(), latestRound, cards);
+            boardElementPositionService.setElementOnPosition(board, p, x, y,0 ,0);
+
+            roundService.submitSelectedCards(game.getId(), p.getId(), cards, List.of());
 
             List<Command> selected = playerMatService.getSelectedCards(p.getId(), latestRound.getId());
             Assertions.assertEquals(cardCount.intValue(), selected.size());
+            y++;
+            x++;
         }
     }
 
+    // look how the moves are executed. Activation Phase should start when the cards are submitted through the
+    // roundService.submitSelectedCards(game.getId(), p.getId(), cards, List.of()); -- this at least does not break the db
     @When("activation phase is started for the active round")
-    @Transactional
+//    @Transactional
     public void the_activation_phase_is_started_for_the_active_round() {
-        roundService.startActivationPhase(game.getId(), gameService.getAllPlayersInGame(game.getId()));
-        game = gameService.getGameById(game.getId());
-        List<Round> rounds = game.getRounds();
-        Assertions.assertFalse(rounds == null || rounds.isEmpty());
-        latestRound = rounds.getLast();
+//        Round activeRound = roundService.getActiveRound(game.getId());
+//        roundService.startActivationPhase(game.getId(), gameService.getAllPlayersInGame(game.getId()), activeRound);
+//        game = gameService.getGameById(game.getId());
+//        List<Round> rounds = game.getRounds();
+//        Assertions.assertFalse(rounds == null || rounds.isEmpty());
+//        latestRound = rounds.getLast();
     }
 
     @Then("round should contain {int} movements")
     public void the_round_should_contain_movements(Integer expectedCount) {
+        List<Round> rounds = roundService.getGameRounds(game.getId());
+        latestRound = rounds.getLast();
         List<Movement> movements = latestRound.getMovements();
         Assertions.assertNotNull(movements);
         Assertions.assertEquals(expectedCount.intValue(), movements.size());

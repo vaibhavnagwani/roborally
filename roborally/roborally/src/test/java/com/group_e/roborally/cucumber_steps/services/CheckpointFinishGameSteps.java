@@ -5,6 +5,7 @@ import com.group_e.roborally.services.*;
 import io.cucumber.java.en.*;
 import io.cucumber.java.After;
 import io.cucumber.java.Before;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.mockito.Mockito;
@@ -33,6 +34,8 @@ public class CheckpointFinishGameSteps {
     Board board;
     Player player1;
     Player player2;
+    Player reloaded1;
+    Player reloaded2;
 
     List<Checkpoint> checkpoints;
 
@@ -58,18 +61,22 @@ public class CheckpointFinishGameSteps {
 
     // -------- SCENARIO 1 --------
     @When("both players move to checkpoint 1")
+    @Transactional // because the boardElementPositionService.setElementOnPosition is also transactional
     public void bothPlayersMoveToCheckpoint1() {
         Checkpoint cp1 = checkpoints.get(0);
         Space space = boardElementService.getCheckpointSpace(board, cp1);
 
         boardElementPositionService.setElementOnPosition(board, player1, space.x, space.y, 1, 1);
         boardElementPositionService.setElementOnPosition(board, player2, space.x, space.y, 1, 1);
+
+        reloaded1 = playerService.getPlayerById(player1.getId());
+        reloaded2 = playerService.getPlayerById(player2.getId());
     }
 
     @Then("both players have collected checkpoint 1")
+    @Transactional
     public void bothPlayersCollectedCP1() {
-        Player reloaded1 = playerService.getPlayerById(player1.getId());
-        Player reloaded2 = playerService.getPlayerById(player2.getId());
+
 
         assertEquals(1, reloaded1.getNextCheckpoint()-1);
         assertEquals(1, reloaded2.getNextCheckpoint()-1);
