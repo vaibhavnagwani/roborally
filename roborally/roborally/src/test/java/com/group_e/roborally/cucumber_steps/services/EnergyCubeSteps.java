@@ -6,6 +6,7 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.UUID;
@@ -47,6 +48,7 @@ public class EnergyCubeSteps {
     }
 
     @When("a player finishes a move on a energy space")
+    @Transactional
     public void aPlayerFinishesAMoveOnAEnergySpace() {
         randomEnergySpace = board.getSpaces().stream().filter(r -> r.getSpaceType() == SpaceType.ENERGY).findFirst().get();
         randomPLayer = board.getElements().stream().filter(p -> p instanceof Player).findFirst().get();
