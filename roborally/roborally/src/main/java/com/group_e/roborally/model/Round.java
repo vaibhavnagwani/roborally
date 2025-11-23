@@ -30,7 +30,7 @@ public class Round {
 
 
     @OneToMany(mappedBy = "round", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-    private List<Movement> movements = new ArrayList<>();;
+    private List<Movement> movements = new ArrayList<>();
 
     @OneToMany(mappedBy = "round", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<PlayerMat> playerMats = new ArrayList<>();
@@ -106,5 +106,9 @@ public class Round {
 
     public void setPlayerMats(List<PlayerMat> playerMats) {
         this.playerMats = playerMats;
+    }
+
+    public void addPlayerMat(PlayerMat playerMat) {
+        this.playerMats.add(playerMat);
     }
 }

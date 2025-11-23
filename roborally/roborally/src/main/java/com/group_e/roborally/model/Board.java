@@ -66,7 +66,7 @@ public class Board  {
     @JsonManagedReference
     private List<Space> spaces = new ArrayList<>();
 
-    @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JsonManagedReference
     private List<BoardElementPosition> positions = new ArrayList<>();
 
