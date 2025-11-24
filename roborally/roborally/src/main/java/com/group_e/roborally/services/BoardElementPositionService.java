@@ -99,9 +99,9 @@ public class BoardElementPositionService {
 
         int currentRoundNo = round.getRoundNumber();
         String playerName = player.getName();
+        int checkpointCnt = player.getNextCheckpoint()-1;
 
 //        List<Command> registers = playerMatService.getRegistersForMat(playerMat.getMatId());
-        int checkpointCnt = player.getNextCheckpoint()-1;
         List<Command> registers = playerMat.getProgramRegisters();
 
 
