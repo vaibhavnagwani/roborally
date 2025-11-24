@@ -45,8 +45,6 @@ public class PlayerMatController {
         }
     }
 
-
-
     @PostMapping("/{gameId}/players/{playerId}/register-cards")
     public ResponseEntity<String> registerCards(@PathVariable UUID gameId,
                                                 @PathVariable UUID playerId,
@@ -67,7 +65,7 @@ public class PlayerMatController {
             return ResponseEntity.ok().build();
 
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+            throw e;
         } catch (Exception e) {
             return ResponseEntity.internalServerError().build();
         }
