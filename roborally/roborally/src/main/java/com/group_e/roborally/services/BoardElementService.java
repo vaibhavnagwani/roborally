@@ -4,6 +4,7 @@ import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.BoardElementRepo;
 import com.group_e.roborally.repositories.BoardRepo;
 import com.group_e.roborally.repositories.PlayerRepo;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ public class BoardElementService {
     @Lazy
     private GameService gameService;
 
+    @Transactional
     public void checkForEnergyCubes(Board board, Space space, BoardElement element, int stepNumber){
         if(space.getSpaceType() == SpaceType.ENERGY){
             var boardElement = getElementOnPosition(board, space.x, space.y);
@@ -32,6 +34,7 @@ public class BoardElementService {
                 boolean isTaken = ((EnergyCube) boardElement).isTaken();
                 if(!isTaken){
                     ((Player) element).addEnergyCube((EnergyCube) boardElement);
+                    playerRepo.save((Player) element);
                     ((EnergyCube) boardElement).setTaken(true);
                     boardElementRepo.save(boardElement);
                     wsService.energyCubeCollected(board.getGame().getId(), boardElement.getId(), element.getId());
@@ -42,6 +45,7 @@ public class BoardElementService {
         }
     }
 
+    @Transactional
     public void checkForCheckpoints(Board board, Space space, BoardElement element, int stepNumber) {
         if (space.getSpaceType() == SpaceType.CHECKPOINT) {
             var boardElement = getElementOnPosition(board, space.x, space.y);
@@ -49,7 +53,8 @@ public class BoardElementService {
                 int cpNo = ((Checkpoint) boardElement).getCheckpointNumber();
                 if (cpNo == ((Player) element).getNextCheckpoint()) {
                     ((Player) element).setNextCheckpoint(cpNo + 1);
-                    boardElementRepo.save(boardElement);
+                    playerRepo.save((Player) element);
+//                    boardElementRepo.save(boardElement);
                     wsService.checkpointCollected(board.getGame().getId(), boardElement.getId(), element.getId());
 
                     int totalCheckpoints  = board.getElements().stream()

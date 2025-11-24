@@ -5,6 +5,7 @@ import lombok.Getter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 
@@ -15,7 +16,7 @@ public class PlayerMat {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID matId;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "player_id", referencedColumnName = "id")
     private Player player;
 
@@ -25,7 +26,7 @@ public class PlayerMat {
 
 
     @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "player_mat_Register_commands", joinColumns = @JoinColumn(name = "player_mat_id"))
+    @CollectionTable(name = "player_mat_register_commands", joinColumns = @JoinColumn(name = "player_mat_id"))
     @Enumerated(EnumType.STRING)
     @Column(name = "command")
     private List<Command> programRegisters = new ArrayList<>();
@@ -84,7 +85,17 @@ public class PlayerMat {
         this.locked = locked;
     }
 
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        PlayerMat playerMat = (PlayerMat) o;
+        return submitted == playerMat.submitted && locked == playerMat.locked && Objects.equals(matId, playerMat.matId) && Objects.equals(player, playerMat.player) && Objects.equals(round, playerMat.round) && Objects.equals(programRegisters, playerMat.programRegisters);
+    }
 
+    @Override
+    public int hashCode() {
+        return Objects.hash(matId, player, round, programRegisters, submitted, locked);
+    }
 }
 
 

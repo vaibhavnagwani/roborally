@@ -31,8 +31,8 @@ public class MovementService {
         return Arrays.stream(Command.values()).toList();
     }
 
-//    @Transactional
-    public Movement recordMovement(Round round, Command cmd, BoardElementPosition from, BoardElementPosition to, int orderInRound, String playerName, int checkpointCnt) {
+    @Transactional
+    public Movement recordMovement(Round round, Command cmd, BoardElementPosition from, BoardElementPosition to, int orderInRound, String playerName) {
         Movement m = new Movement();
         m.setRound(round);
         m.setCommand(cmd);

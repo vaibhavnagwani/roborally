@@ -4,6 +4,7 @@ import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.PlayerDeckRepo;
 import com.group_e.roborally.repositories.PlayerMatRepo;
 import com.group_e.roborally.repositories.PlayerRepo;
+import com.group_e.roborally.repositories.RoundRepo;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -26,9 +27,10 @@ public class PlayerMatService {
     @Autowired
     private PlayerService playerService;
 
+    @Autowired
+    private RoundRepo roundRepo;
 
-    @Transactional
-    // Replace the random card generation with deck-based card dealing
+
     public ArrayList<Command> getRandomCardsForAPlayer(UUID playerId, UUID gameId) {
         PlayerDeck deck = playerDeckRepo.findByPlayer_IdAndGame_Id(playerId, gameId)
                 .orElseThrow(() -> new RuntimeException("No deck found for player"));
@@ -71,31 +73,23 @@ public class PlayerMatService {
         return dealtCards; // May be less than 9 if both deck + discard < 9
     }
 
+    @Transactional
+    public PlayerMat setSelectedCards(UUID playerId, UUID roundId, List<Command> selected) {
+        Round round = roundRepo.findById(roundId).orElseThrow();
 
+        PlayerMat mat = playerMatRepo.findByPlayer_IdAndRound_Id(playerId, roundId)
+                .orElseGet(() -> {
+                    PlayerMat newMat = new PlayerMat();
+                    newMat.setPlayer(playerRepo.getReferenceById(playerId));
+                    newMat.setRound(round);
+                    return newMat;
+                });
 
+        mat.setProgramRegisters(new ArrayList<>(selected));
+        mat.setSubmitted(true);
 
-    public PlayerMat createMatForRoundIfNotExists(UUID playerId, Round round) {
-        PlayerMat existing = playerMatRepo.findByPlayer_IdAndRound_Id(playerId, round.getId()).orElse(null);
-        if (existing != null) {
-            return existing;
-        }
-        Player playerRef = playerRepo.getReferenceById(playerId);
-        PlayerMat mat = new PlayerMat();
-        mat.setPlayer(playerRef);
-        mat.setRound(round);
         return playerMatRepo.save(mat);
     }
-    // no explicit save needed in a @Transactional method
-    @Transactional
-    public PlayerMat setSelectedCards(UUID playerId, Round round, List<Command> selected) {
-
-        PlayerMat mat = createMatForRoundIfNotExists(playerId, round);
-        mat.setProgramRegisters(selected);    // safer with ElementCollection
-        mat.setSubmitted(true);
-        return mat;
-
-    }
-
 
     @Transactional
     public List<Command> getSelectedCards(UUID playerId, UUID roundId) {
@@ -131,4 +125,18 @@ public class PlayerMatService {
     public void savePlayerMat(PlayerMat mat) {
         playerMatRepo.save(mat);
     }
+
+    public PlayerMat createAndPersistMat(UUID playerId, Round round) {
+        PlayerMat mat = new PlayerMat(playerRepo.getReferenceById(playerId));
+        mat.setRound(round);
+        mat = playerMatRepo.save(mat);
+        return mat;
+    }
+
+    public List<Command> getRegistersForMat(UUID matId){
+        List<Command> register = playerMatRepo.findRegistersByMatId(matId);
+        return register;
+    }
+
+
 }
