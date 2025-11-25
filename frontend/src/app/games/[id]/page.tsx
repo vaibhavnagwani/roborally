@@ -94,11 +94,11 @@ export default function Gamify() {
   const refreshBoardData = async () => {
     try {
       const data = await boardService.getBoard({ gameId: routeGameId })
-      
+
       const gamePlayers: BoardPlayer[] = data.players ?? []
       const playersFromBoard: BoardPlayer[] = []
       const spaces = data.spaces || []
-      
+
       for (const s of spaces) {
         const els = Array.isArray(s.elements) ? s.elements : []
         const player = els.find(e => e.type === 'player')
@@ -106,14 +106,15 @@ export default function Gamify() {
           const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
           if (gp) {
             const direction = player.heading ?? 'SOUTH'
-            playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+            playersFromBoard.push({ ...gp, id: player.id, heading: direction, x: s.x, y: s.y })
           }
         }
       }
+      console.log(playersFromBoard)
 
       setBoard(data)
       setPlayers(playersFromBoard)
-      
+
       // Update active player if current user is still in the game
       if (user) {
         const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
@@ -136,7 +137,7 @@ export default function Gamify() {
 
       // Add a small delay to ensure database transaction is committed
       await new Promise(resolve => setTimeout(resolve, 300))
-      
+
       await refreshBoardData()
     } else if (event.type === 'GAME_STATUS_CHANGED') {
       // Game status changed - will be handled by the game event subscription
@@ -176,15 +177,23 @@ export default function Gamify() {
             const els = Array.isArray(s.elements) ? s.elements : []
             const player = els.find(e => e.type === 'player')
             if (player) {
+              console.log('AAAAAA', s, player)
               const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
               if (gp) {
                 const direction = player.heading ?? 'SOUTH'
-                playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+                playersFromBoard.push({ ...gp, id: player.id, heading: direction, x: s.x, y: s.y })
               }
+              console.log('AAAAAA', playersFromBoard)
             }
           }
-
+          console.log(playersFromBoard)
           setPlayers(playersFromBoard)
+
+          await new Promise((resolve) => setTimeout(resolve, 2000))
+          const currentActivePlayer = playersFromBoard.find(p => p.user?.id === activePlayer?.user?.id)
+          if (currentActivePlayer) {
+            handleMove("FORWARD", currentActivePlayer)
+          }
         } catch (err) {
           console.error("Failed to fetch board on ACTIVATION phase", err)
         }
@@ -226,13 +235,14 @@ export default function Gamify() {
             const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
             if (gp) {
               const direction = player.heading ?? 'SOUTH'
-              playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+              playersFromBoard.push({ ...gp, id: player.id, heading: direction, x: s.x, y: s.y })
             }
           }
         }
 
 
         setPlayers(playersFromBoard)
+        console.log(playersFromBoard)
 
         const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
         if (player) {
@@ -253,6 +263,52 @@ export default function Gamify() {
     load()
     return () => { active = false }
   }, [routeGameId, router, user])
+
+  const handleMove = (move: string, player: BoardPlayer) => {
+    console.log('stateplayers', players)
+    console.log("Handling move for player:", player)
+    if (!player) return
+    const space = board?.spaces?.find(sp => sp.x === player.x && sp.y === player.y)
+    console.log("Current space for player move:", space)
+    const playerEl = space?.elements.find(e => e.type === 'player' && (e.userId === player.user?.id || e.id === player.id))
+    console.log("Player element found for move:", playerEl)
+    if (move === "FORWARD") {
+      player.x = (player.x ?? 0) + (player.heading === "EAST" ? 1 : player.heading === "WEST" ? -1 : 0)
+      player.y = (player.y ?? 0) + (player.heading === "SOUTH" ? 1 : player.heading === "NORTH" ? -1 : 0)
+    }
+    if (space) {
+      // Remove the player element from the space's elements array
+      const oldElements = Array.isArray(space.elements) ? space.elements : []
+      const filteredOldElements = oldElements.filter(
+        (el) => !(el.type === "player" && (el.userId === player.user?.id || el.id === player.id))
+      )
+
+      // Persist updated spaces (remove from old, add to new)
+      setBoard((prev) => {
+        const newSpaces = (prev?.spaces ?? []).map((s) => {
+          // old space: replace elements with filtered list
+          if (s.x === space.x && s.y === space.y) {
+            return { ...s, elements: filteredOldElements }
+          }
+          // destination space: append the player element (only if defined)
+          if (s.x === player.x && s.y === player.y) {
+            const destElements = Array.isArray(s.elements) ? s.elements : []
+            const updatedElements = playerEl ? [...destElements, playerEl] : destElements
+            return { ...s, elements: updatedElements }
+          }
+          return s
+        })
+        return prev ? { ...prev, spaces: newSpaces } : prev
+      })
+    }
+
+    // Update players and activePlayer states to reflect the new coordinates
+    setPlayers((prev) => prev.map((p) => (p.id === player.id ? { ...p, x: player.x, y: player.y } : p)))
+    if (activePlayer?.id === player.id) {
+      setActivePlayer((prev) => (prev ? { ...prev, x: player.x, y: player.y } : prev))
+    }
+    console.log(`Player ${player} moved ${move} to position (${player.x}, ${player.y})`)
+  }
 
   // Unused handlers kept for potential future use
   // const updatePlayer = (id: string, newPion: Figure) => {

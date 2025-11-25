@@ -54,6 +54,8 @@ export type BoardPlayer = {
   pion?: Figure
   heading?: string
   nextCheckpoint?: number // For tracking checkpoint progress (when backend implements it)
+  x?: number
+  y?: number
 }
 
 export type Board = {
