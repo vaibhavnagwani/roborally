@@ -123,26 +123,34 @@ public class BoardElementPositionService {
         Command cmd = registers.get(cardIndex);
         int stepNumber = cardIndex + 1;
 
-        BoardElementPosition newPosition;
+        BoardElementPosition newPosition = previousPosition;
 
+
+        if (cmd == Command.AGAIN){
+            if(cardIndex-1 < 0)return newPosition;
+            cmd = registers.get(cardIndex-1);
+        }
         if (cmd == Command.LEFT) {
             player.setHeading(player.getHeading().prev());
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(),currentRoundNo, stepNumber);
         } else if (cmd == Command.RIGHT) {
             player.setHeading(player.getHeading().next());
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
-        } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD || cmd == Command.FF_FORWARD) {
-            int movementSteps = 1;
-            if (cmd == Command.FAST_FORWARD) movementSteps = 2; // existing FAST_FORWARD kept as 2-step
-            else movementSteps = 3; // new 3-step fast-forward
+        } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD || cmd == Command.FF_FORWARD || cmd == Command.MOVE_BACKWARD) {
+            int movementSteps;
+            if (cmd == Command.FORWARD) movementSteps = 1;
+            else if (cmd == Command.FAST_FORWARD) movementSteps = 2; // existing FAST_FORWARD kept as 2-step
+            else if (cmd == Command.FF_FORWARD) movementSteps = 3; // new 3-step fast-forward
+            else movementSteps = -1;
             Space targetSpace = computeTargetSpaceForPlayer(player, game.getBoard(), movementSteps, previousPosition);
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber);
         } else {        // added else block so that it is easier for future command additions
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber);
         }
-
-        Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName);
-        round.getMovements().add(movement);
+        if(newPosition != previousPosition) {
+            Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName);
+            round.getMovements().add(movement);
+        }
         return newPosition;
     }
 
