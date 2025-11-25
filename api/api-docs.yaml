@@ -342,54 +342,30 @@ paths:
                   - AGAIN
                   - MOVE_BACKWARD
 
-  /api/movement/movementHistory:
+  /api/movement/structured-moves:
     get:
       tags:
         - movement-controller
-      summary: Get structured movement history for the latest round
-      operationId: getLatestMovementHistory
-      description: Returns a structured list of all player movements for the most recent round in the game.
+      summary: Get structured movement history for a round
+      operationId: getStructuredMovementHistory
+      description: Returns a structured list of all player movements for the specified round.
+      parameters:
+        - in: query
+          name: roundId
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: The ID of the round for which to fetch structured movement history.
       responses:
         "200":
-          description: OK
+          description: Successful retrieval of movement data
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  roundNumber:
-                    type: integer
-                    example: 3
-                  playerCount:
-                    type: integer
-                    example: 2
-                  players:
-                    type: object
-                    description: A mapping of player names to their recorded movements.
-                    additionalProperties:
-                      type: array
-                      items:
-                        type: object
-                        properties:
-                          command:
-                            type: string
-                            example: FORWARD
-                          stepNumber:
-                            type: integer
-                            example: 2
-                          checkpointCnt:
-                            type: integer
-                            example: 1
-                          from:
-                            type: object
-                            properties:
-                              x: { type: integer, example: 1 }
-                              y: { type: integer, example: 1 }
-                          to:
-                            type: object
-                            properties:
-                              x: { type: integer, example: 1 }
-                              y: { type: integer, example: 2 }
+                type: array
+                items:
+                  $ref: "#/components/schemas/StructuredPlayerMovementDTO"
 
   /api/health:
     get:
@@ -900,6 +876,46 @@ components:
         toSpaceId:
           type: integer
           format: int32
+    StructuredPlayerMovementDTO:
+      type: object
+      properties:
+        playerId:
+          type: string
+          format: uuid
+        movements:
+          type: array
+          items:
+            $ref: "#/components/schemas/StructuredMovementStepDTO"
+    StructuredMovementStepDTO:
+      type: object
+      properties:
+        command:
+          type: string
+          description: Command sent to the robot
+          example: "FORWARD"
+        stepNumber:
+          type: integer
+          format: int32
+          example: 2
+        checkpointCnt:
+          type: integer
+          format: int32
+          example: 0
+        from:
+          $ref: "#/components/schemas/PositionDTO"
+        to:
+          $ref: "#/components/schemas/PositionDTO"
+    PositionDTO:
+      type: object
+      properties:
+        x:
+          type: integer
+          format: int32
+          example: 3
+        y:
+          type: integer
+          format: int32
+          example: 5
     GetGameBoard:
       type: object
       properties:
