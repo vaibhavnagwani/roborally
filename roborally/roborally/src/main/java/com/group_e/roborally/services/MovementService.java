@@ -119,7 +119,7 @@ public class MovementService {
                 steps.add(new StructuredMovementStepDTO(
                         cmd,
                         m.getOrderInRound(),
-                        player.getNextCheckpoint(),
+                        player.getNextCheckpoint()-1,
                         headingAfter,
                         effects,
                         new PositionDTO(fromX, fromY),
