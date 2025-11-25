@@ -32,7 +32,7 @@ public class MovementService {
     }
 
     @Transactional
-    public Movement recordMovement(Round round, Command cmd, BoardElementPosition from, BoardElementPosition to, int orderInRound, String playerName, int checkpointCnt) {
+    public Movement recordMovement(Round round, Command cmd, BoardElementPosition from, BoardElementPosition to, int orderInRound, String playerName) {
         Movement m = new Movement();
         m.setRound(round);
         m.setCommand(cmd);
@@ -40,7 +40,6 @@ public class MovementService {
         m.setTo(to);
         m.setOrderInRound(orderInRound);
         m.setPlayerName(playerName);
-        m.setCheckpointCnt(checkpointCnt);
         return movementRepo.save(m);
     }
 
@@ -106,7 +105,7 @@ public class MovementService {
                 steps.add(new StructuredMovementStepDTO(
                         cmd,
                         m.getOrderInRound(),
-                        m.getCheckpointCnt(),
+                        player.getNextCheckpoint(),
                         headingAfter,
                         effects,
                         new PositionDTO(fromX, fromY),
