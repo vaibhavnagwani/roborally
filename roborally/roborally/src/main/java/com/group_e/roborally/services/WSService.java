@@ -1,8 +1,5 @@
 package com.group_e.roborally.services;
 
-import com.group_e.roborally.dtos.EnergyCubeEvent;
-import com.group_e.roborally.dtos.GameEvent;
-import com.group_e.roborally.dtos.RoundEvent;
 import com.group_e.roborally.dtos.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;

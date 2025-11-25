@@ -4,8 +4,11 @@ import com.group_e.roborally.dtos.PlayerMovementDTO;
 import com.group_e.roborally.dtos.PositionTransitionDTO;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.*;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -33,6 +36,8 @@ public class BoardElementPositionService {
     private BoardElementService boardElementService;
     @Autowired
     private PlayerPositionService playerPositionService;
+    @Autowired
+    private PlayerMatRepo playerMatRepo;
 
     public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, int step) {
         BoardElement element = previousPosition.getBoardElement();
@@ -82,54 +87,75 @@ public class BoardElementPositionService {
         return result;
     }
 
-    // @Transactional
-    // Activation phase
+    @Transactional
     public BoardElementPosition executeCardForAPlayerInRound(PlayerMat playerMat, UUID roundId, int cardIndex, Game game, BoardElementPosition previousPosition) {
-        /*
-            This method executes the card command for the player, both from the playerMat. Returns the
-            BoardElementPosition after the movement according to the card.
-        */
+
+        playerMat = playerMatRepo.findById(playerMat.getMatId()).orElseThrow();
+
         Player player = playerMat.getPlayer();
         if (player == null) throw new IllegalArgumentException("playerMat has no player");
-        UUID playerId = player.getId();
 
-        Round round = game.getRounds().stream().filter(r -> r.getId().equals(roundId)).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Round not found: " + roundId));
+        Round round = playerMat.getRound();
 
         int currentRoundNo = round.getRoundNumber();
         String playerName = player.getName();
+
+//        List<Command> registers = playerMatService.getRegistersForMat(playerMat.getMatId());
         List<Command> registers = playerMat.getProgramRegisters();
+
+
+        System.out.println("ENTITY REGISTERS: " + playerMat.getProgramRegisters());
+        System.out.println("DB REGISTERS: " + playerMatRepo.findRegistersByMatId(playerMat.getMatId()));
+
+
+        // Fallback to DB if needed
+        if (registers.isEmpty()) {
+            registers = playerMatService.getRegistersForMat(playerMat.getMatId());
+        }
+
+        // *** HARD GUARD ***
+        if (cardIndex >= registers.size()) {
+            // No more commands for this player – nothing to execute for this step.
+            // Just keep them where they are.
+            return previousPosition;
+        }
+
         Command cmd = registers.get(cardIndex);
-
         int stepNumber = cardIndex + 1;
-        BoardElementPosition newPosition;
 
+        BoardElementPosition newPosition = previousPosition;
+
+
+        if (cmd == Command.AGAIN){
+            if(cardIndex-1 < 0)return newPosition;
+            cmd = registers.get(cardIndex-1);
+        }
         if (cmd == Command.LEFT) {
             player.setHeading(player.getHeading().prev());
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(),currentRoundNo, stepNumber);
         } else if (cmd == Command.RIGHT) {
             player.setHeading(player.getHeading().next());
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
-        } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD || cmd == Command.FF_FORWARD) {
-            int movementSteps = 1;
-            if (cmd == Command.FAST_FORWARD) movementSteps = 2; // existing FAST_FORWARD kept as 2-step
-            else movementSteps = 3; // new 3-step fast-forward
+        } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD || cmd == Command.FF_FORWARD || cmd == Command.MOVE_BACKWARD) {
+            int movementSteps;
+            if (cmd == Command.FORWARD) movementSteps = 1;
+            else if (cmd == Command.FAST_FORWARD) movementSteps = 2; // existing FAST_FORWARD kept as 2-step
+            else if (cmd == Command.FF_FORWARD) movementSteps = 3; // new 3-step fast-forward
+            else movementSteps = -1;
             Space targetSpace = computeTargetSpaceForPlayer(player, game.getBoard(), movementSteps, previousPosition);
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber);
         } else {        // added else block so that it is easier for future command additions
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber);
         }
-
-        Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName);
-        round.getMovements().add(movement);
+        if(newPosition != previousPosition) {
+            Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName);
+            round.getMovements().add(movement);
+        }
         return newPosition;
     }
 
     private Space computeTargetSpaceForPlayer(Player player, Board board, int movementSteps, BoardElementPosition previousPos) {
-    /*
-        Computes the new space for a player after movement.
-        If the player falls off or into a pit, triggers a reboot.
-    */
+
         int startX = previousPos.getSpace().getX();
         int startY = previousPos.getSpace().getY();
 
@@ -219,7 +245,7 @@ public class BoardElementPositionService {
                 boardElementPositionRepo.findAllByBoard_IdAndBoardElement_Type(boardId, "gear")
                         .stream().filter(pos -> {
                             Gear g = (Gear) pos.getBoardElement();
-                            return g.getAssignedPlayer().getId().equals(playerId);
+                            return g.getPlayerId().equals(playerId);
                         }).findFirst().orElseThrow(() -> new IllegalStateException("Player has no assigned gear"));
         return gearPos.getSpace();
     }
@@ -252,7 +278,7 @@ public class BoardElementPositionService {
         var boardElementPosition = new BoardElementPosition(element, finalSpace, roundNo, stepNumber, board);
         boardElementPositionRepo.save(boardElementPosition);
         board.addPosition(boardElementPosition);
-        boardRepo.save(board);
+//        boardRepo.save(board);
 
         return boardElementPosition;
     }
