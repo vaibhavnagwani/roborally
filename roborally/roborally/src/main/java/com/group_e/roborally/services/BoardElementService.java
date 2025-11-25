@@ -86,4 +86,5 @@ public class BoardElementService {
         var boardElementPosition = board.getPositions().stream().filter(e -> e.getSpace().getX() == spacex && e.getSpace().getY() == spacey).findFirst();
         return boardElementPosition.get().getBoardElement();
     }
+
 }

@@ -101,4 +101,11 @@ public class BoardService {
 //        spaceRepo.save(neededSpace);
         boardRepo.save(board);
     }
+
+    public void setCheckpointSpaceOnPosition(Board board, int x, int y) {
+        var neededSpace = board.getSpaces().stream().filter(s -> s.getX() == x && s.getY() == y).findFirst().orElse(null);
+        neededSpace.setSpaceType(SpaceType.CHECKPOINT);
+//        spaceRepo.save(neededSpace);
+        boardRepo.save(board);
+    }
 }
