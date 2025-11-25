@@ -35,6 +35,7 @@ public class RespawnSteps {
     private Player activePlayer;
     User host;
     User guest;
+    List<Command> cards;
 
     @Given("a game exists with {int} players, a reboot token, 2 gears and a pit")
     public void a_game_exists_with_players_and_board_elements(Integer numberOfPlayers) {
@@ -99,14 +100,14 @@ public class RespawnSteps {
     @And("each player has {int} cards")
     public void eachPlayerHasCards(int cardCount) {
         //hardcoding the card sequence that leads to falling/rebooting in tests
-        List<Command> cards = List.of(
+        cards = List.of(
                 Command.FAST_FORWARD,
                 Command.FORWARD,
                 Command.RIGHT,
                 Command.FAST_FORWARD,
                 Command.LEFT
         );
-        playerMatService.setSelectedCards(activePlayer.getId(), round, cards);
+        playerMatService.setSelectedCards(activePlayer.getId(), round.getId(), cards);
     }
 
     @And("the game is in the Activation phase")
@@ -132,7 +133,7 @@ public class RespawnSteps {
         activePlayer.setHeading(Heading.EAST);
         playerService.savePlayer(activePlayer);
         boardElementPositionService.executeCardForAPlayerInRound(
-                playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round),
+                playerMatService.setSelectedCards(activePlayer.getId(), round.getId(), cards),
                 round.getId(), 0, game, playerPos);
     }
 
@@ -162,7 +163,7 @@ public class RespawnSteps {
         activePlayer.setHeading(Heading.WEST);
         playerService.savePlayer(activePlayer);
         boardElementPositionService.executeCardForAPlayerInRound(
-                playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round),
+                playerMatService.setSelectedCards(activePlayer.getId(), round.getId(), cards),
                 round.getId(), 0, game, playerPos);
     }
 
@@ -191,7 +192,7 @@ public class RespawnSteps {
         activePlayer.setHeading(Heading.EAST);
         playerService.savePlayer(activePlayer);
         boardElementPositionService.executeCardForAPlayerInRound(
-                playerMatService.createMatForRoundIfNotExists(activePlayer.getId(), round),
+                playerMatService.setSelectedCards(activePlayer.getId(), round.getId(), cards),
                 round.getId(), 0, game, playerPos);
     }
 

@@ -1,10 +1,6 @@
 package com.group_e.roborally.services;
 
-import com.group_e.roborally.dtos.EnergyCubeEvent;
-import com.group_e.roborally.dtos.GameEvent;
-import com.group_e.roborally.dtos.GameListEvent;
-import com.group_e.roborally.dtos.PlayerJoinedEvent;
-import com.group_e.roborally.dtos.RoundEvent;
+import com.group_e.roborally.dtos.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
@@ -12,6 +8,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import java.util.List;
 
 @Service
 public class WSService {
@@ -74,6 +71,25 @@ public class WSService {
         msg.convertAndSend("/topic/"+gameId+"/energy-cube/", event);
     }
 
+    public void checkpointCollected(UUID gameId, UUID checkpointId, UUID playerId) {
+        CheckpointEvent event = new CheckpointEvent(
+                "CHECKPOINT_COLLECTED_EVENT",
+                gameId.toString(),
+                checkpointId.toString(),
+                playerId.toString()
+        );
+        msg.convertAndSend("/topic/"+gameId+"/checkpoint/", event);
+    }
+
+    public void winnerSelected(UUID gameId, String winners) {
+        WinnerEvent event = new WinnerEvent(
+                "WINNER_SELECTED",
+                gameId.toString(),
+                winners
+        );
+        msg.convertAndSend("/topic/"+gameId+"/winner/", event);
+    }
+
     // ---- Global game list events ----
     public void gameCreated(UUID gameId, String gameName, int maxPlayers, String ownerName) {
         GameListEvent event = new GameListEvent(
@@ -113,4 +129,31 @@ public class WSService {
         );
         msg.convertAndSend("/topic/games", event);
     }
+
+    public void playerKickedFromLobby(UUID lobbyId, UUID playerId) {
+        GameEvent event = new GameEvent(
+                "PLAYER_KICKED_FROM_LOBBY",
+                lobbyId.toString(),
+                Map.of(
+                        "playerId", playerId.toString()
+                ),
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/"+lobbyId+"/lobby/", event);
+    }
+
+
+    public void playerFinishedProgramming(UUID gameId, UUID playerId, String userName) {
+        GameEvent event = new GameEvent(
+                "PLAYER_FINISHED_PROGRAMMING",
+                gameId.toString(),
+                Map.of(
+                        "playerId", playerId.toString(),
+                        "userName", userName
+                ),
+                Instant.now()
+        );
+        msg.convertAndSend("/topic/" + gameId + "/programming/", event);
+    }
+
 }

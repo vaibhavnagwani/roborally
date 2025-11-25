@@ -1,21 +1,23 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard } from "@/services/cardService"
 import { LobbyView, GameView } from "./components"
 import { getSession } from "@/app/services/auth"
 import type { UserSession } from "@/types/api"
-import { useRouter, useParams } from "next/navigation"
+import { useRouter, useParams, useSearchParams } from "next/navigation"
 import { boardService } from "@/services/boardService"
 import { Board, BoardPlayer } from "@/types/api"
 import { wsClient } from "@/app/services/websocket/wsClient"
 import { gameService } from "@/services/gameService"
 import { roundService } from "@/services/roundService"
 import { useRoundEvents, useLobbyEvents } from "@/app/hooks"
+import { getReturnUrl, clearReturnUrl } from "@/app/services/returnUrlService"
 
 export default function Gamify() {
   const params = useParams()
+  const searchParams = useSearchParams()
   const routeGameId = (params?.id as string) ?? defaultGameVariable.gameId
   const [loading, setLoading] = useState(true)
   const [displayCards, setDisplayCards] = useState(true)
@@ -30,6 +32,7 @@ export default function Gamify() {
   const [currentPhase, setCurrentPhase] = useState<string | null>(null)
   const [phaseNotification, setPhaseNotification] = useState<string | null>(null)
   const [lobbyNotification, setLobbyNotification] = useState<string | null>(null)
+  const [hasAttemptedAutoJoin, setHasAttemptedAutoJoin] = useState(false)
   const router = useRouter()
 
   // Narrower helper for WebSocket payloads used on this page
@@ -38,10 +41,10 @@ export default function Gamify() {
   }
 
   // Show a temporary notification message
-  const showLobbyNotification = (message: string, duration: number = 3000) => {
+  const showLobbyNotification = useCallback((message: string, duration: number = 3000) => {
     setLobbyNotification(message)
     setTimeout(() => setLobbyNotification(null), duration)
-  }
+  }, [])
 
   // WebSocket connexion (once)
   useEffect(() => {
@@ -91,14 +94,14 @@ export default function Gamify() {
   }, [routeGameId, user, board])
 
   // Refresh board data and update player list
-  const refreshBoardData = async () => {
+  const refreshBoardData = useCallback(async () => {
     try {
       const data = await boardService.getBoard({ gameId: routeGameId })
-      
+
       const gamePlayers: BoardPlayer[] = data.players ?? []
       const playersFromBoard: BoardPlayer[] = []
       const spaces = data.spaces || []
-      
+
       for (const s of spaces) {
         const els = Array.isArray(s.elements) ? s.elements : []
         const player = els.find(e => e.type === 'player')
@@ -106,14 +109,14 @@ export default function Gamify() {
           const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
           if (gp) {
             const direction = player.heading ?? 'SOUTH'
-            playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+            playersFromBoard.push({ ...gp, id: player.id, heading: direction, checkpointsPassed: player.checkpointsPassed ?? 0 })
           }
         }
       }
 
       setBoard(data)
       setPlayers(playersFromBoard)
-      
+
       // Update active player if current user is still in the game
       if (user) {
         const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
@@ -124,7 +127,7 @@ export default function Gamify() {
     } catch (error) {
       console.error('Failed to refresh board data:', error)
     }
-  }
+  }, [routeGameId, user])
 
   // Handle lobby events - centralized in page.tsx
   const handleLobbyEvent = async (event: { type: string; payload?: { username?: string; status?: string } }) => {
@@ -136,7 +139,7 @@ export default function Gamify() {
 
       // Add a small delay to ensure database transaction is committed
       await new Promise(resolve => setTimeout(resolve, 300))
-      
+
       await refreshBoardData()
     } else if (event.type === 'GAME_STATUS_CHANGED') {
       // Game status changed - will be handled by the game event subscription
@@ -179,7 +182,7 @@ export default function Gamify() {
               const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
               if (gp) {
                 const direction = player.heading ?? 'SOUTH'
-                playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+                playersFromBoard.push({ ...gp, id: player.id, heading: direction, checkpointsPassed: player.checkpointsPassed ?? 0 })
               }
             }
           }
@@ -195,6 +198,87 @@ export default function Gamify() {
   useEffect(() => {
     setUser(getSession())
   }, [])
+
+  // Auto-join logic when user arrives via invite
+  useEffect(() => {
+    if (user === undefined || !user || !board || hasAttemptedAutoJoin) return
+    if (board.status !== 'LOBBY') return
+
+    // Check if user came via invite link
+    const checkInviteIntent = (): boolean => {
+      if (typeof window === 'undefined') return false
+      // Check query param
+      const inviteParam = searchParams.get('invite')
+      if (inviteParam === 'true') return true
+      // Check sessionStorage for invite URL
+      const storedReturnUrl = getReturnUrl(null, '')
+      if (storedReturnUrl && storedReturnUrl.includes('/invite')) return true
+      return false
+    }
+
+    // Clear invite flag from URL and sessionStorage
+    const clearInviteFlag = () => {
+      if (typeof window !== 'undefined') {
+        clearReturnUrl()
+        // Remove invite param from URL without reload
+        const url = new URL(window.location.href)
+        url.searchParams.delete('invite')
+        window.history.replaceState({}, '', url.toString())
+      }
+    }
+
+    const isInvite = checkInviteIntent()
+    if (!isInvite) return
+
+    // Check if user is already in the game
+    const userInGame = players.some((p) => p.user?.id === user.user.id)
+    if (userInGame) {
+      clearInviteFlag()
+      return
+    }
+
+    // Attempt to auto-join
+    const attemptAutoJoin = async () => {
+      setHasAttemptedAutoJoin(true)
+      
+      try {
+        // Get available colors
+        const availableColours = await gameService.listColours({ gameId: routeGameId })
+        
+        if (availableColours.length === 0) {
+          showLobbyNotification('Game is full. Cannot join.', 5000)
+          clearInviteFlag()
+          return
+        }
+
+        // Pick a random available color
+        const randomColour = availableColours[Math.floor(Math.random() * availableColours.length)]
+        
+        // Join the game
+        const res = await gameService.join({
+          userId: user.user.id,
+          gameId: routeGameId,
+          colour: randomColour,
+        })
+
+        if (res.status === 200) {
+          showLobbyNotification('Successfully joined the game!', 3000)
+          // Refresh board data to show the new player
+          await refreshBoardData()
+        } else {
+          showLobbyNotification(`Failed to join game: ${res.message || 'unknown error'}`, 5000)
+        }
+      } catch (error) {
+        console.error('Auto-join failed:', error)
+        const errorMessage = error instanceof Error ? error.message : 'Failed to join game'
+        showLobbyNotification(errorMessage, 5000)
+      } finally {
+        clearInviteFlag()
+      }
+    }
+
+    attemptAutoJoin()
+  }, [user, board, players, routeGameId, hasAttemptedAutoJoin, searchParams, refreshBoardData, showLobbyNotification])
 
   // Initialize player hands when component mounts
   useEffect(() => {
@@ -226,11 +310,10 @@ export default function Gamify() {
             const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
             if (gp) {
               const direction = player.heading ?? 'SOUTH'
-              playersFromBoard.push({ ...gp, id: player.id, heading: direction })
+              playersFromBoard.push({ ...gp, id: player.id, heading: direction, checkpointsPassed: player.checkpointsPassed ?? 0 })
             }
           }
         }
-
 
         setPlayers(playersFromBoard)
 

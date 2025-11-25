@@ -14,16 +14,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
-import static com.group_e.roborally.model.Colour.RED;
+import static com.group_e.roborally.model.Colour.YELLOW;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@Transactional
 public class LobbySteps {
-
-
-    private User host;
 
     @Autowired
     private UserService userService;
@@ -34,12 +33,15 @@ public class LobbySteps {
     @Autowired
     private LobbyService lobbyService;
 
-    Game game;
-    User guest;
+    private User host;
+    private User guest;
+    private Game game;
+    private Player playerToKick;
+    private List<Player> players;
+
     @Given("a registered user with name {string}")
     public void aRegisteredUserWithNickname(String arg0) {
         host = userService.createUser("hostuser", "hashedPassword123", arg0);
-
     }
 
     @And("a registered user with name different name {string}")
@@ -47,49 +49,68 @@ public class LobbySteps {
         guest = userService.createUser("guestuser", "hashedPassword123", arg0);
     }
 
-    @When("I create a new game with the name {string}")
+    @When("I create a new game with the name {string}")  // ✅ Only ONE annotation
     public void iCreateANewGame(String arg0) {
         game = gameService.createGame(host.getId(), arg0, 4, BoardType.RISKY_CROSSING);
     }
 
     @Then("The lobby is created with given host name {string}")
     public void theLobbyIsCreatedWithGivenHostName(String arg0) {
-
+        game = gameService.getGameById(game.getId());
         UUID lobbyId = game.getLobby().getId();
         assertNotNull(lobbyId, "Lobby should exist in game");
-
     }
 
-    @When("a user with name {string} joins the game lobby with name {string}")
-    @Transactional
+    @And("a user with name {string} joins the game lobby with name {string}")
     public void aUserWithNameJoinsTheGameLobbyWithName(String arg0, String arg1) {
-        Game managedGame = gameService.getGameById(this.game.getId());
-        List<Colour> availableColours = gameService.getAvailableColours(managedGame);
-        var pickedColour = availableColours.stream().findFirst().get();
-        gameService.joinGame(guest, managedGame, pickedColour);
-        // Refresh the local 'game' instance to reflect the changes for subsequent steps
-        this.game = gameService.getGameById(this.game.getId());
-
+        gameService.joinGame(guest, game, YELLOW);
+        game = gameService.getGameById(game.getId());
     }
 
     @Then("The lobby has {int} players")
     public void theLobbyHasPlayers(int arg0) {
-        //int playerCount = lobbyService.getPlayersInLobby(game.getLobby().getId()).size();
+        game = gameService.getGameById(game.getId());
         List<Player> players = game.getLobby().getPlayers();
         assertEquals(arg0, players.size(), "Lobby should have the correct number of players");
     }
 
+    @When("I kick the user with name {string} from the game lobby with name {string}")
+    public void iKickTheUserWithNameFromTheGameLobbyWithName(String userName, String gameName) {
+        game = gameService.getGameById(game.getId());
+
+        Lobby lobby = game.getLobby();
+        players = lobby.getPlayers();
+
+        playerToKick = players.stream()
+                .filter(player -> player.getUser().getUsername().equals(userName))
+                .findFirst()
+                .orElse(null);
+
+        assertNotNull(playerToKick, "Player should exist in lobby");
+
+        lobbyService.kickPlayerFromLobby(lobby.getId(), playerToKick.getId());
 
 
+    }
 
+    @Then("The player has been kicked and the lobby has {int} player")
+    public void thePlayerHasBeenKickedAndTheLobbyHasPlayer(int expectedCount) {
+       // game = Optional.ofNullable(gameService.getGameById(game.get().getId()));
+
+        boolean playerStillExists = game.getLobby().getPlayers().stream()
+                .anyMatch(player -> player.getUser().getUsername().equals(playerToKick.getUser().getUsername()));
+
+        assertFalse(playerStillExists, "Player should have been kicked from the lobby");
+
+        int playerCount = game.getLobby().getPlayers().size();
+        assertEquals(expectedCount, playerCount,
+                "Lobby should have " + expectedCount + " player(s)");
+    }
 
     @After
-    @Transactional
     public void removeNewlyCreatedUser() {
-        // Clean up the game first to avoid constraint violations
         if (game != null) {
             try {
-                // Refresh the game entity to get the latest version before deleting
                 Game gameToDelete = gameService.getGameById(game.getId());
                 if (gameToDelete != null) {
                     gameService.deleteGame(gameToDelete);
@@ -101,7 +122,6 @@ public class LobbySteps {
             }
         }
 
-        // Clean up users
         if (host != null) {
             userService.removeUser(host);
             host = null;
@@ -111,7 +131,4 @@ public class LobbySteps {
             guest = null;
         }
     }
-
-
-
 }

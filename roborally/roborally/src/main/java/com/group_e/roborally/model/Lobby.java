@@ -22,7 +22,7 @@ public class Lobby {
     @Enumerated(EnumType.STRING)
     private LobbyStatus status = LobbyStatus.WAITING;
 
-    @OneToMany(mappedBy = "lobby", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "lobby", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     private List<Player> players = new ArrayList<>();
     private int maxPlayers = 6;
 
