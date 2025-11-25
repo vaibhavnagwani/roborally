@@ -900,7 +900,19 @@ components:
         checkpointCnt:
           type: integer
           format: int32
-          example: 0
+          example: 1
+        heading:
+          type: string
+          description: Heading *after* this step was executed
+          example: "NORTH"
+        effects:
+          type: array
+          items:
+            type: string
+          description: List of movement/board effects (e.g., rotations, conveyor belts, pits)
+          example:
+            - "NORTH --> EAST"
+            - "Stepped on a Conveyor Belt: 3,5"
         from:
           $ref: "#/components/schemas/PositionDTO"
         to:
