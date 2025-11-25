@@ -4,11 +4,14 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.OneToOne;
 
+import java.util.UUID;
+
 @Entity
 public class Gear extends BoardElement{
 
     @OneToOne(fetch = FetchType.EAGER)
     private Player assignedPlayer;
+    private UUID playerId;
 
 //    private Colour colour;
 
@@ -22,5 +25,14 @@ public class Gear extends BoardElement{
 
     public void setAssignedPlayer(Player assignedPlayer) {
         this.assignedPlayer = assignedPlayer;
+        this.playerId = assignedPlayer.getId();
+    }
+
+    public UUID getPlayerId() {
+        return playerId;
+    }
+
+    public void setPlayerId(UUID playerId) {
+        this.playerId = playerId;
     }
 }

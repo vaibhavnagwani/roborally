@@ -1,16 +1,20 @@
 package com.group_e.roborally.services;
 
+import com.group_e.roborally.dtos.responses.ActivationEvent;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.GameRepo;
+import com.group_e.roborally.repositories.PlayerMatRepo;
 import com.group_e.roborally.repositories.RoundRepo;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
+
 @Service
 public class RoundService {
 
@@ -28,9 +32,15 @@ public class RoundService {
     @Autowired
     private GameService gameService;
 
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Autowired
     private WSService wsService;
+    @Autowired
+    private PlayerMatRepo playerMatRepo;
+    @Autowired
+    private ApplicationEventPublisher applicationEventPublisher;
 
 
     public Round createRound(UUID gameId) {
@@ -59,13 +69,27 @@ public class RoundService {
         wsService.roundPhaseChanged(gameId, round.getId(), phase.toString());
     }
 
-
-
-
-
     public Round getActiveRound(UUID gameId) {
         return roundRepo.findTopByGame_IdAndActiveTrueOrderByRoundNumberDesc(gameId)
                 .orElseThrow(() -> new IllegalStateException("No active round for game " + gameId));
+    }
+
+    @Transactional
+    public void updatePhase(UUID roundId, Phase phase) {
+        Round round = roundRepo.findById(roundId).orElseThrow();
+        round.setPhase(phase);
+    }
+
+    @Transactional
+    public void lockAllMats(UUID roundId) {
+        Round round = roundRepo.findById(roundId).orElseThrow();
+        round.getPlayerMats().forEach(m -> m.setLocked(true));
+    }
+
+    @Transactional
+    public void addMatToRound(UUID roundId, PlayerMat mat) {
+        Round round = roundRepo.findById(roundId).orElseThrow();
+        round.addPlayerMat(mat);
     }
 
 
@@ -89,7 +113,11 @@ public class RoundService {
             throw new RuntimeException("No active round for this game");
 
         // Set selected cards and mark as submitted
-        PlayerMat playerMat = playerMatService.setSelectedCards(playerId, activeRound, selectedCards);
+        PlayerMat playerMat = playerMatService.setSelectedCards(playerId, activeRound.getId(), selectedCards);
+
+        if(!activeRound.getPlayerMats().contains(playerMat)){
+            addMatToRound(activeRound.getId(), playerMat);
+        }
 
         var allPlayers = gameService.getAllPlayersInGame(gameId);
         var allMats = playerMatService.getAllMatsForRound(activeRound);
@@ -101,7 +129,6 @@ public class RoundService {
                 player.getUser().getUsername()
         );
 
-
         // when a player submits, there we create a playerMat and then set
         // the cards and submitted=true
         // allMats.size() == allPlayers.size(); we make sure each player has a mat
@@ -109,9 +136,8 @@ public class RoundService {
         boolean everyoneSubmitted = allMats.stream().allMatch(PlayerMat::isSubmitted);
 
         if (sameCount && everyoneSubmitted) {
-            setRoundPhase(gameId, activeRound.getId(), Phase.ACTIVATION);
-            allMats.forEach(m -> m.setLocked(true));
-            startActivationPhase(gameId, allPlayers);
+            lockAllMats(activeRound.getId());
+            startActivationPhase(gameId, gameService.getAllPlayersInGame(gameId), activeRound);
         }
 
     }
@@ -119,19 +145,21 @@ public class RoundService {
     public Round getRoundById(UUID roundId) {
         return roundRepo.findById(roundId).get();
     }
+    @Transactional
     public void endRound(Round round) {
+        round = roundRepo.findById(round.getId()).orElseThrow();
         round.setActive(false);
-        roundRepo.save(round);
+        wsService.roundPhaseChanged(round.getGame().getId(), round.getId(), round.getPhase().toString());
+
     }
 
-
-    //    @Transactional
-    public void startActivationPhase(UUID gameId, List<Player> allPLayersInGame) {
+    @Transactional
+    public void startActivationPhase(UUID gameId, List<Player> allPLayersInGame, Round activeRound) {
         Game game = gameRepo.findById(gameId)
                 .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));
 
-        Round latestRound = game.getRounds() == null || game.getRounds().isEmpty()
-                ? null : game.getRounds().getLast();
+        Round latestRound = roundRepo.findById(activeRound.getId()).orElseThrow();
+        List<PlayerMat> allPlayerMats = playerMatRepo.findByRound_Id(latestRound.getId());
 
         if (latestRound == null)
             throw new RuntimeException("No rounds found for game: " + gameId);
@@ -139,23 +167,24 @@ public class RoundService {
         if (!latestRound.isActive())
             throw new RuntimeException("Latest round is not active");
 
-        latestRound.setPhase(Phase.ACTIVATION);
+        updatePhase(latestRound.getId(), Phase.ACTIVATION);
 
         List<Player> players = allPLayersInGame;
-        List<PlayerMat> allPlayerMats = playerMatService.getPlayerMatsForRound(latestRound.getId());
+
+        if (allPlayerMats.size() != players.size()){
+            throw new RuntimeException("Player mats do not match");
+        }
 
         Round previousRound = game.getRounds().size() > 1
                 ? game.getRounds().get(game.getRounds().size() - 2)
                 : null;
-
 
         for (int cardNumber = 0; cardNumber < 5; cardNumber++) {
             for (Player player : players) {
                 UUID playerId = player.getId();
                 PlayerMat mat = allPlayerMats.stream()
                         .filter(pm -> pm.getPlayer().getId().equals(playerId))
-                        .findFirst()
-                        .orElse(playerMatService.createMatForRoundIfNotExists(playerId, latestRound));
+                        .findFirst().get();
 
                 UUID roundIdToUse = latestRound.getId();
 
@@ -163,6 +192,8 @@ public class RoundService {
                 if (cardNumber == 0 && previousRound != null) {
                     roundIdToUse = previousRound.getId();
                 }
+
+
 
                 BoardElementPosition previousPos =
                         boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, roundIdToUse);
@@ -174,6 +205,11 @@ public class RoundService {
             }
         }
         endRound(latestRound);
+    }
+
+    public List<Round> getGameRounds(UUID gameId) {
+        var gameRounds = roundRepo.findAll().stream().filter(round -> round.getGame().getId().equals(gameId)).toList();
+        return gameRounds;
     }
 
 

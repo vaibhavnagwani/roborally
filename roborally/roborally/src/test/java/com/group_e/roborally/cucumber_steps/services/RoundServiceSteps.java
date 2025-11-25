@@ -96,7 +96,6 @@ public class RoundServiceSteps {
     }
 
     @After
-    @Transactional
     public void cleanUp(){
         if ( host != null) {
             userService.removeUser(host);
