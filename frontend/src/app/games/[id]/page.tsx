@@ -226,7 +226,7 @@ export default function Gamify() {
             const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
             if (gp) {
               const direction = player.heading ?? 'SOUTH'
-              playersFromBoard.push({ ...gp, id: player.id, heading: direction, checkpointsPassed: 1 })
+              playersFromBoard.push({ ...gp, id: player.id, heading: direction, checkpointsPassed: player.checkpointsPassed ?? 0 })
             }
           }
         }
