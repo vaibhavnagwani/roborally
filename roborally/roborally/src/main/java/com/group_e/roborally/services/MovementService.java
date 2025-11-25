@@ -9,10 +9,14 @@ import com.group_e.roborally.repositories.RoundRepo;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.group_e.roborally.dtos.StructuredPlayerMovementDTO;
+import com.group_e.roborally.dtos.StructuredMovementStepDTO;
+import com.group_e.roborally.dtos.PositionDTO;
+import com.group_e.roborally.model.BoardElement;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
 import java.util.Comparator;
@@ -44,49 +48,51 @@ public class MovementService {
         return movementRepo.save(m);
     }
 
-    public Map<String, Object> getStructuredMovementsByRoundNumber() {
-        int latestRoundNumber = roundRepo.findAll().stream()
-                .mapToInt(Round::getRoundNumber)
-                .max()
-                .orElse(0);
+    public List<StructuredPlayerMovementDTO> structuredPlayerMovement(UUID roundId) {
 
-        List<Movement> allMovements = movementRepo.findAll().stream()
-                .filter(m -> m.getRound() != null && m.getRound().getRoundNumber() == latestRoundNumber)
+        // 1. Fetch all movements for this round, sorted by orderInRound
+        List<Movement> allMovementsInRound = movementRepo.findAll().stream()
+                .filter(m -> m.getRound().getId().equals(roundId))
                 .sorted(Comparator.comparingInt(Movement::getOrderInRound))
                 .toList();
 
-        Map<String, List<Map<String, Object>>> playerMovements = allMovements.stream()
-                .collect(Collectors.groupingBy(
-                        Movement::getPlayerName,
-                        LinkedHashMap::new,
-                        Collectors.mapping(m -> {
-                            Map<String, Object> info = new LinkedHashMap<>();
-                            info.put("command", m.getCommand());
-                            info.put("stepNumber", m.getOrderInRound());
-                            info.put("checkpointCnt", m.getCheckpointCnt());
+        // 2. Group movements by player (BoardElement)
+        Map<BoardElement, List<Movement>> movementsByPlayer =
+                allMovementsInRound.stream()
+                        .collect(Collectors.groupingBy(m -> m.getFrom().getBoardElement()));
 
-                            if (m.getFrom() != null && m.getFrom().getSpace() != null) {
-                                info.put("from", Map.of(
-                                        "x", m.getFrom().getSpace().getX(),
-                                        "y", m.getFrom().getSpace().getY()
-                                ));
-                            }
+        // 3. Convert to DTOs
+        List<StructuredPlayerMovementDTO> result = new ArrayList<>();
 
-                            if (m.getTo() != null && m.getTo().getSpace() != null) {
-                                info.put("to", Map.of(
-                                        "x", m.getTo().getSpace().getX(),
-                                        "y", m.getTo().getSpace().getY()
-                                ));
-                            }
+        for (var entry : movementsByPlayer.entrySet()) {
 
-                            return info;
-                        }, Collectors.toList())
-                ));
+            BoardElement player = entry.getKey();
+            List<Movement> movements = entry.getValue();
 
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("roundNumber", latestRoundNumber);
-        result.put("playerCount", playerMovements.size());
-        result.put("players", playerMovements);
+            List<StructuredMovementStepDTO> steps = movements.stream()
+                    .map(m -> {
+
+                        // FROM position
+                        int fromX = m.getFrom().getSpace().getX();
+                        int fromY = m.getFrom().getSpace().getY();
+
+                        // TO position (fallback = FROM)
+                        int toX = m.getTo() != null ? m.getTo().getSpace().getX() : fromX;
+                        int toY = m.getTo() != null ? m.getTo().getSpace().getY() : fromY;
+
+                        return new StructuredMovementStepDTO(
+                                m.getCommand(),
+                                m.getOrderInRound(),
+                                m.getCheckpointCnt(),
+                                new PositionDTO(fromX, fromY),
+                                new PositionDTO(toX, toY)
+                        );
+                    })
+                    .toList();
+
+            result.add(new StructuredPlayerMovementDTO(player.getId(), steps));
+        }
+
         return result;
     }
 }
