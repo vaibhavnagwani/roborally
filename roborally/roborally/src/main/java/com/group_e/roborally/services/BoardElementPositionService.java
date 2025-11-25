@@ -1,20 +1,46 @@
 package com.group_e.roborally.services;
 
-import com.group_e.roborally.dtos.PlayerMovementDTO;
-import com.group_e.roborally.dtos.PositionTransitionDTO;
-import com.group_e.roborally.model.*;
-import com.group_e.roborally.repositories.*;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-import jakarta.transaction.Transactional;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
-
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
-import static com.group_e.roborally.model.Heading.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.group_e.roborally.dtos.PlayerMovementDTO;
+import com.group_e.roborally.dtos.PositionTransitionDTO;
+import com.group_e.roborally.model.Board;
+import com.group_e.roborally.model.BoardElement;
+import com.group_e.roborally.model.BoardElementPosition;
+import com.group_e.roborally.model.Command;
+import com.group_e.roborally.model.ConveyorBelt;
+import com.group_e.roborally.model.Game;
+import com.group_e.roborally.model.Gear;
+import com.group_e.roborally.model.Heading;
+import static com.group_e.roborally.model.Heading.EAST;
+import static com.group_e.roborally.model.Heading.NORTH;
+import static com.group_e.roborally.model.Heading.SOUTH;
+import static com.group_e.roborally.model.Heading.WEST;
+import com.group_e.roborally.model.Movement;
+import com.group_e.roborally.model.Pit;
+import com.group_e.roborally.model.Player;
+import com.group_e.roborally.model.PlayerMat;
+import com.group_e.roborally.model.Round;
+import com.group_e.roborally.model.Space;
+import com.group_e.roborally.model.SpaceType;
+import com.group_e.roborally.model.Wall;
+import com.group_e.roborally.repositories.BoardElementPositionRepo;
+import com.group_e.roborally.repositories.BoardRepo;
+import com.group_e.roborally.repositories.MovementRepo;
+import com.group_e.roborally.repositories.PlayerMatRepo;
+import com.group_e.roborally.repositories.RoundRepo;
+import com.group_e.roborally.repositories.SpaceRepo;
+
+import jakarta.transaction.Transactional;
 
 @Service
 public class BoardElementPositionService {
@@ -99,7 +125,6 @@ public class BoardElementPositionService {
 
         int currentRoundNo = round.getRoundNumber();
         String playerName = player.getName();
-        int checkpointCnt = player.getNextCheckpoint()-1;
 
 //        List<Command> registers = playerMatService.getRegistersForMat(playerMat.getMatId());
         List<Command> registers = playerMat.getProgramRegisters();
@@ -152,7 +177,7 @@ public class BoardElementPositionService {
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber);
         }
 
-        Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName, checkpointCnt);
+        Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName);
         round.getMovements().add(movement);
         return newPosition;
     }
