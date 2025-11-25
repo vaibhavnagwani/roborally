@@ -232,7 +232,7 @@ public class BoardFactoryService {
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.EAST_NORTH), 11, 1);
 
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.NORTH_NORTH), 11, 0);
-        addElement(board, new ConveyorBelt(ConveyorBeltDirection.NORTH_NORTH), 11, 1);
+//        addElement(board, new ConveyorBelt(ConveyorBeltDirection.NORTH_NORTH), 11, 1);
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.NORTH_NORTH), 11, 2);
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.NORTH_NORTH), 11, 3);
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.NORTH_NORTH), 11, 4);
@@ -242,7 +242,7 @@ public class BoardFactoryService {
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.SOUTH_SOUTH), 4, 5);
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.SOUTH_SOUTH), 4, 6);
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.SOUTH_SOUTH), 4, 7);
-        addElement(board, new ConveyorBelt(ConveyorBeltDirection.SOUTH_SOUTH), 4, 8);
+//        addElement(board, new ConveyorBelt(ConveyorBeltDirection.SOUTH_SOUTH), 4, 8);
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.SOUTH_SOUTH), 4, 9);
 
         addElement(board, new ConveyorBelt(ConveyorBeltDirection.WEST_SOUTH), 4, 8);
