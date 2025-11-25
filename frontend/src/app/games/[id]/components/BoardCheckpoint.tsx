@@ -1,15 +1,19 @@
+import { BoardPlayer } from "@/types/api"
+
 type CheckpointTileProps = {
     number?: number
+    activePlayer: BoardPlayer | null
 }
 
-export default function CheckpointTile({ number = 1 }: CheckpointTileProps) {
+export default function CheckpointTile({ number = 1, activePlayer }: CheckpointTileProps) {
+    const checkpointReached = activePlayer?.checkpointsPassed !== undefined && activePlayer.checkpointsPassed >= number
     return (
         <div
             style={{
                 width: 65,
                 height: 65,
                 padding: "var(--space-1)",
-                backgroundColor: "var(--color-accent-yellow)",
+                backgroundColor: checkpointReached ? "var(--color-accent-green)" : "var(--color-accent-yellow)",
                 border: "1px solid var(--color-border)",
                 display: "flex",
                 alignItems: "center",

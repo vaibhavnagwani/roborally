@@ -1,12 +1,12 @@
 "use client"
 
 import { Board, BoardPlayer, Colour } from "@/types/api"
-import { 
-  GameBoard, 
-  PlayerHand, 
-  RegisterArea, 
-  ExecuteButton, 
-  EndGameButton, 
+import {
+  GameBoard,
+  PlayerHand,
+  RegisterArea,
+  ExecuteButton,
+  EndGameButton,
   GameEndedModal,
   PhaseNotification,
   PhaseIndicator
@@ -92,6 +92,7 @@ export default function GameView({
             const name = p.name
             const color = p.color
             const isActive = activePlayer?.id === p.id
+            const checkpointsPassed = p.checkpointsPassed ?? 0
 
             return (
               <div
@@ -131,6 +132,18 @@ export default function GameView({
                     {name}
                     {isActive ? ` (You)` : null}
                   </div>
+                  <div
+                    style={{
+                      fontSize: "var(--text-sm)",
+                      color: "var(--color-accent-yellow)",
+                      marginTop: 4,
+                      whiteSpace: "nowrap",
+                      textOverflow: "ellipsis",
+                      overflow: "hidden",
+                    }}
+                  >
+                    Checkpoints Passed {checkpointsPassed}/2
+                  </div>
                 </div>
               </div>
             )
@@ -139,7 +152,7 @@ export default function GameView({
       </div>
 
       {/* Game Board */}
-      <GameBoard board={board} players={players} />
+      <GameBoard board={board} players={players} activePlayer={activePlayer} />
 
       {user && board && user.user.id === board.ownerId && board.status === "LOBBY" && players.length >= 2 && (
         <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
