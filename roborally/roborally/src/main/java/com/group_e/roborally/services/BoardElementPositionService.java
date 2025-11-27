@@ -123,7 +123,7 @@ public class BoardElementPositionService {
         Command cmd = registers.get(cardIndex);
         int stepNumber = cardIndex + 1;
 
-        BoardElementPosition newPosition;
+        BoardElementPosition newPosition = previousPosition;
 
         if (cmd == Command.AGAIN){
             if(cardIndex-1 < 0)return newPosition;
