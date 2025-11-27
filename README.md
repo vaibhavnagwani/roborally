@@ -1,152 +1,131 @@
-# RoboRally Monorepo
+# RoboRally
 
-Frontend (Next.js 15, React 19) + Backend (Spring Boot 3, Java 21)
+A digital implementation of the classic RoboRally board game. Players program robots to navigate a factory floor using command cards in this multiplayer web-based game.
+
+**Tech Stack:** Next.js 15 + React 19 (Frontend) | Spring Boot 3 + Java 21 (Backend) | PostgreSQL 16
+
+---
 
 ## Quickstart
-- Local compose (frontend+backend+db):
-  ```bash
-  docker compose up --build
-  ```
-  - Frontend: http://localhost:3000
-  - Backend: http://localhost:8080 (test endpoint: /api/test)
 
-- Frontend dev:
-  ```bash
-  cd frontend
-  npm install
-  npm run dev
-  ```
+### Full Stack (Docker Compose)
 
-- Backend tests:
-  ```bash
-  cd roborally/roborally
-  ./mvnw test
-  ```
+Start the entire application stack locally:
 
-## Environments
-- Staging (branch `dev`)
-  - Frontend: http://se2-e.compute.dtu.dk:8000
-  - Backend API: http://se2-e.compute.dtu.dk:8081
-- Production (branch `main`)
-  - Frontend: https://se2-e.compute.dtu.dk
-  - Backend API: https://se2-e.compute.dtu.dk:8080
+```bash
+docker compose up --build
+```
 
-## Security & Secrets
+- **Frontend:** http://localhost:3000
+- **Backend API:** http://localhost:8080
+- **Test endpoint:** http://localhost:8080/api/test
 
-⚠️ **Before deploying to staging or production**, you must configure secrets in GitLab CI/CD variables.
+### Frontend Development
 
-See **[Secrets Management Guide](docs/secrets-management.md)** for:
-- How to generate secure JWT secrets
-- Setting up GitLab CI/CD variables
-- Database credential management
-- Local development configuration
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend runs on http://localhost:3000
+
+### Backend Development
+
+```bash
+cd roborally/roborally
+./mvnw spring-boot:run
+```
+
+Backend runs on http://localhost:8080
+
+---
+
+## Testing
+
+RoboRally uses a comprehensive testing strategy with separated unit tests and Cucumber BDD integration tests.
+
+### Quick Test Commands
+
+```bash
+cd roborally/roborally
+
+# Run only unit tests (fast - ~7 seconds)
+./mvnw test
+
+# Run all tests: unit + Cucumber BDD (~2+ minutes, 70 scenarios)
+./mvnw verify
+
+# Run only tagged Cucumber tests for CI (~30 seconds, 4 scenarios)
+./mvnw verify -Dcucumber.filter.tags="@smoke or @critical"
+```
+
+**📖 For complete testing documentation, see [docs/testing.md](docs/testing.md)**
+
+---
+
+## Deployment
+
+### Environments
+
+**Staging** (branch: `dev`)
+- Frontend: http://se2-e.compute.dtu.dk:8000
+- Backend API: http://se2-e.compute.dtu.dk:8081
+
+**Production** (branch: `main`)
+- Frontend: https://se2-e.compute.dtu.dk
+- Backend API: https://se2-e.compute.dtu.dk:8080
+
+### Security & Secrets
+
+⚠️ **Before deploying**, configure secrets in GitLab CI/CD variables.
 
 **Required GitLab CI/CD Variables:**
 - `STAGING_JWT_SECRET`, `STAGING_DB_USER`, `STAGING_DB_PASSWORD`
 - `PRODUCTION_JWT_SECRET`, `PRODUCTION_DB_USER`, `PRODUCTION_DB_PASSWORD`
 
-## CI/CD
-- GitLab pipeline builds, scans, deploys, and smoke-tests.
-- Staging deploys from branch `dev`; Production deploys from branch `main`.
+**📖 See [docs/secrets-management.md](docs/secrets-management.md)** for detailed setup instructions.
 
-Docs:
-- **Secrets Management**: `docs/secrets-management.md` 🔒
-- Pipeline: `docs/pipeline.md`
-- Deployment (Ansible): `docs/deployment.md`
-- Architecture: `docs/architecture.md`
-- Branching policy: `docs/branching.md`
+### CI/CD Pipeline
+
+GitLab pipeline automatically builds, tests, scans, deploys, and runs smoke tests.
+- **Staging** deploys from `dev` branch
+- **Production** deploys from `main` branch
+
+**📖 See [docs/pipeline.md](docs/pipeline.md)** for pipeline details.
 
 ---
 
-# robo-rally-group-E
+## Documentation
 
+### Core Documentation
+- **[Testing Guide](docs/testing.md)** - Comprehensive testing strategy and commands
+- **[Architecture](docs/architecture.md)** - System architecture and design decisions
+- **[Deployment](docs/deployment.md)** - Ansible deployment configuration
+- **[Secrets Management](docs/secrets-management.md)** - Security and secrets configuration
+- **[Pipeline](docs/pipeline.md)** - CI/CD pipeline stages and configuration
+- **[Branching Policy](docs/branching.md)** - Git workflow and branching strategy
 
+### Additional Resources
+- **[Domain Model](docs/domainModel.png)** - Visual representation of domain entities
+- **[Game Playthrough Overview](docs/Game%20playthrough%20-%20overview.png)** - Game flow diagram
 
-## Getting started
+---
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+## Project Structure
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.gbar.dtu.dk/s243873/robo-rally-group-e.git
-git branch -M main
-git push -uf origin main
+.
+├── frontend/                    # Next.js React application
+├── roborally/roborally/        # Spring Boot backend application
+├── api/                        # API documentation and contracts
+├── docs/                       # Architecture and deployment docs
+├── infra/                      # Infrastructure and deployment configs
+└── docker-compose.yml          # Local development environment
 ```
 
-## Integrate with your tools
-
-- [ ] [Set up project integrations](https://gitlab.gbar.dtu.dk/s243873/robo-rally-group-e/-/settings/integrations)
-
-## Collaborate with your team
-
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+---
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+This project is developed as a university coursework project.
