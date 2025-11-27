@@ -82,6 +82,15 @@ backend:unit-test:
   stage: test
   image: maven:3.9-eclipse-temurin-21
   needs: [backend:install]
+  services:
+    - postgres:16-alpine
+  variables:
+    POSTGRES_DB: roborally_test
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/roborally_test
+    SPRING_DATASOURCE_USERNAME: postgres
+    SPRING_DATASOURCE_PASSWORD: postgres
   cache:
     key:
       files: [$BACKEND_DIR/pom.xml]
