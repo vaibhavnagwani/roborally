@@ -9,10 +9,6 @@ variables:
   # Security templates variables
   SAST_EXCLUDED_PATHS: "nginx/**,docs/**,specs/**,.github/**"
   DS_EXCLUDED_PATHS: "nginx/**,docs/**,specs/**,.github/**"
-  # TODO(ci): Temporary toggle to skip backend unit tests while stabilizing tests.
-  # Re-enable by setting project/group variable DISABLE_BACKEND_TESTS=false in GitLab,
-  # or by removing this toggle and the skip rule in backend:test below.
-  DISABLE_BACKEND_TESTS: "true"
 
 # ---------- Prepare ----------
 backend:install:
@@ -82,7 +78,7 @@ backend:compile:
     - mvn $MAVEN_CLI_OPTS -DskipTests compile
 
 # ---------- Tests ----------
-backend:test:
+backend:unit-test:
   stage: test
   image: maven:3.9-eclipse-temurin-21
   needs: [backend:install]
@@ -90,20 +86,46 @@ backend:test:
     key:
       files: [$BACKEND_DIR/pom.xml]
     paths: [.m2/repository]
-  # TODO(ci): Remove this skip rule once backend tests are fixed. To re-enable
-  # immediately without code changes, set DISABLE_BACKEND_TESTS=false in CI variables.
-  rules:
-    - if: '$DISABLE_BACKEND_TESTS == "true"'
-      when: never
-    - when: on_success
   script:
     - cd "$BACKEND_DIR"
     - mvn $MAVEN_CLI_OPTS test
   artifacts:
     when: always
-    expire_in: 7 days
+    expire_in: 30 days
+    paths:
+      - $BACKEND_DIR/target/surefire-reports/
+      - $BACKEND_DIR/target/site/surefire-report.html
     reports:
-      junit: [$BACKEND_DIR/target/surefire-reports/TEST-*.xml]
+      junit: $BACKEND_DIR/target/surefire-reports/TEST-*.xml
+
+backend:cucumber-test:
+  stage: test
+  image: maven:3.9-eclipse-temurin-21
+  needs: [backend:install]
+  services:
+    - postgres:16-alpine
+  variables:
+    POSTGRES_DB: roborally_test
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/roborally_test
+    SPRING_DATASOURCE_USERNAME: postgres
+    SPRING_DATASOURCE_PASSWORD: postgres
+  cache:
+    key:
+      files: [$BACKEND_DIR/pom.xml]
+    paths: [.m2/repository]
+  script:
+    - cd "$BACKEND_DIR"
+    - mvn $MAVEN_CLI_OPTS verify -Dsurefire.skip=true -Dcucumber.filter.tags="@smoke or @critical"
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - $BACKEND_DIR/target/failsafe-reports/
+      - $BACKEND_DIR/target/site/failsafe-report.html
+    reports:
+      junit: $BACKEND_DIR/target/failsafe-reports/TEST-*.xml
 
 # ---------- Build artifacts ----------
 backend:build-jar:
