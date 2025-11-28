@@ -14,6 +14,8 @@ import { gameService } from "@/services/gameService"
 import { roundService } from "@/services/roundService"
 import { useRoundEvents, useLobbyEvents } from "@/app/hooks"
 import { getReturnUrl, clearReturnUrl } from "@/app/services/returnUrlService"
+import { movementService, StructuredPlayerMovement, MovementStep } from "@/services/movementService"
+import type { Colour } from "@/types/api"
 
 export default function Gamify() {
   const params = useParams()
@@ -166,6 +168,17 @@ export default function Gamify() {
         setPhaseNotification("Activation Phase - Watch your robot move!")
 
         try {
+          await new Promise((resolve) => setTimeout(resolve, 3000))
+          const moves = await movementService.getStructuredMoves(event.roundId)
+          console.log("✅ Structured Moves received:", moves)
+
+          // Execute the movements with animations
+          await handleMoves(moves)
+        } catch (err) {
+          console.error("❌ Failed to get structured moves:", err)
+        }
+
+        /*try {
           // wait 3 seconds before proceeding (so animations/updates can settle)
           await new Promise((resolve) => setTimeout(resolve, 3000))
           const data = await boardService.getBoard({ gameId: routeGameId })
@@ -190,10 +203,156 @@ export default function Gamify() {
           setPlayers(playersFromBoard)
         } catch (err) {
           console.error("Failed to fetch board on ACTIVATION phase", err)
-        }
+        }*/
       }
     }
   })
+
+  const handleMoves = async (moves: StructuredPlayerMovement[]) => {
+    if (!moves || moves.length === 0) return
+
+    // Group all movements by stepNumber
+    const movementsByStep = new Map<number, Array<{ playerId: string; movement: MovementStep }>>()
+
+    moves.forEach(playerMovement => {
+      playerMovement.movements.forEach(movement => {
+        if (!movementsByStep.has(movement.stepNumber)) {
+          movementsByStep.set(movement.stepNumber, [])
+        }
+        movementsByStep.get(movement.stepNumber)!.push({
+          playerId: playerMovement.playerId,
+          movement
+        })
+      })
+    })
+
+    console.log("Grouping movements by step", movementsByStep)
+
+    // Get all step numbers and sort them
+    const sortedSteps = Array.from(movementsByStep.keys()).sort((a, b) => a - b)
+
+    console.log("Executing movement steps in order:", sortedSteps)
+
+    // Execute movements step by step
+    for (const stepNumber of sortedSteps) {
+      const movementsInStep = movementsByStep.get(stepNumber)!
+
+      // Execute all movements in this step sequentially
+      for (const { playerId, movement } of movementsInStep) {
+        const { from, to, heading } = movement
+
+        // Only update board if position changed
+        if (from.x !== to.x || from.y !== to.y) {
+          setBoard(prevBoard => {
+            if (!prevBoard || !prevBoard.spaces) return prevBoard
+
+            const newSpaces = [...prevBoard.spaces]
+
+            // Find and remove player from the 'from' space
+            const fromSpaceIndex = newSpaces.findIndex(s => s.x === from.x && s.y === from.y)
+            if (fromSpaceIndex !== -1) {
+              const fromSpace = { ...newSpaces[fromSpaceIndex] }
+              fromSpace.elements = fromSpace.elements.filter(el => el.userId !== playerId)
+              newSpaces[fromSpaceIndex] = fromSpace
+            }
+
+            // Find and add/update player in the 'to' space
+            const toSpaceIndex = newSpaces.findIndex(s => s.x === to.x && s.y === to.y)
+            if (toSpaceIndex !== -1) {
+              const toSpace = { ...newSpaces[toSpaceIndex] }
+
+              // Find if player already exists in this space (shouldn't happen, but handle it)
+              const existingPlayerIndex = toSpace.elements.findIndex(el => el.userId === playerId)
+
+              if (existingPlayerIndex !== -1) {
+                // Update existing player element
+                toSpace.elements = [...toSpace.elements]
+                toSpace.elements[existingPlayerIndex] = {
+                  ...toSpace.elements[existingPlayerIndex],
+                  heading
+                }
+              } else {
+                // Add new player element
+                const player = players.find(p => p.user?.id === playerId)
+                if (player) {
+                  toSpace.elements = [...toSpace.elements, {
+                    id: player.id,
+                    userId: playerId,
+                    type: 'player',
+                    colour: player.color as Colour,
+                    heading,
+                    checkpointsPassed: movement.checkpointCnt
+                  }]
+                }
+              }
+
+              newSpaces[toSpaceIndex] = toSpace
+            }
+            console.log(`Moved player ${playerId} from (${from.x},${from.y}) to (${to.x},${to.y}) with heading ${heading}`)
+
+            return { ...prevBoard, spaces: newSpaces }
+          })
+
+          // Update players state with new positions and heading
+          setPlayers(prevPlayers => {
+            return prevPlayers.map(p => {
+              if (p.user?.id === playerId) {
+                return {
+                  ...p,
+                  heading,
+                  checkpointsPassed: movement.checkpointCnt
+                }
+              }
+              return p
+            })
+          })
+        } else if (heading) {
+          // Position didn't change but heading might have (rotation commands)
+          setBoard(prevBoard => {
+            if (!prevBoard || !prevBoard.spaces) return prevBoard
+
+            const newSpaces = [...prevBoard.spaces]
+            const spaceIndex = newSpaces.findIndex(s => s.x === to.x && s.y === to.y)
+
+            if (spaceIndex !== -1) {
+              const space = { ...newSpaces[spaceIndex] }
+              const playerElementIndex = space.elements.findIndex(el => el.userId === playerId)
+
+              if (playerElementIndex !== -1) {
+                space.elements = [...space.elements]
+                space.elements[playerElementIndex] = {
+                  ...space.elements[playerElementIndex],
+                  heading,
+                  checkpointsPassed: movement.checkpointCnt
+                }
+                newSpaces[spaceIndex] = space
+              }
+            }
+
+            return { ...prevBoard, spaces: newSpaces }
+          })
+
+          // Update players state with new heading
+          setPlayers(prevPlayers => {
+            return prevPlayers.map(p => {
+              if (p.user?.id === playerId) {
+                return {
+                  ...p,
+                  heading,
+                  checkpointsPassed: movement.checkpointCnt
+                }
+              }
+              return p
+            })
+          })
+        }
+
+        // Add a small delay between movements for visual effect (adjust as needed)
+        await new Promise(resolve => setTimeout(resolve, 300))
+      }
+    }
+  }
+
 
   useEffect(() => {
     setUser(getSession())
@@ -240,11 +399,11 @@ export default function Gamify() {
     // Attempt to auto-join
     const attemptAutoJoin = async () => {
       setHasAttemptedAutoJoin(true)
-      
+
       try {
         // Get available colors
         const availableColours = await gameService.listColours({ gameId: routeGameId })
-        
+
         if (availableColours.length === 0) {
           showLobbyNotification('Game is full. Cannot join.', 5000)
           clearInviteFlag()
@@ -253,7 +412,7 @@ export default function Gamify() {
 
         // Pick a random available color
         const randomColour = availableColours[Math.floor(Math.random() * availableColours.length)]
-        
+
         // Join the game
         const res = await gameService.join({
           userId: user.user.id,
