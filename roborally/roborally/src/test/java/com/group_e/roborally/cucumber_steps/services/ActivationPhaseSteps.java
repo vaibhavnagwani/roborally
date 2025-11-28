@@ -80,7 +80,7 @@ public class ActivationPhaseSteps {
 
         for (Player p : players) {
 
-            boardElementPositionService.setElementOnPosition(board, p, x, y,0 ,0);
+            boardElementPositionService.setElementOnPosition(board, p, x, y,0 ,0, Command.LEFT, latestRound);
 
             roundService.submitSelectedCards(game.getId(), p.getId(), cards, List.of());
 
