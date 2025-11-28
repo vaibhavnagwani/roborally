@@ -14,6 +14,13 @@ variables:
 backend:install:
   stage: prepare
   image: maven:3.9-eclipse-temurin-21
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - changes:
+        - "roborally/**/*"
+        - "api/**/*"
+        - ".gitlab-ci.yml"
+        - ".gitlab/ci/**/*"
   cache:
     key:
       files: [$BACKEND_DIR/pom.xml]
@@ -26,6 +33,13 @@ backend:install:
 frontend:install:
   stage: prepare
   image: node:22-alpine
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - changes:
+        - "frontend/**/*"
+        - "api/**/*"
+        - ".gitlab-ci.yml"
+        - ".gitlab/ci/**/*"
   cache:
     key:
       files: [$FRONTEND_DIR/package-lock.json]
@@ -40,6 +54,12 @@ frontend:lint:
   stage: lint
   image: node:22-alpine
   needs: [frontend:install]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - changes:
+        - "frontend/**/*"
+        - ".gitlab-ci.yml"
+        - ".gitlab/ci/**/*"
   cache:
     key:
       files: [$FRONTEND_DIR/package-lock.json]
@@ -55,6 +75,12 @@ frontend:typecheck:
   stage: typecheck
   image: node:22-alpine
   needs: [frontend:install]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - changes:
+        - "frontend/**/*"
+        - ".gitlab-ci.yml"
+        - ".gitlab/ci/**/*"
   cache:
     key:
       files: [$FRONTEND_DIR/package-lock.json]
@@ -69,6 +95,13 @@ backend:compile:
   stage: typecheck
   image: maven:3.9-eclipse-temurin-21
   needs: [backend:install]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - changes:
+        - "roborally/**/*"
+        - "api/**/*"
+        - ".gitlab-ci.yml"
+        - ".gitlab/ci/**/*"
   cache:
     key:
       files: [$BACKEND_DIR/pom.xml]
@@ -82,6 +115,13 @@ backend:unit-test:
   stage: test
   image: maven:3.9-eclipse-temurin-21
   needs: [backend:install]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - changes:
+        - "roborally/**/*"
+        - "api/**/*"
+        - ".gitlab-ci.yml"
+        - ".gitlab/ci/**/*"
   services:
     - postgres:16-alpine
   variables:
@@ -111,6 +151,13 @@ backend:cucumber-test:
   stage: test
   image: maven:3.9-eclipse-temurin-21
   needs: [backend:install]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - changes:
+        - "roborally/**/*"
+        - "api/**/*"
+        - ".gitlab-ci.yml"
+        - ".gitlab/ci/**/*"
   services:
     - postgres:16-alpine
   variables:
@@ -141,6 +188,13 @@ backend:build-jar:
   stage: build
   image: maven:3.9-eclipse-temurin-21
   needs: [backend:compile]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - changes:
+        - "roborally/**/*"
+        - "api/**/*"
+        - ".gitlab-ci.yml"
+        - ".gitlab/ci/**/*"
   cache:
     key:
       files: [$BACKEND_DIR/pom.xml]
@@ -153,7 +207,7 @@ backend:build-jar:
     paths: [$BACKEND_DIR/target/*.jar]
 
 # ---------- Docker build test (no artifacts) ----------
-docker:build-test:
+docker:build-frontend:
   stage: build
   image: docker:25.0.3-cli
   services:
@@ -162,17 +216,47 @@ docker:build-test:
   variables:
     DOCKER_DRIVER: overlay2
     DOCKER_TLS_CERTDIR: ""
-  needs: [frontend:lint, frontend:typecheck, backend:build-jar]
+  needs:
+    - job: frontend:lint
+      optional: true
+    - job: frontend:typecheck
+      optional: true
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH =~ /^(dev|main)$/'
-    - if: '$CI_COMMIT_TAG'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+    - changes:
+        - "frontend/**/*"
+        - ".gitlab-ci.yml"
+        - ".gitlab/ci/**/*"
   script:
     - echo "Testing Docker build for frontend..."
     - docker build -f "$FRONTEND_DIR/Dockerfile" "$FRONTEND_DIR" -t test-frontend:latest
+    - echo "✅ Frontend Docker image built successfully"
+
+docker:build-backend:
+  stage: build
+  image: docker:25.0.3-cli
+  services:
+    - name: docker:25.0.3-dind
+      command: ["--tls=false"]
+  variables:
+    DOCKER_DRIVER: overlay2
+    DOCKER_TLS_CERTDIR: ""
+  needs:
+    - job: backend:build-jar
+      optional: true
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+    - changes:
+        - "roborally/**/*"
+        - "api/**/*"
+        - ".gitlab-ci.yml"
+        - ".gitlab/ci/**/*"
+  script:
     - echo "Testing Docker build for backend..."
     - docker build -f "$BACKEND_DIR/Dockerfile" "$BACKEND_DIR" -t test-backend:latest
-    - echo "✅ Both Docker images build successfully"
+    - echo "✅ Backend Docker image built successfully"
 
 # ---------- Security (GitLab templates) ----------
 include:

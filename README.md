@@ -73,8 +73,8 @@ cd roborally/roborally
 - Backend API: http://se2-e.compute.dtu.dk:8081
 
 **Production** (branch: `main`)
-- Frontend: https://se2-e.compute.dtu.dk
-- Backend API: https://se2-e.compute.dtu.dk:8080
+- Frontend: http://se2-e.compute.dtu.dk
+- Backend API: http://se2-e.compute.dtu.dk:8080
 
 ### Security & Secrets
 
