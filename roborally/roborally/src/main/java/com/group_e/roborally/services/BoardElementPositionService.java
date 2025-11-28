@@ -103,11 +103,6 @@ public class BoardElementPositionService {
 //        List<Command> registers = playerMatService.getRegistersForMat(playerMat.getMatId());
         List<Command> registers = playerMat.getProgramRegisters();
 
-
-        System.out.println("ENTITY REGISTERS: " + playerMat.getProgramRegisters());
-        System.out.println("DB REGISTERS: " + playerMatRepo.findRegistersByMatId(playerMat.getMatId()));
-
-
         // Fallback to DB if needed
         if (registers.isEmpty()) {
             registers = playerMatService.getRegistersForMat(playerMat.getMatId());
@@ -130,7 +125,10 @@ public class BoardElementPositionService {
             if(cardIndex-1 < 0)return newPosition;
             cmd = registers.get(cardIndex-1);
         }
-        if (cmd == Command.LEFT) {
+        if (cmd == Command.U_TURN) {
+            player.setHeading(player.getHeading().prev().prev());
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
+        } else if (cmd == Command.LEFT) {
             player.setHeading(player.getHeading().prev());
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(),currentRoundNo, stepNumber);
         } else if (cmd == Command.RIGHT) {
