@@ -78,7 +78,7 @@ public class WSService {
                 checkpointId.toString(),
                 playerId.toString()
         );
-        msg.convertAndSend("/topic/"+gameId+"/checkpoint/", event);
+        msg.convertAndSend("/topic/game/"+gameId, event);
     }
 
     public void winnerSelected(UUID gameId, String winners) {
@@ -87,7 +87,7 @@ public class WSService {
                 gameId.toString(),
                 winners
         );
-        msg.convertAndSend("/topic/"+gameId+"/winner/", event);
+        msg.convertAndSend("/topic/game/"+gameId, event);
     }
 
     // ---- Global game list events ----
