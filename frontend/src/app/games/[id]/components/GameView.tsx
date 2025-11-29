@@ -9,7 +9,8 @@ import {
   EndGameButton,
   GameEndedModal,
   PhaseNotification,
-  PhaseIndicator
+  PhaseIndicator,
+  PlayerOtherHand
 } from "./"
 import type { HandCard } from "@/services/cardService"
 import type { UserSession } from "@/types/api"
@@ -203,6 +204,11 @@ export default function GameView({
           Waiting for the next round to start...
         </div>
       )}
+      {/* Peek othes' cards */}
+      {activePlayer && board?.status === "IN_PROGRESS" && displayCards && (
+        <PlayerOtherHand players={players} activePlayer={activePlayer} />
+      )}
+
 
       {/* Register Area */}
       {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
