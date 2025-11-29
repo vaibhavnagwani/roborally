@@ -1,24 +1,32 @@
 "use client"
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { loginUser, AuthError, getFieldError, getGeneralError } from '@/services/authService'
 import { useAuth } from '../contexts/AuthContext'
+import { initializeReturnUrl, getAndClearReturnUrl, buildUrlWithReturnTo } from '../services/returnUrlService'
 import Link from 'next/link'
 import styles from './page.module.css'
 
-export default function LoginPage() {
+function LoginForm() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<AuthError | null>(null)
   const { isLoggedIn, login } = useAuth()
   const router = useRouter()
+  const searchParams = useSearchParams()
+
+  // Initialize return URL from query params
+  useEffect(() => {
+    initializeReturnUrl(searchParams.get('returnto'))
+  }, [searchParams])
 
   useEffect(() => {
     if (isLoggedIn) {
-      router.replace('/dashboard')
+      const returnUrl = getAndClearReturnUrl(searchParams.get('returnto'), '/dashboard')
+      router.replace(returnUrl)
     }
-  }, [isLoggedIn, router])
+  }, [isLoggedIn, router, searchParams])
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -33,7 +41,9 @@ export default function LoginPage() {
         token: response.token,
         user: response.user
       })
-      router.replace('/dashboard')
+      // Redirect to return URL or dashboard
+      const returnUrl = getAndClearReturnUrl(searchParams.get('returnto'), '/dashboard')
+      router.replace(returnUrl)
     } catch (err) {
       setError(err as AuthError)
     } finally {
@@ -105,13 +115,33 @@ export default function LoginPage() {
         <div className={styles.footer}>
           <p className={styles.footerText}>
             Don&apos;t have an account?{' '}
-            <Link href="/signup" className={styles.footerLink}>
+            <Link 
+              href={buildUrlWithReturnTo('/signup', searchParams.get('returnto'))}
+              className={styles.footerLink}
+            >
               Sign up here
             </Link>
           </p>
         </div>
       </div>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={
+      <div className={styles.container}>
+        <div className={styles.content}>
+          <div className={styles.header}>
+            <h1 className={styles.title}>RoboRally Login</h1>
+            <p className={styles.subtitle}>Loading...</p>
+          </div>
+        </div>
+      </div>
+    }>
+      <LoginForm />
+    </Suspense>
   )
 }
 

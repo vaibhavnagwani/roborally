@@ -2,7 +2,7 @@
 
 import { Board, BoardPlayer, Colour, UserSession } from "@/types/api"
 import { gameService } from "@/services/gameService"
-import { EndGameButton } from "./"
+import { EndGameButton, InviteLink } from "./"
 
 interface LobbyViewProps {
   board: Board
@@ -61,6 +61,9 @@ export default function LobbyView({ board, players, user, gameId, notification, 
           {notification}
         </div>
       )}
+
+      {/* Invitation section */}
+      <InviteLink gameId={gameId} />
 
       {/* Players list */}
       <div style={{ margin: "2rem 0" }}>

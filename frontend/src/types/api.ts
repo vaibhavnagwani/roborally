@@ -53,7 +53,7 @@ export type BoardPlayer = {
   user?: User | null
   pion?: Figure
   heading?: string
-  nextCheckpoint?: number // For tracking checkpoint progress (when backend implements it)
+  checkpointsPassed?: number
 }
 
 export type Board = {
@@ -83,6 +83,7 @@ export type BoardElement = {
   wallPosition?: Direction // For wall elements
   direction?: Direction // For conveyor belts
   heading?: string // For player elements
+  checkpointsPassed?: number // For player elements
 }
 
 export type Game = {

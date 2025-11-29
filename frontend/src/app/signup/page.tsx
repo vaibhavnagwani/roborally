@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import { Suspense } from 'react'
 import SignUpForm from './components/SignUpForm'
 import styles from './page.module.css'
 
@@ -19,7 +20,9 @@ export default function SignUpPage() {
         </div>
         
         <div className={styles.formContainer}>
-          <SignUpForm />
+          <Suspense fallback={<div>Loading...</div>}>
+            <SignUpForm />
+          </Suspense>
         </div>
 
         <div className={styles.footer}>
