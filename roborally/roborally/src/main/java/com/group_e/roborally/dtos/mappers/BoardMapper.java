@@ -95,7 +95,7 @@ public interface BoardMapper {
             dto.heading = p.getHeading() != null ? p.getHeading().name() : null;
             dto.colour = p.getColour() != null ? p.getColour().name() : null;
             dto.userId = p.getUserId();
-            dto.checkpointsPassed = p.getNextCheckpoint() - 1;
+//            dto.checkpointsPassed = p.getNextCheckpoint() - 1;
             return dto;
         }
 
