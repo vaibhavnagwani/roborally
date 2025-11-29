@@ -134,57 +134,90 @@ public class BoardElementPositionService {
         } else if (cmd == Command.RIGHT) {
             player.setHeading(player.getHeading().next());
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
-        } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD || cmd == Command.FF_FORWARD || cmd == Command.MOVE_BACKWARD) {
-            int movementSteps;
-            if (cmd == Command.FORWARD) movementSteps = 1;
-            else if (cmd == Command.FAST_FORWARD) movementSteps = 2; // existing FAST_FORWARD kept as 2-step
-            else if (cmd == Command.FF_FORWARD) movementSteps = 3; // new 3-step fast-forward
-            else movementSteps = -1;
+        } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD || cmd == Command.FF_FORWARD) {
+            int movementSteps = 1;
+            if (cmd == Command.FAST_FORWARD) movementSteps = 2;
+            else if (cmd == Command.FF_FORWARD) movementSteps = 3;
             Space targetSpace = computeTargetSpaceForPlayer(player, game.getBoard(), movementSteps, previousPosition);
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber);
-        } else {        // added else block so that it is easier for future command additions
+        }
+        else if (cmd == Command.MOVE_BACKWARD) {
+            int movementSteps = -1;
+            Space targetSpace = computeTargetSpaceForPlayer(player, game.getBoard(), movementSteps, previousPosition);
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber);
+        }
+
+        else {        // added else block so that it is easier for future command additions
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber);
         }
-        if(newPosition != previousPosition) {
-            Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName);
-            round.getMovements().add(movement);
-        }
+
+        Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName);
+        round.getMovements().add(movement);
         return newPosition;
     }
 
+
     private Space computeTargetSpaceForPlayer(Player player, Board board, int movementSteps, BoardElementPosition previousPos) {
 
-        int startX = previousPos.getSpace().getX();
-        int startY = previousPos.getSpace().getY();
+        Space currentSpace = previousPos.getSpace();
+        Heading heading = player.getHeading();
 
-        int targetX = startX;
-        int targetY = startY;
+        boolean movingBackward = movementSteps < 0;
 
-        switch (player.getHeading()) {
-            case NORTH -> targetY -= movementSteps;
-            case SOUTH -> targetY += movementSteps;
-            case EAST -> targetX += movementSteps;
-            case WEST -> targetX -= movementSteps;
+        int steps = Math.abs(movementSteps);
+
+        for (int step = 0; step < steps; step++) {
+
+            int dx = 0, dy = 0;
+
+            switch (heading) {
+                case NORTH -> dy = -1;
+                case SOUTH -> dy = 1;
+                case EAST  -> dx = 1;
+                case WEST  -> dx = -1;
+            }
+
+            if (movingBackward) {
+                dx = -dx;
+                dy = -dy;
+            }
+
+            int nextX = currentSpace.getX() + dx;
+            int nextY = currentSpace.getY() + dy;
+
+
+            // Out of bounds -> reboot
+            if (nextX < 0 || nextX >= board.getWidth() || nextY < 0 || nextY >= board.getHeight()) {
+                handleReboot(player, board, currentSpace);
+                return getRebootSpaceForType(currentSpace.getSpaceType(), board, player);
+            }
+
+            Space nextSpace = getSpaceByCoords(board, nextX, nextY);
+
+            if(movingBackward){
+                heading = heading.prev().prev();
+            }
+
+            // WALL CHECK — NEW LOGIC
+            if (isBlockedByWall(player, currentSpace, nextSpace, heading)) {
+                // Stay on currentSpace if blocked
+                return currentSpace;
+            }
+
+            // Pit -> reboot
+            boolean isPit = nextSpace.getPositions().stream()
+                    .anyMatch(pos -> pos.getBoardElement() instanceof Pit);
+
+            if (isPit) {
+                handleReboot(player, board, nextSpace);
+                return getRebootSpaceForType(nextSpace.getSpaceType(), board, player);
+            }
+
+            // If not blocked, move into nextSpace
+            currentSpace = nextSpace;
         }
 
-        //out of bounds -> reboot
-        if (targetX < 0 || targetX >= board.getWidth() || targetY < 0 || targetY >= board.getHeight()) {
-            handleReboot(player, board, previousPos.getSpace());
-            return getRebootSpaceForType(previousPos.getSpace().getSpaceType(), board, player);
-        }
-
-        Space targetSpace = getSpaceByCoords(board, targetX, targetY);
-
-        //fell into a pit -> reboot
-        boolean isPit = targetSpace.getPositions().stream()
-                .anyMatch(pos -> pos.getBoardElement() instanceof Pit);
-
-        if (isPit) {
-            handleReboot(player, board, targetSpace);
-            return getRebootSpaceForType(targetSpace.getSpaceType(), board, player);
-        }
-
-        return targetSpace;
+        return currentSpace;
     }
 
     private void handleReboot(Player player, Board board, Space space) {
@@ -422,5 +455,35 @@ public class BoardElementPositionService {
     public List<BoardElementPosition> getAllPositions() {
         return boardElementPositionRepo.findAll();
     }
+
+    public boolean isBlockedByWall(Player player,
+                                   Space currentSpace,
+                                   Space targetSpace,
+                                   Heading heading) {
+
+        // 1) Check walls on the CURRENT space (exit walls)
+        if (hasWallOnSide(currentSpace, heading)) {
+            return true;
+        }
+
+        // 2) Check walls on the TARGET space (entry walls)
+        Heading opposite = heading.prev().prev(); // e.g., NORTH -> SOUTH
+        if (hasWallOnSide(targetSpace, opposite)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private boolean hasWallOnSide(Space space, Heading wallSide) {
+        return space.getPositions().stream()
+                .map(BoardElementPosition::getBoardElement)
+                .filter(be -> be instanceof Wall)
+                .map(be -> (Wall) be)
+                .anyMatch(wall -> wall.getWallPosition().name()
+                        .equalsIgnoreCase(wallSide.name()));
+    }
+
+
 
 }
