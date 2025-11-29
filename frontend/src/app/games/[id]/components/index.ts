@@ -11,3 +11,5 @@ export { default as GameView } from './GameView'
 export { default as PhaseNotification } from './PhaseNotification'
 export { default as PhaseIndicator } from './PhaseIndicator'
 export { default as InviteLink } from './InviteLink'
+export { default as PlayerOtherHand } from "./PlayerOtherHand"
+
