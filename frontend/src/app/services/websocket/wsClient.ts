@@ -251,6 +251,37 @@ class WebSocketClient implements WSConnection {
 
     return unsubscribe
   }
+
+  subscribeToProgramming(gameId: string, callback: (msg: any) => void): () => void {
+    const topic = `/topic/${gameId}/programming/`   // <<< MATCH BACKEND TOPIC EXACTLY
+  
+    const doSubscribe = () => {
+      console.log("🔌 Subscribing to", topic)
+  
+      const subscription = this.client.subscribe(topic, (message) => {
+        try {
+          const parsed = JSON.parse(message.body)
+          callback(parsed.payload ?? parsed)
+        } catch (err) {
+          console.error("❌ Failed to parse programming WS message:", err)
+        }
+      })
+  
+      this.subscriptions.set(topic, subscription)
+    }
+  
+    this.executeWhenConnected(doSubscribe)
+  
+    return () => {
+      const subscription = this.subscriptions.get(topic)
+      if (subscription) subscription.unsubscribe()
+      this.subscriptions.delete(topic)
+    }
+  }
+  
+
+  
+  
 }
 
 // Singleton instance

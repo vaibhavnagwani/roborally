@@ -34,6 +34,7 @@ interface GameViewProps {
   gameEnded: boolean
   currentPhase: string | null
   phaseNotification: string | null
+  programmingByPlayer: Record<string, { register: number; cardId: string | null }[]>
 }
 
 export default function GameView({
@@ -55,6 +56,8 @@ export default function GameView({
   gameEnded,
   currentPhase,
   phaseNotification,
+  programmingByPlayer,
+  
 }: GameViewProps) {
   const playerColors: Record<Colour, string> = {
     BLUE: "var(--color-accent-blue)",
@@ -206,7 +209,7 @@ export default function GameView({
       )}
 
       {activePlayer && board?.status === "IN_PROGRESS" && displayCards && (
-        <PlayerOtherHand players={players} activePlayer={activePlayer} />
+        <PlayerOtherHand players={players} activePlayer={activePlayer} programmingByPlayer={programmingByPlayer} />
       )}
 
       {/* Register Area */}

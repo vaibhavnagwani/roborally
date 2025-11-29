@@ -14,11 +14,13 @@ const playerColors: Record<Colour, string> = {
 export default function PlayerOtherHand({
   players,
   activePlayer,
+  programmingByPlayer,
 }: {
   players: BoardPlayer[]
   activePlayer: BoardPlayer | null
+  programmingByPlayer: Record<string, { register: number; cardId: string | null }[]>
 }) {
-  const others = players.filter(p => p.id !== activePlayer?.id)
+  const others = players.filter((p) => p.id !== activePlayer?.id)
 
   if (others.length === 0) return null
 
@@ -29,8 +31,10 @@ export default function PlayerOtherHand({
       </h2>
 
       <div style={{ display: "flex", gap: "2rem", overflowX: "auto" }}>
-        {others.map(player => {
-          const color = playerColors[player.color as Colour]  // ✅ works, same as your original
+        {others.map((player) => {
+          const color = playerColors[player.color as Colour]
+          
+          const slots = programmingByPlayer[player.user.id] || []
 
           return (
             <div key={player.id}>
@@ -54,24 +58,29 @@ export default function PlayerOtherHand({
               </div>
 
               <div style={{ display: "flex", gap: "0.75rem" }}>
-                {[1, 2, 3, 4, 5].map(i => (
-                  <div
-                    key={i}
-                    style={{
-                      width: 120,
-                      height: 160,
-                      borderRadius: 12,
-                      border: `2px dashed ${color}`,
-                      opacity: 0.6,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontSize: 24,
-                    }}
-                  >
-                    ?
-                  </div>
-                ))}
+                {[1, 2, 3, 4, 5].map((i) => {
+                  const slot = slots.find((s) => s.register === i)
+
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        width: 120,
+                        height: 160,
+                        borderRadius: 12,
+                        border: `2px dashed ${color}`,
+                        opacity: 0.6,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: 24,
+                        backgroundColor: slot?.cardId ? "#ffffff20" : "transparent",
+                      }}
+                    >
+                      {slot?.cardId ? "✓" : "?"}
+                    </div>
+                  )
+                })}
               </div>
             </div>
           )

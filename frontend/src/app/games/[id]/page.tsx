@@ -33,6 +33,9 @@ export default function Gamify() {
   const [phaseNotification, setPhaseNotification] = useState<string | null>(null)
   const [lobbyNotification, setLobbyNotification] = useState<string | null>(null)
   const [hasAttemptedAutoJoin, setHasAttemptedAutoJoin] = useState(false)
+  const [programmingByPlayer, setProgrammingByPlayer] = useState<
+    Record<string, { register: number; cardId: string | null }[]>
+  >({})
   const router = useRouter()
 
   // Narrower helper for WebSocket payloads used on this page
@@ -92,6 +95,38 @@ export default function Gamify() {
       unsubscribeCallbacks.forEach((unsubscribe) => unsubscribe())
     }
   }, [routeGameId, user, board])
+
+  useEffect(() => {
+    if (!user) return;
+  
+    const unsubscribe = wsClient.subscribeToProgramming(routeGameId, (msg) => {
+      console.log("🔥 Programming WS message:", msg);
+  
+      // backend sends: { type, gameId, payload: { playerId, userName }, ts }
+      const payload = msg.payload ?? msg;
+  
+      if (!payload.playerId) {
+        console.warn("⚠️ Missing playerId in programming WS payload:", msg);
+        return;
+      }
+  
+      // Mark player as FINISHED (or whatever your UI uses)
+      setProgrammingByPlayer((prev) => ({
+        ...prev,
+        [payload.playerId]: "FINISHED",
+      }));
+  
+      console.log("Updated programmingByPlayer:", {
+        playerId: payload.playerId,
+        status: "FINISHED",
+      });
+    });
+  
+    return () => unsubscribe();
+  }, [routeGameId, user]);
+  
+  
+  
 
   // Refresh board data and update player list
   const refreshBoardData = useCallback(async () => {
@@ -398,6 +433,20 @@ export default function Gamify() {
       console.warn("Backend programming submit failed; continuing with local execution", err)
     }
 
+
+    wsClient.publish(`/app/game/${routeGameId}/programming`, {
+      playerId: activePlayer!.id,
+      registerSlots: registerSlots.map((slot, i) => ({
+        register: i + 1,
+        cardId: slot?.id || null
+      }))
+    })
+    console.log("WS SEND:", {
+      playerId: activePlayer!.id,
+      slots: registerSlots
+    })
+
+
     setDisplayCards(false)
 
     try {
@@ -579,6 +628,7 @@ export default function Gamify() {
       gameEnded={gameEnded}
       currentPhase={currentPhase}
       phaseNotification={phaseNotification}
+      programmingByPlayer={programmingByPlayer}
     />
   )
 }
