@@ -1,36 +1,22 @@
 package com.group_e.roborally.services;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.stream.Collectors;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
-import com.group_e.roborally.dtos.PositionDTO;
-import com.group_e.roborally.dtos.StructuredMovementStepDTO;
-import com.group_e.roborally.dtos.StructuredPlayerMovementDTO;
-import com.group_e.roborally.model.Board;
-import com.group_e.roborally.model.BoardElement;
-import com.group_e.roborally.model.BoardElementPosition;
-import com.group_e.roborally.model.Command;
-import com.group_e.roborally.model.ConveyorBelt;
-import com.group_e.roborally.model.Heading;
-import com.group_e.roborally.model.Laser;
-import com.group_e.roborally.model.Movement;
-import com.group_e.roborally.model.Pit;
-import com.group_e.roborally.model.Player;
-import com.group_e.roborally.model.Round;
-import com.group_e.roborally.model.Space;
-import com.group_e.roborally.model.SpaceType;
+import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.MovementRepo;
 import com.group_e.roborally.repositories.RoundRepo;
-
 import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import com.group_e.roborally.dtos.StructuredPlayerMovementDTO;
+import com.group_e.roborally.dtos.StructuredMovementStepDTO;
+import com.group_e.roborally.dtos.PositionDTO;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.UUID;
+import java.util.Comparator;
+import java.util.stream.Collectors;
 
 @Service
 public class MovementService {
