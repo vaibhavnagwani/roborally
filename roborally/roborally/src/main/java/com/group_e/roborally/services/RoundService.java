@@ -126,8 +126,7 @@ public class RoundService {
         wsService.playerFinishedProgramming(
                 gameId,
                 playerId,
-                player.getUser().getUsername()
-        );
+                player.getUser().getNickName());
 
         // when a player submits, there we create a playerMat and then set
         // the cards and submitted=true
