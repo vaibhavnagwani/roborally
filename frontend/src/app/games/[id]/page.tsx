@@ -33,6 +33,8 @@ export default function Gamify() {
   const [currentPhase, setCurrentPhase] = useState<string | null>(null)
   const [phaseNotification, setPhaseNotification] = useState<string | null>(null)
 
+  const [winnerName, setWinnerName] = useState<string | null>(null)
+
   // Generic notification state
   const [notification, setNotification] = useState<{ message: string; type: 'info' | 'success' | 'error' | 'warning' } | null>(null)
 
@@ -90,6 +92,12 @@ export default function Gamify() {
     } else if (event.type === "PLAYER_FINISHED_PROGRAMMING") {
       const payload = event.payload as { userName: string }
       showNotification(`${payload.userName} is ready!`, 'info')
+    } else if (event.type === "WINNER_SELECTED") {
+      const winners = event.payload as string
+      setWinnerName(winners)
+      setGameEnded(true)
+      // Show a persistent success notification for the winner
+      showNotification(`🏆 WINNER: ${winners} 🏆`, 'success')
     }
 
     // Handle explicit game ended event
@@ -571,6 +579,7 @@ export default function Gamify() {
           onStartGame={startGame}
           onStartNextRound={startNextRound}
           gameEnded={gameEnded}
+          winnerName={winnerName}
           currentPhase={currentPhase}
           phaseNotification={phaseNotification}
         />
