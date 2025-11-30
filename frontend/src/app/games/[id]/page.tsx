@@ -236,7 +236,7 @@ export default function Gamify() {
     let originalBoard = roundBoard
     setBoard(originalBoard)
     setPlayers(roundPlayers)
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    await new Promise(resolve => setTimeout(resolve, 2000))
 
     // Execute movements step by step
     for (const stepNumber of sortedSteps) {
@@ -311,7 +311,7 @@ export default function Gamify() {
         }
 
         // Add a small delay between movements for visual effect (adjust as needed)
-        await new Promise(resolve => setTimeout(resolve, 3000))
+        await new Promise(resolve => setTimeout(resolve, 2000))
       }
     }
 
