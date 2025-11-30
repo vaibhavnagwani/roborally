@@ -27,6 +27,7 @@ export default function Gamify() {
   const [roundBoard, setRoundBoard] = useState<Board | null>(null)
   const [phase, setPhase] = useState<string>("PROGRAMMING")
   const [players, setPlayers] = useState<BoardPlayer[]>([])
+  const [roundPlayers, setRoundPlayers] = useState<BoardPlayer[]>([])
   const [activePlayer, setActivePlayer] = useState<BoardPlayer | null>(null)
   const [playerHand, setPlayerHand] = useState<HandCard[]>([])
   const [registerSlots, setRegisterSlots] = useState<(HandCard | null)[]>([null, null, null, null, null])
@@ -96,7 +97,7 @@ export default function Gamify() {
     return () => {
       unsubscribeCallbacks.forEach((unsubscribe) => unsubscribe())
     }
-  }, [routeGameId, user, board])
+  }, [routeGameId, user])
 
   // Refresh board data and update player list
   const refreshBoardData = useCallback(async () => {
@@ -122,6 +123,7 @@ export default function Gamify() {
       setBoard(data)
       setRoundBoard(data)
       setPlayers(playersFromBoard)
+      setRoundPlayers(playersFromBoard)
 
       // Update active player if current user is still in the game
       if (user) {
@@ -166,7 +168,8 @@ export default function Gamify() {
 
       // Display notification based on phase
       if (event.phase === "PROGRAMMING") {
-        setRoundBoard(board)
+        setRoundBoard({ ...board, status: "IN_PROGRESS" })
+        setRoundPlayers(players)
         setPhaseNotification("Programming Phase - Select your cards!")
         setDisplayCards(true)
         setPhase("PROGRAMMING")
@@ -231,6 +234,9 @@ export default function Gamify() {
     // Get all step numbers and sort them
     const sortedSteps = Array.from(movementsByStep.keys()).sort((a, b) => a - b)
     let originalBoard = roundBoard
+    setBoard(originalBoard)
+    setPlayers(roundPlayers)
+    await new Promise(resolve => setTimeout(resolve, 1000))
 
     // Execute movements step by step
     for (const stepNumber of sortedSteps) {
@@ -454,6 +460,7 @@ export default function Gamify() {
         }
 
         setPlayers(playersFromBoard)
+        setRoundPlayers(playersFromBoard)
 
         const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
         if (player) {
