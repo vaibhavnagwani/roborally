@@ -1,6 +1,6 @@
 import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
-import type { WSConnection, WSEvent, GameListEvent, LobbyEvent, RoundEvent } from './types'
+import type { WSConnection, WSEvent, GameListEvent } from './types'
 import type { StompSubscription } from '@stomp/stompjs'
 
 export type ConnectionState = 'connecting' | 'connected' | 'disconnected'
@@ -13,7 +13,7 @@ class WebSocketClient implements WSConnection {
   // Multiplexing: Map topic -> { stompSub, callbacks }
   private topicSubscriptions = new Map<string, {
     stompSubscription?: StompSubscription
-    callbacks: Set<(event: any) => void>
+    callbacks: Set<(event: WSEvent) => void>
   }>()
 
   private pendingSubscriptions: Array<() => void> = []
@@ -137,7 +137,7 @@ class WebSocketClient implements WSConnection {
     })
   }
 
-  private performSubscription(topic: string, state: { stompSubscription?: StompSubscription, callbacks: Set<(event: any) => void> }) {
+  private performSubscription(topic: string, state: { stompSubscription?: StompSubscription, callbacks: Set<(event: WSEvent) => void> }) {
     if (!this.client.active || !this.connected) return
 
     // If already subscribed at STOMP level, don't do it again
@@ -146,7 +146,7 @@ class WebSocketClient implements WSConnection {
     try {
       const sub = this.client.subscribe(topic, (message) => {
         try {
-          const event = JSON.parse(message.body)
+          const event = JSON.parse(message.body) as WSEvent
           // Fan-out to all callbacks
           state.callbacks.forEach(cb => {
             try {
@@ -165,7 +165,7 @@ class WebSocketClient implements WSConnection {
     }
   }
 
-  private subscribe(topic: string, callback: (event: any) => void): () => void {
+  private subscribe(topic: string, callback: (event: WSEvent) => void): () => void {
     // Get or create topic state
     let state = this.topicSubscriptions.get(topic)
     if (!state) {
@@ -210,7 +210,7 @@ class WebSocketClient implements WSConnection {
 
   // Public API
   subscribeToGlobalGames(callback: (event: GameListEvent) => void): () => void {
-    return this.subscribe('/topic/games', callback)
+    return this.subscribe('/topic/games', callback as unknown as (event: WSEvent) => void)
   }
 
   subscribeToGame(gameId: string, callback: (event: WSEvent) => void): () => void {
