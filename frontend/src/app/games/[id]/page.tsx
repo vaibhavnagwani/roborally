@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react"
 import { defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard } from "@/services/cardService"
 import { LobbyView, GameView } from "./components"
-import { getSession } from "@/app/services/auth"
+import { getSession } from "@/services/auth"
 import type { UserSession } from "@/types/api"
 import { useRouter, useParams, useSearchParams } from "next/navigation"
 import { boardService } from "@/services/boardService"
@@ -13,7 +13,7 @@ import { wsClient } from "@/app/services/websocket/wsClient"
 import { gameService } from "@/services/gameService"
 import { roundService } from "@/services/roundService"
 import { useRoundEvents, useLobbyEvents } from "@/app/hooks"
-import { getReturnUrl, clearReturnUrl } from "@/app/services/returnUrlService"
+import { getReturnUrl, clearReturnUrl } from "@/services/returnUrlService"
 
 export default function Gamify() {
   const params = useParams()

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { useAuth } from '@/app/contexts/AuthContext'
+import { useAuth } from '@/contexts/AuthContext'
 import { AccountServiceError, getAccountFieldError, getAccountGeneralError } from '@/services/accountService'
 import styles from '../shared.module.css'
 

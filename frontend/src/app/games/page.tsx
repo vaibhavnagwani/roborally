@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useAuth } from '../contexts/AuthContext'
+import { useAuth } from '@/contexts/AuthContext'
 import type { Game, JoinGameInput } from '@/types/api'
 import { gameService } from '@/services/gameService'
 import { wsClient } from '../services/websocket/wsClient'

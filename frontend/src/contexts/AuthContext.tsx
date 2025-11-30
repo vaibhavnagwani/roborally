@@ -1,16 +1,16 @@
 "use client"
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react'
-import { User, UserSession, UpdateProfileRequest, UpdateProfileResponse } from '../../types/api'
-import { 
-  getUser, 
-  getSession, 
-  setSession, 
-  clearSession, 
+import { User, UserSession, UpdateProfileRequest, UpdateProfileResponse } from '@/types/api'
+import {
+  getUser,
+  getSession,
+  setSession,
+  clearSession,
   isAuthenticated,
-  checkTokenExpiration 
+  checkTokenExpiration
 } from '../services/auth'
-import { profileService } from '../../services/profileService'
-import { accountService } from '../../services/accountService'
+import { profileService } from '@/services/profileService'
+import { accountService } from '@/services/accountService'
 
 interface AuthContextType {
   user: User | null
@@ -39,7 +39,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     checkTokenExpiration()
     const currentUser = getUser()
     const authenticated = isAuthenticated()
-    
+
     setUser(currentUser)
     setIsLoggedIn(authenticated)
   }
@@ -58,11 +58,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const updateProfile = async (data: UpdateProfileRequest): Promise<UpdateProfileResponse> => {
     const response = await profileService.updateProfile(data)
-    
+
     // Update the user state with the new profile data
     if (response.user) {
       setUser(response.user)
-      
+
       // Update the stored session with new user data
       const currentSession = getSession()
       if (currentSession) {
@@ -73,7 +73,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setSession(updatedSession)
       }
     }
-    
+
     return response
   }
 
@@ -82,18 +82,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
       password,
       confirmation: 'DELETE_MY_ACCOUNT'
     })
-    
+
     // Automatically logout after successful account deletion
     logout()
   }
 
   const refreshProfile = async (): Promise<void> => {
     if (!isLoggedIn) return
-    
+
     try {
       const updatedUser = await profileService.getCurrentProfile()
       setUser(updatedUser)
-      
+
       // Update the stored session with refreshed user data
       const currentSession = getSession()
       if (currentSession) {
