@@ -111,7 +111,7 @@ public class StartGameSteps {
     @Then("the game status is finished")
     public void theGameStatusIsFinished() {
         assertTrue(game.getStatus() == GameStatus.FINISHED, "Game status should be FINISHED");
-        verify(wsSpy, times(1)).gameStatusChanged(game.getId().toString(), GameStatus.FINISHED.toString());
+        verify(wsSpy, times(1)).gameStatusChanged(game.getId(), GameStatus.FINISHED.toString());
     }
 
 
