@@ -1,0 +1,42 @@
+.toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  max-width: 300px;
+  padding: 12px 24px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 1080;
+  /* var(--z-toast) */
+  color: white;
+  font-weight: 600;
+  transform: translateX(120%);
+  transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.visible {
+  transform: translateX(0);
+}
+
+.info {
+  background: var(--color-accent-blue);
+}
+
+.success {
+  background: var(--color-accent-green);
+}
+
+.error {
+  background: var(--color-error);
+}
+
+.warning {
+  background: var(--color-warning);
+}
+
+.content {
+  font-size: 1rem;
+}

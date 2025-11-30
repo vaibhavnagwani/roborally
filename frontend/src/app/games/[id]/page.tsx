@@ -14,6 +14,7 @@ import { gameService } from "@/services/gameService"
 import { roundService } from "@/services/roundService"
 import { useRoundEvents, useLobbyEvents, useGameEvents } from "@/websocket/hooks"
 import { getReturnUrl, clearReturnUrl } from "@/services/returnUrlService"
+import NotificationToast from "@/components/NotificationToast"
 
 export default function Gamify() {
   const params = useParams()
@@ -31,7 +32,10 @@ export default function Gamify() {
   const [gameEnded, setGameEnded] = useState(false)
   const [currentPhase, setCurrentPhase] = useState<string | null>(null)
   const [phaseNotification, setPhaseNotification] = useState<string | null>(null)
-  const [lobbyNotification, setLobbyNotification] = useState<string | null>(null)
+
+  // Generic notification state
+  const [notification, setNotification] = useState<{ message: string; type: 'info' | 'success' | 'error' | 'warning' } | null>(null)
+
   const [hasAttemptedAutoJoin, setHasAttemptedAutoJoin] = useState(false)
   const router = useRouter()
 
@@ -41,9 +45,8 @@ export default function Gamify() {
   }
 
   // Show a temporary notification message
-  const showLobbyNotification = useCallback((message: string, duration: number = 3000) => {
-    setLobbyNotification(message)
-    setTimeout(() => setLobbyNotification(null), duration)
+  const showNotification = useCallback((message: string, type: 'info' | 'success' | 'error' | 'warning' = 'info') => {
+    setNotification({ message, type })
   }, [])
 
   // WebSocket connexion (once)
@@ -60,27 +63,34 @@ export default function Gamify() {
     boardRef.current = board
   }, [board])
 
-  // Handle explicit game ended event
   // Subscribe to game events (status changes, etc.)
   useGameEvents(routeGameId, (event) => {
     console.log(`📡 Game Event for ${routeGameId}:`, event)
 
-      if (event.type === "GAME_STATUS_CHANGED" && hasStatusPayload(event.payload)) {
-        const payload = event.payload as { status: string }
-        console.log("🎮 Game Status Changed:", {
-          gameId: event.gameId,
-          status: payload.status,
-        })
+    if (event.type === "GAME_STATUS_CHANGED" && hasStatusPayload(event.payload)) {
+      const payload = event.payload as { status: string }
+      console.log("🎮 Game Status Changed:", {
+        gameId: event.gameId,
+        status: payload.status,
+      })
 
-        if (payload.status) {
-          setBoard((prev) => (prev ? { ...prev, status: payload.status } : prev))
-        }
-
-        // Check if game was ended and current user is not the host
-        if (payload.status === "FINISHED" && user) {
-          setGameEnded(true)
-        }
+      if (payload.status) {
+        setBoard((prev) => (prev ? { ...prev, status: payload.status } : prev))
       }
+
+      // Check if game was ended and current user is not the host
+      if (payload.status === "FINISHED" && user) {
+        setGameEnded(true)
+      }
+    } else if (event.type === "CHECKPOINT_REACHED") {
+      const payload = event.payload as { playerName: string; checkpointNumber: number }
+      showNotification(`${payload.playerName} reached checkpoint ${payload.checkpointNumber}!`, 'success')
+      // Refresh board to reflect new checkpoint status
+      refreshBoardData()
+    } else if (event.type === "PLAYER_FINISHED_PROGRAMMING") {
+      const payload = event.payload as { userName: string }
+      showNotification(`${payload.userName} is ready!`, 'info')
+    }
 
     // Handle explicit game ended event
     if (event.type === "GAME_ENDED" && user) {
@@ -115,6 +125,8 @@ export default function Gamify() {
       setBoard(data)
       setPlayers(playersFromBoard)
 
+      setPlayers(playersFromBoard)
+
       // Update active player if current user is still in the game
       if (user) {
         const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
@@ -133,7 +145,7 @@ export default function Gamify() {
 
     if (event.type === 'USER_JOINED_LOBBY') {
       const username = event.payload?.username || 'A player'
-      showLobbyNotification(`${username} joined the lobby`)
+      showNotification(`${username} joined the lobby`, 'info')
 
       // Add a small delay to ensure database transaction is committed
       await new Promise(resolve => setTimeout(resolve, 300))
@@ -166,26 +178,8 @@ export default function Gamify() {
         try {
           // wait 3 seconds before proceeding (so animations/updates can settle)
           await new Promise((resolve) => setTimeout(resolve, 3000))
-          const data = await boardService.getBoard({ gameId: routeGameId })
-          setBoard(data)
-
-          const gamePlayers: BoardPlayer[] = data.players ?? []
-
-          const playersFromBoard: BoardPlayer[] = []
-          const spaces = data.spaces || []
-          for (const s of spaces) {
-            const els = Array.isArray(s.elements) ? s.elements : []
-            const player = els.find(e => e.type === 'player')
-            if (player) {
-              const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
-              if (gp) {
-                const direction = player.heading ?? 'SOUTH'
-                playersFromBoard.push({ ...gp, id: player.id, heading: direction, checkpointsPassed: player.checkpointsPassed ?? 0 })
-              }
-            }
-          }
-
-          setPlayers(playersFromBoard)
+          // Refresh board data (which will trigger checkpoint notifications if any)
+          await refreshBoardData()
         } catch (err) {
           console.error("Failed to fetch board on ACTIVATION phase", err)
         }
@@ -238,20 +232,20 @@ export default function Gamify() {
     // Attempt to auto-join
     const attemptAutoJoin = async () => {
       setHasAttemptedAutoJoin(true)
-      
+
       try {
         // Get available colors
         const availableColours = await gameService.listColours({ gameId: routeGameId })
-        
+
         if (availableColours.length === 0) {
-          showLobbyNotification('Game is full. Cannot join.', 5000)
+          showNotification('Game is full. Cannot join.', 'error')
           clearInviteFlag()
           return
         }
 
         // Pick a random available color
         const randomColour = availableColours[Math.floor(Math.random() * availableColours.length)]
-        
+
         // Join the game
         const res = await gameService.join({
           userId: user.user.id,
@@ -260,23 +254,23 @@ export default function Gamify() {
         })
 
         if (res.status === 200) {
-          showLobbyNotification('Successfully joined the game!', 3000)
+          showNotification('Successfully joined the game!', 'success')
           // Refresh board data to show the new player
           await refreshBoardData()
         } else {
-          showLobbyNotification(`Failed to join game: ${res.message || 'unknown error'}`, 5000)
+          showNotification(`Failed to join game: ${res.message || 'unknown error'}`, 'error')
         }
       } catch (error) {
         console.error('Auto-join failed:', error)
         const errorMessage = error instanceof Error ? error.message : 'Failed to join game'
-        showLobbyNotification(errorMessage, 5000)
+        showNotification(errorMessage, 'error')
       } finally {
         clearInviteFlag()
       }
     }
 
     attemptAutoJoin()
-  }, [user, board, players, routeGameId, hasAttemptedAutoJoin, searchParams, refreshBoardData, showLobbyNotification])
+  }, [user, board, players, routeGameId, hasAttemptedAutoJoin, searchParams, refreshBoardData, showNotification])
 
   // Initialize player hands when component mounts
   useEffect(() => {
@@ -541,42 +535,46 @@ export default function Gamify() {
     )
   }
 
-  // Render lobby view when game is in LOBBY status
-  if (board.status === "LOBBY") {
-    return (
-      <LobbyView
-        board={board}
-        players={players}
-        user={user ?? null}
-        gameId={routeGameId}
-        notification={lobbyNotification}
-        onStartGame={startGame}
-        onEndGame={handleEndGame}
-      />
-    )
-  }
-
-  // Render game view when game is IN_PROGRESS or FINISHED
   return (
-    <GameView
-      board={board}
-      players={players}
-      activePlayer={activePlayer}
-      playerHand={playerHand}
-      registerSlots={registerSlots}
-      displayCards={displayCards}
-      user={user ?? null}
-      gameId={routeGameId}
-      onCardDrop={handleCardDrop}
-      onCardRemove={handleCardRemove}
-      onCardReorder={handleCardReorder}
-      onExecute={handleExecute}
-      onEndGame={handleEndGame}
-      onStartGame={startGame}
-      onStartNextRound={startNextRound}
-      gameEnded={gameEnded}
-      currentPhase={currentPhase}
-      phaseNotification={phaseNotification}
-    />
+    <>
+      <NotificationToast
+        message={notification?.message ?? null}
+        type={notification?.type}
+        onClose={() => setNotification(null)}
+      />
+
+      {board.status === "LOBBY" ? (
+        <LobbyView
+          board={board}
+          players={players}
+          user={user ?? null}
+          gameId={routeGameId}
+          notification={null} // Handled by NotificationToast
+          onStartGame={startGame}
+          onEndGame={handleEndGame}
+        />
+      ) : (
+        <GameView
+          board={board}
+          players={players}
+          activePlayer={activePlayer}
+          playerHand={playerHand}
+          registerSlots={registerSlots}
+          displayCards={displayCards}
+          user={user ?? null}
+          gameId={routeGameId}
+          onCardDrop={handleCardDrop}
+          onCardRemove={handleCardRemove}
+          onCardReorder={handleCardReorder}
+          onExecute={handleExecute}
+          onEndGame={handleEndGame}
+          onStartGame={startGame}
+          onStartNextRound={startNextRound}
+          gameEnded={gameEnded}
+          currentPhase={currentPhase}
+          phaseNotification={phaseNotification}
+        />
+      )}
+    </>
   )
 }
