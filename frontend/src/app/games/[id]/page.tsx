@@ -35,7 +35,6 @@ export default function Gamify() {
 
   const [winnerName, setWinnerName] = useState<string | null>(null)
 
-  // Generic notification state
   const [notification, setNotification] = useState<{ message: string; type: 'info' | 'success' | 'error' | 'warning' } | null>(null)
 
   const [hasAttemptedAutoJoin, setHasAttemptedAutoJoin] = useState(false)
@@ -46,12 +45,11 @@ export default function Gamify() {
     return typeof p === "object" && p !== null && typeof (p as Record<string, unknown>).status === "string"
   }
 
-  // Show a temporary notification message
   const showNotification = useCallback((message: string, type: 'info' | 'success' | 'error' | 'warning' = 'info') => {
     setNotification({ message, type })
   }, [])
 
-  // WebSocket connexion (once)
+  // WebSocket connexion
   useEffect(() => {
     wsClient.connect()
     return () => {
@@ -131,8 +129,6 @@ export default function Gamify() {
       }
 
       setBoard(data)
-      setPlayers(playersFromBoard)
-
       setPlayers(playersFromBoard)
 
       // Update active player if current user is still in the game
