@@ -168,6 +168,7 @@ public class RoundService {
             throw new RuntimeException("Latest round is not active");
 
         updatePhase(latestRound.getId(), Phase.ACTIVATION);
+        wsService.roundPhaseChanged(gameId, latestRound.getId(), Phase.ACTIVATION.toString());
 
         List<Player> players = allPLayersInGame;
 
