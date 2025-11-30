@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import type { Game, JoinGameInput } from '@/types/api'
 import { gameService } from '@/services/gameService'
-import { wsClient } from '../services/websocket/wsClient'
-import { useGlobalGames } from '../hooks'
-import type { GameListEvent } from '../services/websocket/wsTypes'
+import { wsClient } from "@/websocket/client"
+import { useGlobalGames } from "@/websocket/hooks"
+import type { GameListEvent } from '@/websocket/types'
 import GameList from '../components/GameList'
 import Pagination from '../components/Pagination'
 import styles from './page.module.css'
@@ -58,10 +58,6 @@ export default function AllGamesPage() {
   // WebSocket connection (once)
   useEffect(() => {
     wsClient.connect()
-
-    return () => {
-      wsClient.disconnect()
-    }
   }, [])
 
   // Helper function to mark a game as recently updated

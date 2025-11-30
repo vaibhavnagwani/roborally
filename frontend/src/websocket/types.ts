@@ -47,8 +47,10 @@ export interface GameEvent extends BaseWSEvent {
 export interface RoundEvent extends BaseWSEvent {
   type: 'ROUND_PHASE_CHANGED'
   gameId: string
-  roundId: string
-  phase: string
+  payload: {
+    roundId: string
+    phase: string
+  }
 }
 
 // Type guards for event type checking

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { defaultGameVariable } from "../manipulate_"
 import { cardService, type HandCard } from "@/services/cardService"
 import { LobbyView, GameView } from "./components"
@@ -9,10 +9,10 @@ import type { UserSession } from "@/types/api"
 import { useRouter, useParams, useSearchParams } from "next/navigation"
 import { boardService } from "@/services/boardService"
 import { Board, BoardPlayer } from "@/types/api"
-import { wsClient } from "@/app/services/websocket/wsClient"
+import { wsClient } from "@/websocket/client"
 import { gameService } from "@/services/gameService"
 import { roundService } from "@/services/roundService"
-import { useRoundEvents, useLobbyEvents } from "@/app/hooks"
+import { useRoundEvents, useLobbyEvents, useGameEvents } from "@/websocket/hooks"
 import { getReturnUrl, clearReturnUrl } from "@/services/returnUrlService"
 
 export default function Gamify() {
@@ -54,13 +54,16 @@ export default function Gamify() {
     }
   }, [])
 
+  // Use ref for board to access latest state in callbacks without re-subscribing
+  const boardRef = useRef<Board | null>(null)
   useEffect(() => {
-    if (user === undefined) return
+    boardRef.current = board
+  }, [board])
 
-    const unsubscribeCallbacks: (() => void)[] = []
-
-    const unsubscribeGame = wsClient.subscribeToGame(routeGameId, (event) => {
-      console.log(`📡 Game Event for ${routeGameId}:`, event)
+  // Handle explicit game ended event
+  // Subscribe to game events (status changes, etc.)
+  useGameEvents(routeGameId, (event) => {
+    console.log(`📡 Game Event for ${routeGameId}:`, event)
 
       if (event.type === "GAME_STATUS_CHANGED" && hasStatusPayload(event.payload)) {
         const payload = event.payload as { status: string }
@@ -79,19 +82,14 @@ export default function Gamify() {
         }
       }
 
-      // Handle explicit game ended event
-      if (event.type === "GAME_ENDED" && user) {
-        if (board && user.user.id !== board.ownerId) {
-          setGameEnded(true)
-        }
+    // Handle explicit game ended event
+    if (event.type === "GAME_ENDED" && user) {
+      const currentBoard = boardRef.current
+      if (currentBoard && user.user.id !== currentBoard.ownerId) {
+        setGameEnded(true)
       }
-    })
-    unsubscribeCallbacks.push(unsubscribeGame)
-
-    return () => {
-      unsubscribeCallbacks.forEach((unsubscribe) => unsubscribe())
     }
-  }, [routeGameId, user, board])
+  })
 
   // Refresh board data and update player list
   const refreshBoardData = useCallback(async () => {
@@ -156,13 +154,13 @@ export default function Gamify() {
 
     if (event.type === "ROUND_PHASE_CHANGED") {
       // Update current phase
-      setCurrentPhase(event.phase)
+      setCurrentPhase(event.payload.phase)
 
       // Display notification based on phase
-      if (event.phase === "PROGRAMMING") {
+      if (event.payload.phase === "PROGRAMMING") {
         setPhaseNotification("Programming Phase - Select your cards!")
         setDisplayCards(true)
-      } else if (event.phase === "ACTIVATION") {
+      } else if (event.payload.phase === "ACTIVATION") {
         setPhaseNotification("Activation Phase - Watch your robot move!")
 
         try {
