@@ -1,4 +1,4 @@
-package com.group_e.roborally.dtos;
+package com.group_e.roborally.dtos.websocket;
 
 import java.time.Instant;
 

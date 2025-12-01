@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { gameService } from '@/services/gameService'
 import { useRouter } from 'next/navigation'
-import { useAuth } from '@/app/contexts/AuthContext'
+import { useAuth } from '@/contexts/AuthContext'
 import type { BoardType } from '@/types/api'
 import styles from './page.module.css'
 
