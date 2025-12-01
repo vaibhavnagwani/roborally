@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
 import java.util.Comparator;
+import java.util.Collections;
 import java.util.stream.Collectors;
 
 @Service
@@ -46,13 +47,11 @@ public class MovementService {
     @Transactional
     public List<StructuredPlayerMovementDTO> structuredPlayerMovement(UUID roundId) {
 
-        // Fetch and sort movements for this round
         List<Movement> allMovementsInRound = movementRepo.findAll().stream()
                 .filter(m -> m.getRound().getId().equals(roundId))
                 .sorted(Comparator.comparingInt(Movement::getOrderInRound))
                 .toList();
 
-        // Group by player
         Map<BoardElement, List<Movement>> movementsByPlayer =
                 allMovementsInRound.stream()
                         .collect(Collectors.groupingBy(m -> m.getFrom().getBoardElement()));
@@ -63,8 +62,8 @@ public class MovementService {
             Player player = (Player) entry.getKey();
             List<Movement> movements = entry.getValue();
 
-            // We simulate heading changes for display purposes
-            Heading simulatedHeading = player.getHeading();
+            // Compute heading at the START of this round
+            Heading simulatedHeading = computeStartingHeadingForRound(player, movements);
 
             List<StructuredMovementStepDTO> steps = new ArrayList<>();
 
@@ -77,21 +76,23 @@ public class MovementService {
 
                 Command cmd = m.getCommand();
 
-                // --- Heading before / after this command ---
+                // Apply heading change for this command
                 switch (cmd) {
                     case LEFT -> simulatedHeading = simulatedHeading.prev();
                     case RIGHT -> simulatedHeading = simulatedHeading.next();
                     case U_TURN -> simulatedHeading = simulatedHeading.next().next();
                     default -> {
-                        // movement commands do not change heading here
+                        // movement commands do not change heading
                     }
                 }
+
+                Heading headingAfter = simulatedHeading;
 
                 steps.add(new StructuredMovementStepDTO(
                         cmd,
                         m.getOrderInRound(),
-                        player.getNextCheckpoint()-1,
-                        simulatedHeading,
+                        player.getNextCheckpoint() - 1,
+                        headingAfter,
                         new PositionDTO(fromX, fromY),
                         new PositionDTO(toX, toY)
                 ));
@@ -101,5 +102,28 @@ public class MovementService {
         }
 
         return result;
+    }
+
+    private Heading computeStartingHeadingForRound(Player player, List<Movement> movements) {
+        // Assume player's current heading is after this round has been applied
+        Heading h = player.getHeading();
+
+        // Walk commands in reverse to undo their effect
+        List<Movement> reversed = new ArrayList<>(movements);
+        Collections.reverse(reversed);
+
+        for (Movement m : reversed) {
+            Command cmd = m.getCommand();
+            switch (cmd) {
+                case LEFT -> h = h.next();
+                case RIGHT -> h = h.prev();
+                case U_TURN -> h = h.next().next();
+                default -> {
+                    // movement commands do not change heading
+                }
+            }
+        }
+
+        return h;
     }
 }
