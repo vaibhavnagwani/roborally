@@ -126,8 +126,7 @@ public class RoundService {
         wsService.playerFinishedProgramming(
                 gameId,
                 playerId,
-                player.getUser().getUsername()
-        );
+                player.getUser().getNickName());
 
         // when a player submits, there we create a playerMat and then set
         // the cards and submitted=true
@@ -186,6 +185,7 @@ public class RoundService {
             throw new RuntimeException("Latest round is not active");
 
         updatePhase(latestRound.getId(), Phase.ACTIVATION);
+        wsService.roundPhaseChanged(gameId, latestRound.getId(), Phase.ACTIVATION.toString());
 
         List<Player> players = allplayersingame;
 

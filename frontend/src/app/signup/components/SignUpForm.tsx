@@ -3,8 +3,8 @@
 import { useState, useEffect } from 'react'
 import { authService, AuthError } from '@/services/authService'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useAuth } from '@/app/contexts/AuthContext'
-import { initializeReturnUrl, getAndClearReturnUrl, buildUrlWithReturnTo } from '@/app/services/returnUrlService'
+import { useAuth } from '@/contexts/AuthContext'
+import { initializeReturnUrl, getAndClearReturnUrl, buildUrlWithReturnTo } from '@/services/returnUrlService'
 import Link from 'next/link'
 import styles from './SignUpForm.module.css'
 

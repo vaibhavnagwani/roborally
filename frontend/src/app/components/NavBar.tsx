@@ -1,7 +1,7 @@
 "use client"
 import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
-import { useAuth } from '../contexts/AuthContext'
+import { useAuth } from '@/contexts/AuthContext'
 import ProfileDropdown from './ProfileDropdown'
 import styles from './NavBar.module.css'
 
