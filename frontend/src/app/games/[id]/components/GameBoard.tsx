@@ -26,6 +26,8 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
     return a.x - b.x;
   });
 
+  const gapSize = 2;
+
   const renderElement = (element: BoardElement) => {
     switch (element.type) {
       case "player": {
@@ -67,18 +69,23 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
   }
 
   return (
-    <div className="flex flex-center" style={{ marginBottom: "var(--space-8)" }}>
-      <div className="card card-metallic" style={{ padding: "var(--space-2)" }}>
         <div
+          className="board-grid"
+          data-cols={cols}
+          data-rows={rows}
           style={{
             display: "grid",
-            gridTemplateColumns: `repeat(${cols}, 65px)`,
-            gridTemplateRows: `repeat(${rows}, 65px)`,
-            gap: "2px",
+            gridTemplateColumns: `repeat(${cols}, var(--board-tile-size))`,
+            gridTemplateRows: `repeat(${rows}, var(--board-tile-size))`,
+            gap: `${gapSize}px`,
             backgroundColor: "var(--color-bg-primary)",
             padding: "var(--space-2)",
             borderRadius: "var(--radius-md)",
             border: "2px solid var(--color-border-accent)",
+            width: "fit-content",
+            maxWidth: "100%",
+            boxSizing: "border-box",
+            minWidth: 0,
           }}
         >
           {spaces.map((space, i) => (
@@ -86,8 +93,10 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
               key={`${space.x}-${space.y}-${i}`}
               className="card"
               style={{
-                width: 65,
-                height: 65,
+                width: "var(--board-tile-size)",
+                height: "var(--board-tile-size)",
+                minWidth: 0,
+                minHeight: 0,
                 backgroundColor: "var(--color-bg-secondary)",
                 border: "1px solid var(--color-border)",
                 position: "relative",
@@ -103,7 +112,5 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
             </div>
           ))}
         </div>
-      </div>
-    </div>
   )
 }

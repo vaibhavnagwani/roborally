@@ -54,8 +54,8 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
     const dragImage = document.createElement('div')
     dragImage.innerHTML = `
       <div style="
-        width: 140px;
-        height: 150px;
+        width: var(--card-width);
+        height: var(--card-height);
         background: var(--color-bg-card);
         border: 1px solid var(--color-border);
         border-radius: 8px;
@@ -79,8 +79,8 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
 
     document.body.appendChild(dragImage)
 
-    // Set the drag image
-    e.dataTransfer.setDragImage(dragImage, 70, 75)
+    // Set the drag image (centered on card)
+    e.dataTransfer.setDragImage(dragImage, 50, 60)
 
     // Clean up after drag starts
     setTimeout(() => {
@@ -95,7 +95,7 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
   }
 
   return (
-    <div className="card" style={{ marginBottom: "var(--space-6)" }}>
+    <div className="card" style={{ marginBottom: "var(--space-4)" }}>
       <h3 className="text-semibold" style={{ marginBottom: "var(--space-4)", color: playerColor }}>
         Your Hand
       </h3>
@@ -114,10 +114,10 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
               key={card.id}
               className="card card-elevated"
               style={{
-                height: "100px",
+                height: "var(--card-height)",
                 flex: "0 0 auto",
-                minHeight: "150px",
-                minWidth: "140px",
+                minHeight: "var(--card-height)",
+                minWidth: "var(--card-width)",
                 position: "relative",
                 backgroundColor: isInRegister
                   ? `${playerColor}20`
@@ -251,13 +251,6 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
             </div>
           )
         })}
-      </div>
-      <div style={{
-        marginTop: "var(--space-4)",
-        textAlign: "center",
-        color: "var(--color-text-secondary)"
-      }}>
-        Drag cards to the register area to program your robot
       </div>
     </div>
   )

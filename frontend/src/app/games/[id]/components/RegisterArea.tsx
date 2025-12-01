@@ -73,8 +73,8 @@ export default function RegisterArea({
   }
 
   return (
-    <div className="card" style={{ marginBottom: "var(--space-6)" }}>
-      <h3 className="text-semibold" style={{ marginBottom: "var(--space-4)", color: playerColor }}>
+    <div className="card" style={{ marginBottom: "var(--space-2)" }}>
+      <h3 className="text-semibold" style={{ marginBottom: "var(--space-2)", color: playerColor }}>
         Programming Register
       </h3>
       <div style={{
@@ -88,9 +88,9 @@ export default function RegisterArea({
             key={slotIndex}
             className="card card-elevated"
             style={{
-              width: "120px",
-              height: "150px",
-              minHeight: "150px",
+              width: "var(--card-width)",
+              height: "var(--card-height)",
+              minHeight: "var(--card-height)",
               position: "relative",
               backgroundColor: card
                 ? `${playerColor}20`

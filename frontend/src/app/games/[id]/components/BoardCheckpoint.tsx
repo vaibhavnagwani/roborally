@@ -7,13 +7,15 @@ type CheckpointTileProps = {
 
 export default function CheckpointTile({ number = 1, activePlayer }: CheckpointTileProps) {
     const checkpointReached = activePlayer?.checkpointsPassed !== undefined && activePlayer.checkpointsPassed >= number
+    const backgroundColor = checkpointReached ? "var(--color-accent-green)" : "var(--color-accent-yellow)"
+    
     return (
         <div
             style={{
-                width: 65,
-                height: 65,
+                width: "var(--board-tile-size)",
+                height: "var(--board-tile-size)",
                 padding: "var(--space-1)",
-                backgroundColor: checkpointReached ? "var(--color-accent-green)" : "var(--color-accent-yellow)",
+                backgroundColor: backgroundColor,
                 border: "1px solid var(--color-border)",
                 display: "flex",
                 alignItems: "center",
@@ -34,13 +36,13 @@ export default function CheckpointTile({ number = 1, activePlayer }: CheckpointT
                 flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: "32px",
+                fontSize: "calc(var(--board-tile-size) * 0.64)",
                 fontWeight: "bold",
                 color: "var(--color-text-primary)",
                 textShadow: "1px 1px 2px rgba(0,0,0,0.5)",
             }}>
-                <div style={{ fontSize: "20px", marginBottom: "1px" }}>🚩</div>
-                <div style={{ fontSize: "16px" }}>{number}</div>
+                <div style={{ fontSize: "calc(var(--board-tile-size) * 0.4)", marginBottom: "1px" }}>🚩</div>
+                <div style={{ fontSize: "calc(var(--board-tile-size) * 0.32)", color: "white" }}>{number}</div>
             </div>
         </div>
     )

@@ -165,6 +165,27 @@
   /* Notification positions */
   --notification-top: 20px;
   --notification-right: 20px;
+  
+  /* ===== GAME BOARD & CARD SIZING ===== */
+  --board-tile-size: 50px;
+  --board-icon-size: 80%; /* Icons scale to 80% of tile size */
+  --card-width: 100px;
+  --card-height: 120px;
+}
+
+/* Board icon wrapper for scaling SVGs */
+.board-icon-wrapper {
+  width: calc(var(--board-tile-size) * 0.92);
+  height: calc(var(--board-tile-size) * 0.92);
+  min-width: 40px;
+  min-height: 40px;
+  max-width: 100%;
+  max-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
 }
 
 /* ========================================
