@@ -48,7 +48,7 @@ public class RespawnSteps {
         RebootToken reboot = new RebootToken();
         reboot.setBoard(board);
         boardElementRepo.save(reboot);
-        boardElementPositionService.setElementOnPosition(board, reboot, 1, 2, 0, 0, null, null);
+        boardElementPositionService.setElementOnPosition(board, reboot, 1, 2, 0, 0, Command.LEFT, null);
         spaceRepo.findByBoard_IdAndXAndY(board.getId(), 1, 2).ifPresent(space -> {
             space.setSpaceType(SpaceType.PRIMARY);
         });
@@ -60,7 +60,7 @@ public class RespawnSteps {
         spaceRepo.findByBoard_IdAndXAndY(board.getId(), 1, 0)
                 .ifPresent(space -> space.setSpaceType(SpaceType.SECONDARY));
         boardElementRepo.save(gear1);
-        boardElementPositionService.setElementOnPosition(board, gear1, 1, 0, 0, 0, null, null);
+        boardElementPositionService.setElementOnPosition(board, gear1, 1, 0, 0, 0, Command.LEFT, null);
         board.getElements().add(gear1);
 
         Gear gear2 = new Gear();
@@ -68,13 +68,13 @@ public class RespawnSteps {
         spaceRepo.findByBoard_IdAndXAndY(board.getId(), 3, 0)
                 .ifPresent(space -> space.setSpaceType(SpaceType.SECONDARY));
         boardElementRepo.save(gear2);
-        boardElementPositionService.setElementOnPosition(board, gear2, 3, 0, 0, 0, null, null);
+        boardElementPositionService.setElementOnPosition(board, gear2, 3, 0, 0, 0, Command.LEFT, null);
         board.getElements().add(gear2);
 
         Pit pit = new Pit();
         pit.setBoard(board);
         boardElementRepo.save(pit);
-        boardElementPositionService.setElementOnPosition(board, pit, 2, 1, 0, 0, null, null);
+        boardElementPositionService.setElementOnPosition(board, pit, 2, 1, 0, 0, Command.LEFT, null);
         board.getElements().add(pit);
 
         boardRepo.save(board);

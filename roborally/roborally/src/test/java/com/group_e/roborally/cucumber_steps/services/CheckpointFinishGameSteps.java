@@ -66,8 +66,8 @@ public class CheckpointFinishGameSteps {
         Checkpoint cp1 = checkpoints.get(0);
         Space space = boardElementService.getCheckpointSpace(board, cp1);
 
-        boardElementPositionService.setElementOnPosition(board, player1, space.x, space.y, 1, 1, null, null);
-        boardElementPositionService.setElementOnPosition(board, player2, space.x, space.y, 1, 1, null, null);
+        boardElementPositionService.setElementOnPosition(board, player1, space.x, space.y, 1, 1, Command.LEFT, null);
+        boardElementPositionService.setElementOnPosition(board, player2, space.x, space.y, 1, 1, Command.LEFT, null);
 
         reloaded1 = playerService.getPlayerById(player1.getId());
         reloaded2 = playerService.getPlayerById(player2.getId());

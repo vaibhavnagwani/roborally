@@ -87,7 +87,7 @@ public class ConveyorBeltSteps {
                 conveyorPos.getSpace().y,
                 1,
                 1,
-                null,
+                Command.LEFT,
                 null
         );
     }

@@ -76,11 +76,8 @@ public class MovementService {
                 int toY = m.getTo() != null ? m.getTo().getSpace().getY() : fromY;
 
                 Command cmd = m.getCommand();
-                Board board = m.getRound().getGame().getBoard();
 
                 // --- Heading before / after this command ---
-                Heading headingBefore = simulatedHeading;
-
                 switch (cmd) {
                     case LEFT -> simulatedHeading = simulatedHeading.prev();
                     case RIGHT -> simulatedHeading = simulatedHeading.next();
@@ -90,24 +87,11 @@ public class MovementService {
                     }
                 }
 
-                Heading headingAfter = simulatedHeading;
-
-                List<String> effects = new ArrayList<>();
-
-                // Turning effects (pure rotation)
-                if (cmd == Command.LEFT || cmd == Command.RIGHT || cmd == Command.U_TURN) {
-                    effects.add(headingBefore + " --> " + headingAfter);
-                }
-
-                // Movement effects
-                effects.addAll(computeMovementEffects(fromX, fromY, cmd, headingBefore, board));
-
                 steps.add(new StructuredMovementStepDTO(
                         cmd,
                         m.getOrderInRound(),
                         player.getNextCheckpoint()-1,
-                        headingAfter,
-                        effects,
+                        simulatedHeading,
                         new PositionDTO(fromX, fromY),
                         new PositionDTO(toX, toY)
                 ));
@@ -117,87 +101,5 @@ public class MovementService {
         }
 
         return result;
-    }
-
-    private List<String> computeMovementEffects(int fromX, int fromY, Command cmd, Heading headingBefore, Board board) {
-        int steps = 0;
-        Heading moveDir = headingBefore;
-
-        switch (cmd) {
-            case FORWARD -> steps = 1;
-            case FAST_FORWARD -> steps = 2;
-            case FF_FORWARD -> steps = 3;
-            case MOVE_BACKWARD -> {
-                steps = 1;
-                moveDir = opposite(headingBefore);
-            }
-            default -> {
-                // Non-movement commands: no board interaction
-                return List.of();
-            }
-        }
-
-        return scanPathForBoardEffects(fromX, fromY, steps, moveDir, board);
-    }
-
-    private Heading opposite(Heading h) {
-        return switch (h) {
-            case NORTH -> Heading.SOUTH;
-            case SOUTH -> Heading.NORTH;
-            case EAST  -> Heading.WEST;
-            case WEST  -> Heading.EAST;
-        };
-    }
-
-    private List<String> scanPathForBoardEffects(int x, int y, int steps, Heading dir, Board board) {
-        List<String> actions = new ArrayList<>();
-
-        int dx = 0, dy = 0;
-        switch (dir) {
-            case NORTH -> dy = -1;
-            case SOUTH -> dy = 1;
-            case EAST  -> dx = 1;
-            case WEST  -> dx = -1;
-        }
-
-        int nx = x;
-        int ny = y;
-
-        for (int i = 0; i < steps; i++) {
-
-            nx += dx;
-            ny += dy;
-
-            // Off-board
-            if (nx < 0 || nx >= board.getWidth() || ny < 0 || ny >= board.getHeight()) {
-                actions.add("Went off the board!");
-                return actions;
-            }
-
-            int finalNx = nx;
-            int finalNy = ny;
-
-            BoardElement element = board.getPositions().stream()
-                    .filter(pos -> pos.getSpace().getX() == finalNx && pos.getSpace().getY() == finalNy)
-                    .map(BoardElementPosition::getBoardElement)
-                    .findFirst()
-                    .orElse(null);
-
-            if (element instanceof Pit) actions.add("Fell into a Pit!");
-            if (element instanceof ConveyorBelt) actions.add("Stepped on a Conveyor Belt: " + finalNx + "," + finalNy);
-            if (element instanceof Laser) actions.add("Hit by a Laser!");
-
-            Space space = board.getSpaces().stream()
-                    .filter(s -> s.getX() == finalNx && s.getY() == finalNy)
-                    .findFirst()
-                    .orElse(null);
-
-            if (space != null) {
-                if (space.getSpaceType() == SpaceType.ENERGY) actions.add("Stepped on an Energy Space: " + finalNx + "," + finalNy);
-                if (space.getSpaceType() == SpaceType.CHECKPOINT) actions.add("Stepped on a Checkpoint: " + finalNx + "," + finalNy);
-            }
-        }
-
-        return actions;
     }
 }

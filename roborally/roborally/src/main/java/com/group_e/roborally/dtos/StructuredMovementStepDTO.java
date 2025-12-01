@@ -10,7 +10,6 @@ public record StructuredMovementStepDTO(
         int stepNumber,
         int checkpointCnt,
         Heading heading,
-        List<String> effects,
         PositionDTO from,
         PositionDTO to
 ) {}
