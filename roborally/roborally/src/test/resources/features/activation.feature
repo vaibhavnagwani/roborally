@@ -1,4 +1,5 @@
 Feature: Activation
+  @smoke
   Scenario: Two players activation creates movements and positions
     Given game exists with 2 players
     And game has started

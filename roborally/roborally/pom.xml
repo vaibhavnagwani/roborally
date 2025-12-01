@@ -166,13 +166,73 @@
 					<cleanupDaemonThreads>false</cleanupDaemonThreads>
 				</configuration>
 			</plugin>
+			
+			<!-- Maven Surefire Plugin: Runs unit tests during 'test' phase -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<version>3.2.5</version>
 				<configuration>
 					<argLine>-Xmx1024m</argLine>
+					<!-- Exclude Cucumber tests from unit test execution -->
+					<excludes>
+						<exclude>**/CucumberTest.java</exclude>
+					</excludes>
+					<!-- Exclude Cucumber JUnit Platform engine from classpath to prevent feature discovery -->
+					<classpathDependencyExcludes>
+						<classpathDependencyExclude>io.cucumber:cucumber-junit-platform-engine</classpathDependencyExclude>
+					</classpathDependencyExcludes>
+					<!-- Generate JUnit XML reports -->
+					<reportsDirectory>${project.build.directory}/surefire-reports</reportsDirectory>
 				</configuration>
+			</plugin>
+
+			<!-- Maven Failsafe Plugin: Runs Cucumber integration tests during 'verify' phase -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<version>3.2.5</version>
+				<configuration>
+					<!-- Include only Cucumber tests -->
+					<includes>
+						<include>**/CucumberTest.java</include>
+					</includes>
+					<!-- Generate JUnit XML reports -->
+					<reportsDirectory>${project.build.directory}/failsafe-reports</reportsDirectory>
+				</configuration>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<goal>verify</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+
+			<!-- Maven Surefire Report Plugin: Generates HTML test reports -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-report-plugin</artifactId>
+				<version>3.2.5</version>
+				<executions>
+					<!-- Generate HTML report for unit tests -->
+					<execution>
+						<id>unit-test-report</id>
+						<phase>test</phase>
+						<goals>
+							<goal>report-only</goal>
+						</goals>
+					</execution>
+					<!-- Generate HTML report for Cucumber tests -->
+					<execution>
+						<id>cucumber-test-report</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>failsafe-report-only</goal>
+						</goals>
+					</execution>
+				</executions>
 			</plugin>
 
 			<plugin>

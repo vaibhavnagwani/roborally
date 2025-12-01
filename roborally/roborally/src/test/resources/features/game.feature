@@ -1,5 +1,6 @@
 Feature: Successful Game Creation
 
+  @critical
   Scenario: New game creation
     Given a registered user with nickname "Andrei" exists
     When I create a new game with the name "NewGame", with the board of type "RISKY_CROSSING", and with 5 players
