@@ -46,6 +46,14 @@ public class BoardElementPositionService {
         return pos;
     }
 
+    public Space getPriorityAntennaSpace(Board board) {
+        return board.getPositions().stream()
+                .filter(p -> p.getBoardElement() instanceof PriorityAntenna)
+                .findFirst()
+                .orElseThrow()
+                .getSpace();
+    }
+
     public BoardElementPosition getBoardElementPositionForASpecificRound(UUID boardElementId, UUID roundId) {
         return boardElementPositionRepo.findFirstByBoardElement_IdOrderByIdDesc(boardElementId)
                 .orElseThrow(() -> new IllegalStateException(
