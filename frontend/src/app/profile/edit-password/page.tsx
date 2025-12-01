@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { useAuth } from '@/app/contexts/AuthContext'
+import { useAuth } from '@/contexts/AuthContext'
 import { UpdateProfileRequest } from '@/types/api'
 import { ProfileServiceError, getProfileFieldError, getProfileGeneralError } from '@/services/profileService'
 import styles from '../shared.module.css'

@@ -2,8 +2,8 @@
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { loginUser, AuthError, getFieldError, getGeneralError } from '@/services/authService'
-import { useAuth } from '../contexts/AuthContext'
-import { initializeReturnUrl, getAndClearReturnUrl, buildUrlWithReturnTo } from '../services/returnUrlService'
+import { useAuth } from '@/contexts/AuthContext'
+import { initializeReturnUrl, getAndClearReturnUrl, buildUrlWithReturnTo } from '@/services/returnUrlService'
 import Link from 'next/link'
 import styles from './page.module.css'
 

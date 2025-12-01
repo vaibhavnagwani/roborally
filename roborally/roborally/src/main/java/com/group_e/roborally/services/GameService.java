@@ -150,7 +150,7 @@ public class GameService {
 
         gameRepo.save(game);
 
-        wsService.gameStatusChanged(gameId.toString(), GameStatus.IN_PROGRESS.toString());
+        wsService.gameStatusChanged(gameId, GameStatus.IN_PROGRESS.toString());
 
         // Doing this to fire the event that a round changed its phase
         roundService.setRoundPhase(game.getId(), firstRound.getId(), Phase.PROGRAMMING);
@@ -257,7 +257,7 @@ public class GameService {
             game.setStatus(GameStatus.FINISHED);
             game.getLobby().setStatus(LobbyStatus.FINISHED);
             gameRepo.save(game);
-            wsService.gameStatusChanged(gameId.toString(), GameStatus.FINISHED.toString());
+            wsService.gameStatusChanged(gameId, GameStatus.FINISHED.toString());
 
             // Publish game deleted event after successful database commit
             wsService.gameDeleted(gameId);
