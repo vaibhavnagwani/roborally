@@ -25,7 +25,11 @@ variables:
 # ---------- Deploy: Staging (dev) ----------
 deploy:staging:
   stage: deploy
-  needs: ["docker:build-test"]
+  needs:
+    - job: docker:build-frontend
+      optional: true
+    - job: docker:build-backend
+      optional: true
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       when: never
@@ -85,7 +89,11 @@ smoke:staging:
 # ---------- Deploy: Production (main) ----------
 deploy:production:
   stage: deploy
-  needs: ["docker:build-test"]
+  needs:
+    - job: docker:build-frontend
+      optional: true
+    - job: docker:build-backend
+      optional: true
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       when: never

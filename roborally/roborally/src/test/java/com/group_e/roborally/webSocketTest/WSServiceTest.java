@@ -1,6 +1,6 @@
 package com.group_e.roborally.webSocketTest;
 
-import com.group_e.roborally.dtos.GameEvent;
+import com.group_e.roborally.dtos.websocket.GameEvent;
 import com.group_e.roborally.services.WSService;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -35,7 +35,7 @@ class WSServiceTest {
 
     @Test
     void gameStatusChanged_emitsStatusEnvelopeToGameTopic() {
-        String gameId = UUID.randomUUID().toString();
+        UUID gameId = UUID.randomUUID();
         ws.gameStatusChanged(gameId, "IN_PROGRESS");
 
         ArgumentCaptor<String> dest = ArgumentCaptor.forClass(String.class);
@@ -48,8 +48,8 @@ class WSServiceTest {
         assertInstanceOf(GameEvent.class, body);
         GameEvent evt = (GameEvent) body;
 
-        assertEquals("GAME_STATUS_CHANGED", evt.type());   // or evt.type() if it's a record
-        assertEquals(gameId, evt.gameId());
+        assertEquals("GAME_STATUS_CHANGED", evt.type()); // or evt.type() if it's a record
+        assertEquals(gameId.toString(), evt.gameId());
         assertNotNull(evt.ts());
 
         assertInstanceOf(Map.class, evt.payload());
@@ -57,24 +57,4 @@ class WSServiceTest {
         assertEquals("IN_PROGRESS", pl.get("status"));
     }
 
-    @Test
-    void sendGameStatus_legacyPublishesPlainStringAndEnvelope() {
-        String gameId = UUID.randomUUID().toString();
-        ws.sendGameStatus(gameId, "IN_PROGRESS");
-
-        ArgumentCaptor<String> dest = ArgumentCaptor.forClass(String.class);
-        ArgumentCaptor<Object> body = ArgumentCaptor.forClass(Object.class);
-        verify(template, times(2)).convertAndSend(dest.capture(), body.capture());
-
-        // 1) legacy string
-        assertEquals("/topic/game-status/" + gameId, dest.getAllValues().get(0));
-        assertEquals("IN_PROGRESS", body.getAllValues().get(0));
-
-        // 2) DTO envelope
-        assertEquals("/topic/game/" + gameId, dest.getAllValues().get(1));
-        assertInstanceOf(GameEvent.class, body.getAllValues().get(1));
-        GameEvent evt = (GameEvent) body.getAllValues().get(1);
-        Map<?,?> pl = (Map<?,?>) evt.payload();
-        assertEquals("IN_PROGRESS", pl.get("status"));
-    }
 }

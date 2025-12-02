@@ -33,6 +33,7 @@ interface GameViewProps {
   onStartNextRound: (gameId: string) => void
   onReplayMoves: () => void
   gameEnded: boolean
+  winnerName: string | null
   currentPhase: string | null
   phaseNotification: string | null
 }
@@ -56,6 +57,7 @@ export default function GameView({
   onStartNextRound,
   onReplayMoves,
   gameEnded,
+  winnerName,
   currentPhase,
   phaseNotification,
 }: GameViewProps) {
@@ -237,7 +239,7 @@ export default function GameView({
       )}
 
       {/* Game Ended Modal */}
-      <GameEndedModal isVisible={gameEnded} />
+      <GameEndedModal isVisible={gameEnded} winnerName={winnerName} />
     </div>
   )
 }
