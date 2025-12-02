@@ -38,7 +38,7 @@ export interface LobbyEvent extends BaseWSEvent {
 
 // Game-specific events
 export interface GameEvent extends BaseWSEvent {
-  type: 'GAME_STATUS_CHANGED' | 'PLAYER_JOINED' | 'PLAYER_LEFT' | 'CHECKPOINT_REACHED' | 'PLAYER_FINISHED_PROGRAMMING' | 'WINNER_SELECTED'
+  type: 'GAME_STATUS_CHANGED' | 'PLAYER_JOINED' | 'PLAYER_LEFT' | 'CHECKPOINT_REACHED' | 'PLAYER_FINISHED_PROGRAMMING' | 'WINNER_SELECTED' | 'TIMER_STARTED' | 'TIMER_UPDATE' | 'TIMER_EXPIRED'
   gameId: string
   payload: unknown
 }
@@ -63,7 +63,7 @@ export function isLobbyEvent(event: BaseWSEvent): event is LobbyEvent {
 }
 
 export function isGameEvent(event: BaseWSEvent): event is GameEvent {
-  return ['GAME_STATUS_CHANGED', 'PLAYER_JOINED', 'PLAYER_LEFT', 'CHECKPOINT_REACHED', 'PLAYER_FINISHED_PROGRAMMING', 'WINNER_SELECTED'].includes(event.type)
+  return ['GAME_STATUS_CHANGED', 'PLAYER_JOINED', 'PLAYER_LEFT', 'CHECKPOINT_REACHED', 'PLAYER_FINISHED_PROGRAMMING', 'WINNER_SELECTED', 'TIMER_STARTED', 'TIMER_UPDATE', 'TIMER_EXPIRED'].includes(event.type)
 }
 
 export function isRoundEvent(event: BaseWSEvent): event is RoundEvent {

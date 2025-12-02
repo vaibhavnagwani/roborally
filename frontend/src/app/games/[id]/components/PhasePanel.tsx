@@ -2,6 +2,7 @@
 
 import { Board, UserSession } from "@/types/api"
 import type { HandCard } from "@/services/cardService"
+import Timer from "./Timer"
 
 interface PhasePanelProps {
   phase: string | null
@@ -14,6 +15,8 @@ interface PhasePanelProps {
   onExecute: () => void
   onStartNextRound: (gameId: string) => void
   onEndGame: () => void
+  timerRemaining: number | null
+  timerActive: boolean
 }
 
 export default function PhasePanel({
@@ -27,6 +30,8 @@ export default function PhasePanel({
   onExecute,
   onStartNextRound,
   onEndGame,
+  timerRemaining,
+  timerActive,
 }: PhasePanelProps) {
   const isHost = user && board && user.user.id === board.ownerId
   const isProgramming = phase === "PROGRAMMING"
@@ -80,6 +85,11 @@ export default function PhasePanel({
         >
           {gameStatus === "LOBBY" ? "LOBBY" : "Waiting..."}
         </div>
+      )}
+
+      {/* Timer - Only show during programming phase */}
+      {isProgramming && isInProgress && (
+        <Timer remainingSeconds={timerRemaining} isActive={timerActive} />
       )}
 
       {/* Action Buttons */}

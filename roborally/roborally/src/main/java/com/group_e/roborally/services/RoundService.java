@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class RoundService {
@@ -41,6 +42,8 @@ public class RoundService {
     private PlayerMatRepo playerMatRepo;
     @Autowired
     private ApplicationEventPublisher applicationEventPublisher;
+    @Autowired
+    private TimerService timerService;
 
 
     public Round createRound(UUID gameId) {
@@ -128,6 +131,12 @@ public class RoundService {
                 playerId,
                 player.getUser().getNickName());
 
+        // Start timer if this is the first player to submit for this round
+        if (allMats.size() == 1) {
+            timerService.startTimer(gameId, activeRound.getId());
+            wsService.timerStarted(gameId, activeRound.getId(), 30);
+        }
+
         // when a player submits, there we create a playerMat and then set
         // the cards and submitted=true
         // allMats.size() == allPlayers.size(); we make sure each player has a mat
@@ -135,6 +144,8 @@ public class RoundService {
         boolean everyoneSubmitted = allMats.stream().allMatch(PlayerMat::isSubmitted);
 
         if (sameCount && everyoneSubmitted) {
+            // Stop timer since all players submitted early
+            timerService.stopTimer(gameId);
             lockAllMats(activeRound.getId());
             startActivationPhase(gameId, gameService.getAllPlayersInGame(gameId), activeRound);
         }
@@ -172,6 +183,9 @@ public class RoundService {
 
     @Transactional
     public void startActivationPhase(UUID gameId, List<Player> allplayersingame, Round activeRound) {
+        // Stop timer when activation phase starts
+        timerService.stopTimer(gameId);
+        
         Game game = gameRepo.findById(gameId)
                 .orElseThrow(() -> new RuntimeException("Game not found with ID: " + gameId));
 
@@ -239,5 +253,68 @@ public class RoundService {
         return gameRounds;
     }
 
+    /**
+     * Auto-submit random cards for all unsubmitted players when timer expires
+     */
+    @Transactional
+    public void autoSubmitForUnsubmittedPlayers(UUID gameId) {
+        Round activeRound = getActiveRound(gameId);
+        if (activeRound == null) {
+            throw new RuntimeException("No active round for game " + gameId);
+        }
+
+        List<Player> allPlayers = gameService.getAllPlayersInGame(gameId);
+        List<PlayerMat> allMats = playerMatService.getAllMatsForRound(activeRound);
+        
+        // Get set of players who have already submitted
+        Set<UUID> submittedPlayerIds = allMats.stream()
+                .filter(PlayerMat::isSubmitted)
+                .map(mat -> mat.getPlayer().getId())
+                .collect(Collectors.toSet());
+
+        // For each unsubmitted player, auto-submit random cards
+        for (Player player : allPlayers) {
+            if (!submittedPlayerIds.contains(player.getId())) {
+                // Get player's dealt cards
+                List<Command> dealtCards = playerMatService.getRandomCardsForAPlayer(player.getId(), gameId);
+                
+                // If no dealt cards, skip (shouldn't happen, but safety check)
+                if (dealtCards.isEmpty()) {
+                    continue;
+                }
+                
+                // Randomly select 5 cards
+                List<Command> shuffledCards = new ArrayList<>(dealtCards);
+                Collections.shuffle(shuffledCards);
+                List<Command> selectedCards = shuffledCards.subList(0, Math.min(5, shuffledCards.size()));
+                
+                // Remaining cards go to discard pile
+                List<Command> discardedCards = new ArrayList<>();
+                if (shuffledCards.size() > 5) {
+                    discardedCards = shuffledCards.subList(5, shuffledCards.size());
+                }
+                
+                // Discard remaining cards
+                try {
+                    playerService.AddPlayerDiscardedCards(player.getId(), gameId, discardedCards);
+                    // Also discard the selected cards (they're used, so they go to discard)
+                    playerService.AddPlayerDiscardedCards(player.getId(), gameId, selectedCards);
+                } catch (Exception e) {
+                    throw new RuntimeException("Failed to discard cards for auto-submit: " + e.getMessage(), e);
+                }
+                
+                // Set selected cards and mark as submitted
+                PlayerMat playerMat = playerMatService.setSelectedCards(player.getId(), activeRound.getId(), selectedCards);
+                
+                if (!activeRound.getPlayerMats().contains(playerMat)) {
+                    addMatToRound(activeRound.getId(), playerMat);
+                }
+            }
+        }
+        
+        // Lock all mats and start activation phase
+        lockAllMats(activeRound.getId());
+        startActivationPhase(gameId, allPlayers, activeRound);
+    }
 
 }

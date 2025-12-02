@@ -114,4 +114,20 @@ public class WSService {
                 "playerId", playerId.toString(),
                 "userName", userName));
     }
+
+    // ---- Timer events ----
+    public void timerStarted(UUID gameId, UUID roundId, int durationSeconds) {
+        publishGameEvent(gameId, "TIMER_STARTED", Map.of(
+                "roundId", roundId.toString(),
+                "durationSeconds", durationSeconds));
+    }
+
+    public void timerUpdate(UUID gameId, int remainingSeconds) {
+        publishGameEvent(gameId, "TIMER_UPDATE", Map.of(
+                "remainingSeconds", remainingSeconds));
+    }
+
+    public void timerExpired(UUID gameId) {
+        publishGameEvent(gameId, "TIMER_EXPIRED", Map.of());
+    }
 }

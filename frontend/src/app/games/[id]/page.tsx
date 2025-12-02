@@ -32,6 +32,8 @@ export default function Gamify() {
   const [gameEnded, setGameEnded] = useState(false)
   const [currentPhase, setCurrentPhase] = useState<string | null>(null)
   const [phaseNotification, setPhaseNotification] = useState<string | null>(null)
+  const [timerRemaining, setTimerRemaining] = useState<number | null>(null)
+  const [timerActive, setTimerActive] = useState(false)
 
   const [winnerName, setWinnerName] = useState<string | null>(null)
 
@@ -90,6 +92,18 @@ export default function Gamify() {
     } else if (event.type === "PLAYER_FINISHED_PROGRAMMING") {
       const payload = event.payload as { userName: string }
       showNotification(`${payload.userName} is ready!`, 'info')
+    } else if (event.type === "TIMER_STARTED") {
+      const payload = event.payload as { durationSeconds: number }
+      setTimerRemaining(payload.durationSeconds)
+      setTimerActive(true)
+    } else if (event.type === "TIMER_UPDATE") {
+      const payload = event.payload as { remainingSeconds: number }
+      setTimerRemaining(payload.remainingSeconds)
+      setTimerActive(true)
+    } else if (event.type === "TIMER_EXPIRED") {
+      setTimerRemaining(0)
+      setTimerActive(false)
+      showNotification("Time's up! Auto-submitting cards for remaining players...", 'warning')
     } else if (event.type === "WINNER_SELECTED") {
       const winners = event.payload as string
       setWinnerName(winners)
@@ -172,10 +186,19 @@ export default function Gamify() {
       // Update current phase
       setCurrentPhase(event.payload.phase)
 
+      // Reset timer state when phase changes
+      if (event.payload.phase === "ACTIVATION") {
+        setTimerRemaining(null)
+        setTimerActive(false)
+      }
+
       // Display notification based on phase
       if (event.payload.phase === "PROGRAMMING") {
         setPhaseNotification("Programming Phase - Select your cards!")
         setDisplayCards(true)
+        // Timer will start when first player submits
+        setTimerRemaining(null)
+        setTimerActive(false)
       } else if (event.payload.phase === "ACTIVATION") {
         setPhaseNotification("Activation Phase - Watch your robot move!")
 
@@ -578,6 +601,8 @@ export default function Gamify() {
           winnerName={winnerName}
           currentPhase={currentPhase}
           phaseNotification={phaseNotification}
+          timerRemaining={timerRemaining}
+          timerActive={timerActive}
         />
       )}
     </>
