@@ -31,6 +31,11 @@ public class PlayerMat {
     @Column(name = "command")
     private List<Command> programRegisters = new ArrayList<>();
 
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "player_mat_dealt_cards", joinColumns = @JoinColumn(name = "player_mat_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "command")
+    private List<Command> dealtCards = new ArrayList<>();
 
     private boolean submitted = false;       // this player has finalized their 5
     private boolean locked = false;          // becomes true when phase flips
@@ -85,16 +90,24 @@ public class PlayerMat {
         this.locked = locked;
     }
 
+    public List<Command> getDealtCards() {
+        return dealtCards;
+    }
+
+    public void setDealtCards(List<Command> dealtCards) {
+        this.dealtCards = dealtCards;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         PlayerMat playerMat = (PlayerMat) o;
-        return submitted == playerMat.submitted && locked == playerMat.locked && Objects.equals(matId, playerMat.matId) && Objects.equals(player, playerMat.player) && Objects.equals(round, playerMat.round) && Objects.equals(programRegisters, playerMat.programRegisters);
+        return submitted == playerMat.submitted && locked == playerMat.locked && Objects.equals(matId, playerMat.matId) && Objects.equals(player, playerMat.player) && Objects.equals(round, playerMat.round) && Objects.equals(programRegisters, playerMat.programRegisters) && Objects.equals(dealtCards, playerMat.dealtCards);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(matId, player, round, programRegisters, submitted, locked);
+        return Objects.hash(matId, player, round, programRegisters, dealtCards, submitted, locked);
     }
 }
 

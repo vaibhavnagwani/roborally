@@ -32,6 +32,18 @@ public class PlayerMatService {
 
 
     public ArrayList<Command> getRandomCardsForAPlayer(UUID playerId, UUID gameId) {
+        // Get the active round for this game
+        Round activeRound = roundRepo.findTopByGame_IdAndActiveTrueOrderByRoundNumberDesc(gameId)
+                .orElseThrow(() -> new RuntimeException("No active round for game " + gameId));
+
+        // Check if PlayerMat already exists with dealtCards for this player+round
+        Optional<PlayerMat> existingMat = playerMatRepo.findByPlayer_IdAndRound_Id(playerId, activeRound.getId());
+        if (existingMat.isPresent() && existingMat.get().getDealtCards() != null && !existingMat.get().getDealtCards().isEmpty()) {
+            // Return the persisted dealt cards
+            return new ArrayList<>(existingMat.get().getDealtCards());
+        }
+
+        // No dealt cards exist yet, deal new cards
         PlayerDeck deck = playerDeckRepo.findByPlayer_IdAndGame_Id(playerId, gameId)
                 .orElseThrow(() -> new RuntimeException("No deck found for player"));
 
@@ -69,6 +81,16 @@ public class PlayerMatService {
         // Update the deck with remaining cards
         deck.setCards(availableCards);
         playerDeckRepo.save(deck);
+
+        // Persist the dealt cards in PlayerMat
+        PlayerMat mat = existingMat.orElseGet(() -> {
+            PlayerMat newMat = new PlayerMat();
+            newMat.setPlayer(playerRepo.getReferenceById(playerId));
+            newMat.setRound(activeRound);
+            return newMat;
+        });
+        mat.setDealtCards(new ArrayList<>(dealtCards));
+        playerMatRepo.save(mat);
 
         return dealtCards; // May be less than 9 if both deck + discard < 9
     }

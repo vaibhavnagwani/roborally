@@ -102,6 +102,7 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
       <div style={{
         display: "flex",
         flexWrap: "nowrap",
+        justifyContent: "center",
         gap: "var(--space-2)",
         overflowX: "auto",
         paddingBottom: "var(--space-2)"
