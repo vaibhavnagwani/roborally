@@ -316,13 +316,18 @@ export default function Gamify() {
         const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
         if (player) {
           setActivePlayer(player)
-
-          try {
-            const initialHand = await cardService.getPlayerHandAsync(player.id, 9, routeGameId)
-            setPlayerHand(initialHand)
-          } catch {
-            const initialHand = cardService.getPlayerHand(player.id)
-            setPlayerHand(initialHand)
+          const storageKey = `player-hand-${routeGameId}-${player.id}`
+          const savedHand = localStorage.getItem(storageKey)
+          if (savedHand) {
+            setPlayerHand(JSON.parse(savedHand))
+          } else {
+            try {
+              const initialHand = await cardService.getPlayerHandAsync(player.id, 9, routeGameId)
+              setPlayerHand(initialHand)
+              localStorage.setItem(storageKey, JSON.stringify(initialHand))
+            } catch {
+              console.warn("Failed to fetch player hand from backend")
+            }
           }
         }
       } finally {
@@ -353,7 +358,6 @@ export default function Gamify() {
   // }
 
   const handleExecute = async () => {
-    const playerHand = cardService.getPlayerHand(activePlayer!.id)
     const selectedCards = registerSlots.filter((slot) => slot !== null)
     for (const sel of selectedCards) {
       for (const card of playerHand) {
@@ -398,17 +402,17 @@ export default function Gamify() {
 
     try {
       const newHand = await cardService.getPlayerHandAsync(activePlayer!.id, 9, routeGameId)
-      cardService.updatePlayerHand(activePlayer!.id, newHand)
+      setPlayerHand(newHand)
+      const storageKey = `player-hand-${routeGameId}-${activePlayer!.id}`
+      localStorage.setItem(storageKey, JSON.stringify(newHand))
     } catch {
-      const newHand = cardService.getPlayerHand(activePlayer!.id)
-      cardService.updatePlayerHand(activePlayer!.id, newHand)
+      console.warn("Failed to refresh player hand from backend")
     }
 
-    const refreshedHand = cardService.getPlayerHand(activePlayer!.id)
-    setPlayerHand(refreshedHand)
     setRegisterSlots([null, null, null, null, null]) // Reset register slots
     setProgrammingLocked(false)
   }
+
 
   const handleCardDrop = (cardId: string, slotIndex: number) => {
     if (!activePlayer || isProgrammingLocked) return
