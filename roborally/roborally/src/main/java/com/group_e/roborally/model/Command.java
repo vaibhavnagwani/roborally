@@ -37,7 +37,7 @@ public enum Command {
     RIGHT("Turn Right"),
     LEFT   ("Turn Left"),
     U_TURN("U-turn"),
-    POWER_UP("Power Up"),
+//    POWER_UP("Power Up"),
     AGAIN("Again"),
     MOVE_BACKWARD("Back");
 
