@@ -72,7 +72,7 @@ public interface BoardMapper {
 
         // Find all board elements occupying this space
         dto.elements = positions.stream()
-                .filter(p -> p.getSpace().getId() == space.getId())
+                .filter(p -> p.getSpace() != null && p.getSpace().getId() == space.getId())
                 .map(p -> allElements.stream()
                         .filter(e -> e.getId().equals(p.getBoardElementId()))
                         .findFirst()
@@ -95,6 +95,7 @@ public interface BoardMapper {
             dto.heading = p.getHeading() != null ? p.getHeading().name() : null;
             dto.colour = p.getColour() != null ? p.getColour().name() : null;
             dto.userId = p.getUserId();
+            dto.checkpointsPassed = p.getNextCheckpoint() - 1;
             return dto;
         }
 

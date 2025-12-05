@@ -1,4 +1,4 @@
-import { User, UserSession } from '../../types/api'
+import { User, UserSession } from '@/types/api'
 
 const TOKEN_KEY = 'rr_jwt_token'
 const USER_KEY = 'rr_user_session'
@@ -91,17 +91,17 @@ export function clearSession(): void {
 export function isAuthenticated(): boolean {
   const token = getToken()
   const user = getUser()
-  
+
   if (!token || !user) {
     return false
   }
-  
+
   // Check if token is expired
   if (isTokenExpired(token)) {
     clearSession()
     return false
   }
-  
+
   return true
 }
 
@@ -116,7 +116,7 @@ function parseJwtPayload(token: string): Record<string, unknown> | null {
     if (parts.length !== 3) {
       return null
     }
-    
+
     const payload = parts[1]
     const decoded = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
     return JSON.parse(decoded)
@@ -135,7 +135,7 @@ export function isTokenExpired(token: string): boolean {
   if (!payload || typeof payload.exp !== 'number') {
     return true
   }
-  
+
   const currentTime = Math.floor(Date.now() / 1000)
   return payload.exp < currentTime
 }
@@ -150,7 +150,7 @@ export function getTokenExpiration(token: string): Date | null {
   if (!payload || typeof payload.exp !== 'number') {
     return null
   }
-  
+
   return new Date(payload.exp * 1000)
 }
 
@@ -164,13 +164,13 @@ export function getUsernameFromToken(token: string): string | null {
   if (!payload) {
     return null
   }
-  
+
   const sub = payload.sub
   const username = payload.username
-  
+
   if (typeof sub === 'string') return sub
   if (typeof username === 'string') return username
-  
+
   return null
 }
 
@@ -183,13 +183,13 @@ export function validateToken(token: string): boolean {
   if (!token || typeof token !== 'string') {
     return false
   }
-  
+
   // Check JWT format (3 parts separated by dots)
   const parts = token.split('.')
   if (parts.length !== 3) {
     return false
   }
-  
+
   // Check if token is expired
   return !isTokenExpired(token)
 }

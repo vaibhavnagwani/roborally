@@ -6,6 +6,7 @@ import com.group_e.roborally.repositories.PlayerDeckRepo;
 import com.group_e.roborally.repositories.PlayerRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
@@ -88,4 +89,14 @@ public class PlayerService {
     }
 
 
+    public void savePlayer(Player player) {
+        playerRepo.save(player);
+    }
+
+//    @Transactional
+    public void setPlayerHeading(Heading heading, UUID playerId) {
+        Player player = getPlayerById(playerId);
+        player.setHeading(heading);
+        playerRepo.save(player);
+    }
 }

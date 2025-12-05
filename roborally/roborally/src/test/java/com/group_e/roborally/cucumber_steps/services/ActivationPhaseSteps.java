@@ -3,6 +3,7 @@ package com.group_e.roborally.cucumber_steps.services;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.services.*;
 import io.cucumber.java.After;
+import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -10,9 +11,7 @@ import org.junit.jupiter.api.Assertions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Random;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -20,24 +19,28 @@ public class ActivationPhaseSteps {
 
     @Autowired
     private UserService userService;
-
     @Autowired
     private GameService gameService;
-
     @Autowired
     private PlayerMatService playerMatService;
-
     @Autowired
     private RoundService roundService;
+    @Autowired
+    private BoardElementPositionService boardElementPositionService;
+    @Autowired
+    private BoardElementService boardElementService;
+
 
     private Game game;
     private Round latestRound;
     private List<Player> players;
+    private Board board;
 
     @Given("game exists with {int} players")
     public void a_game_exists_with_players(Integer numberOfPlayers) {
         User owner = userService.createUser("owner", "password", "owner");
         game = gameService.createGame(owner.getId(), "testGame", numberOfPlayers, BoardType.RISKY_CROSSING);
+        board = game.getBoard();
 
         players = gameService.getAllPlayersInGame(game.getId());
         while (players.size() < numberOfPlayers) {
@@ -49,7 +52,7 @@ public class ActivationPhaseSteps {
         Assertions.assertEquals(numberOfPlayers.intValue(), players.size());
     }
 
-    @Given("game has started")
+    @And("game has started")
     public void the_game_has_started() {
         Game started = gameService.startGame(game.getOwner().getId(), game.getId());
         this.game = started;
@@ -57,7 +60,7 @@ public class ActivationPhaseSteps {
         Assertions.assertEquals(GameStatus.IN_PROGRESS, started.getStatus());
     }
 
-    @Given("game has an active round in the Programming phase")
+    @And("game has an active round in the Programming phase")
     public void the_game_has_an_active_round_in_the_programming_phase() {
         List<Round> rounds = game.getRounds();
         Assertions.assertNotNull(rounds);
@@ -65,50 +68,53 @@ public class ActivationPhaseSteps {
         latestRound = rounds.getLast();
         latestRound.setActive(true);
         latestRound.setPhase(Phase.PROGRAMMING);
-
-        for (Player p : players) {
-            playerMatService.createMatForRoundIfNotExists(p.getId(), latestRound);
-        }
     }
 
-    @Given("every player has {int} programming cards selected for the round")
+    @And("every player has {int} programming cards selected for the round")
+    @Transactional
     public void each_player_has_programming_cards_selected_for_the_round(Integer cardCount) {
 
-        Command[] allCommands = Command.values();
-        Random random = new Random();
+        List<Command> cards = Arrays.asList(Command.LEFT, Command.RIGHT, Command.LEFT, Command.LEFT, Command.U_TURN);
+
+//        int y = 5;
+//        int x = 5;
 
         for (Player p : players) {
-            PlayerMat mat = playerMatService.createMatForRoundIfNotExists(p.getId(), latestRound);
+              //we don't need to place players as they are being placed on gears in joinGame()
+//            boardElementPositionService.setElementOnPosition(board, p, x, y,0 ,0);
 
-            List<Command> cards = IntStream.range(0, cardCount)
-                    .mapToObj(i -> allCommands[random.nextInt(allCommands.length)])
-                    .collect(Collectors.toList());
-
-            playerMatService.setSelectedCards(p.getId(), latestRound, cards);
+            roundService.submitSelectedCards(game.getId(), p.getId(), cards, List.of());
 
             List<Command> selected = playerMatService.getSelectedCards(p.getId(), latestRound.getId());
             Assertions.assertEquals(cardCount.intValue(), selected.size());
+//            y++;
+//            x++;
         }
     }
 
+    // look how the moves are executed. Activation Phase should start when the cards are submitted through the
+    // roundService.submitSelectedCards(game.getId(), p.getId(), cards, List.of()); -- this at least does not break the db
     @When("activation phase is started for the active round")
-    @Transactional
+//    @Transactional
     public void the_activation_phase_is_started_for_the_active_round() {
-        roundService.startActivationPhase(game.getId(), gameService.getAllPlayersInGame(game.getId()));
-        game = gameService.getGameById(game.getId());
-        List<Round> rounds = game.getRounds();
-        Assertions.assertFalse(rounds == null || rounds.isEmpty());
-        latestRound = rounds.getLast();
+//        Round activeRound = roundService.getActiveRound(game.getId());
+//        roundService.startActivationPhase(game.getId(), gameService.getAllPlayersInGame(game.getId()), activeRound);
+//        game = gameService.getGameById(game.getId());
+//        List<Round> rounds = game.getRounds();
+//        Assertions.assertFalse(rounds == null || rounds.isEmpty());
+//        latestRound = rounds.getLast();
     }
 
     @Then("round should contain {int} movements")
     public void the_round_should_contain_movements(Integer expectedCount) {
+        List<Round> rounds = roundService.getGameRounds(game.getId());
+        latestRound = rounds.getLast();
         List<Movement> movements = latestRound.getMovements();
         Assertions.assertNotNull(movements);
         Assertions.assertEquals(expectedCount.intValue(), movements.size());
     }
 
-    @Then("each movement should have a non null from position and a non null to position")
+    @And("each movement should have a non null from position and a non null to position")
     public void every_movement_should_have_non_null_from_and_to() {
         List<Movement> movements = latestRound.getMovements();
         Assertions.assertTrue(movements.stream().allMatch(m ->
@@ -116,7 +122,7 @@ public class ActivationPhaseSteps {
                         && m.getTo() != null && m.getTo().getBoardElement() != null));
     }
 
-    @Then("every player should have {int} BoardElementPosition entries for that round")
+    @And("every player should have {int} BoardElementPosition entries for that round")
     public void each_player_should_have_board_element_positions_for_that_round(Integer expectedPerPlayer) {
         List<Movement> movements = latestRound.getMovements();
 
@@ -141,12 +147,34 @@ public class ActivationPhaseSteps {
         }
     }
 
-    @Then("all players should have used their programming cards")
+    @And("all players should have used their programming cards")
     public void all_players_should_have_used_their_programming_cards() {
         for (Player p : players) {
             List<Command> selected = playerMatService.getSelectedCards(p.getId(), latestRound.getId());
             Assertions.assertNotNull(selected);
         }
+    }
+
+    private Player getPlayerOnGear(int x, int y) {
+        Gear gear = (Gear) boardElementService.getElementOnPosition(board, x, y);
+        return gear.getAssignedPlayer();
+    }
+
+    @Then("priority order should be determined from antenna for all players, for each register")
+    public void priority_order_should_be_determined_from_antenna() {
+
+        //hardcoded values needed to check if priority is being calculated correctly
+        Player p1 = getPlayerOnGear(1, 4);
+        Player p2 = getPlayerOnGear(0, 3);
+        Player p3 = getPlayerOnGear(0, 6);
+        Player p4 = getPlayerOnGear(1, 5);
+        Player p5 = getPlayerOnGear(1, 1);
+        Player p6 = getPlayerOnGear(1, 8);
+
+        List<UUID> expected = List.of(p1.getId(), p2.getId(), p3.getId(), p4.getId(), p5.getId(), p6.getId());
+        List<UUID> actual = roundService.computePriorityOrder(players, board);
+
+        Assertions.assertEquals(expected, actual);
     }
 
     @After

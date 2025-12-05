@@ -13,9 +13,10 @@ import PriorityAntennaTile from "./BoardAntenna"
 interface GameBoardProps {
   board: Board
   players: BoardPlayer[]
+  activePlayer: BoardPlayer | null
 }
 
-export default function GameBoard({ board, players }: GameBoardProps) {
+export default function GameBoard({ board, players, activePlayer }: GameBoardProps) {
   const rows = board?.height ?? 10
   const cols = board?.width ?? 10
 
@@ -42,7 +43,7 @@ export default function GameBoard({ board, players }: GameBoardProps) {
         return <BoardWall wallPositions={element.wallPosition ?? "NORTH"} />
 
       case "energy_cube":
-        return <BoardEnergyCube />
+        return null
 
       case "gear":
         return <BoardGear />
@@ -52,7 +53,7 @@ export default function GameBoard({ board, players }: GameBoardProps) {
 
       case "checkpoint":
         const number = element.number ?? 1
-        return <CheckpointTile number={number} />
+        return <CheckpointTile number={number} activePlayer={activePlayer} />
 
       case "reboot_token":
         return <RebootTokenTile />

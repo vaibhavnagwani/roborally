@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react'
 import { authService, AuthError } from '@/services/authService'
-import { useRouter } from 'next/navigation'
-import { useAuth } from '@/app/contexts/AuthContext'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useAuth } from '@/contexts/AuthContext'
+import { initializeReturnUrl, getAndClearReturnUrl, buildUrlWithReturnTo } from '@/services/returnUrlService'
 import Link from 'next/link'
 import styles from './SignUpForm.module.css'
 
@@ -31,6 +32,7 @@ interface PasswordStrength {
 export default function SignUpForm() {
   const router = useRouter()
   const { isLoggedIn, login } = useAuth()
+  const searchParams = useSearchParams()
   
   const [formData, setFormData] = useState<SignUpFormData>({
     username: '',
@@ -48,12 +50,18 @@ export default function SignUpForm() {
   })
   const [loading, setLoading] = useState(false)
 
+  // Initialize return URL from query params
+  useEffect(() => {
+    initializeReturnUrl(searchParams.get('returnto'))
+  }, [searchParams])
+
   // Redirect if already authenticated
   useEffect(() => {
     if (isLoggedIn) {
-      router.replace('/games')
+      const returnUrl = getAndClearReturnUrl(searchParams.get('returnto'), '/games')
+      router.replace(returnUrl)
     }
-  }, [isLoggedIn, router])
+  }, [isLoggedIn, router, searchParams])
 
   // Password strength validation
   const validatePasswordStrength = (password: string): PasswordStrength => {
@@ -183,8 +191,9 @@ export default function SignUpForm() {
         user: response.user
       })
       
-      // Redirect to games page
-      router.push('/games')
+      // Redirect to return URL or games page
+      const returnUrl = getAndClearReturnUrl(searchParams.get('returnto'), '/games')
+      router.push(returnUrl)
     } catch (error) {
       const authError = error as AuthError
       
@@ -331,7 +340,10 @@ export default function SignUpForm() {
 
       <div className={styles.loginLink}>
         Already have an account?{' '}
-        <Link href="/login" className={styles.link}>
+        <Link 
+          href={buildUrlWithReturnTo('/login', searchParams.get('returnto'))}
+          className={styles.link}
+        >
           Sign in here
         </Link>
       </div>
