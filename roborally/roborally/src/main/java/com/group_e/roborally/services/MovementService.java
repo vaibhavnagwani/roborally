@@ -1,21 +1,22 @@
 package com.group_e.roborally.services;
 
-import com.group_e.roborally.model.BoardElementPosition;
-import com.group_e.roborally.model.Command;
-import com.group_e.roborally.model.Movement;
-import com.group_e.roborally.model.Round;
+import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.MovementRepo;
 import com.group_e.roborally.repositories.RoundRepo;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.group_e.roborally.dtos.StructuredPlayerMovementDTO;
+import com.group_e.roborally.dtos.StructuredMovementStepDTO;
+import com.group_e.roborally.dtos.PositionDTO;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
 import java.util.Comparator;
+import java.util.Collections;
 import java.util.stream.Collectors;
 
 @Service
@@ -43,48 +44,86 @@ public class MovementService {
         return movementRepo.save(m);
     }
 
-    public Map<String, Object> getStructuredMovementsByRoundNumber() {
-        int latestRoundNumber = roundRepo.findAll().stream()
-                .mapToInt(Round::getRoundNumber)
-                .max()
-                .orElse(0);
+    @Transactional
+    public List<StructuredPlayerMovementDTO> structuredPlayerMovement(UUID roundId) {
 
-        List<Movement> allMovements = movementRepo.findAll().stream()
-                .filter(m -> m.getRound() != null && m.getRound().getRoundNumber() == latestRoundNumber)
+        List<Movement> allMovementsInRound = movementRepo.findAll().stream()
+                .filter(m -> m.getRound().getId().equals(roundId))
                 .sorted(Comparator.comparingInt(Movement::getOrderInRound))
                 .toList();
 
-        Map<String, List<Map<String, Object>>> playerMovements = allMovements.stream()
-                .collect(Collectors.groupingBy(
-                        Movement::getPlayerName,
-                        LinkedHashMap::new,
-                        Collectors.mapping(m -> {
-                            Map<String, Object> info = new LinkedHashMap<>();
-                            info.put("command", m.getCommand());
-                            info.put("stepNumber", m.getOrderInRound());
+        Map<BoardElement, List<Movement>> movementsByPlayer =
+                allMovementsInRound.stream()
+                        .collect(Collectors.groupingBy(m -> m.getFrom().getBoardElement()));
 
-                            if (m.getFrom() != null && m.getFrom().getSpace() != null) {
-                                info.put("from", Map.of(
-                                        "x", m.getFrom().getSpace().getX(),
-                                        "y", m.getFrom().getSpace().getY()
-                                ));
-                            }
+        List<StructuredPlayerMovementDTO> result = new ArrayList<>();
 
-                            if (m.getTo() != null && m.getTo().getSpace() != null) {
-                                info.put("to", Map.of(
-                                        "x", m.getTo().getSpace().getX(),
-                                        "y", m.getTo().getSpace().getY()
-                                ));
-                            }
+        for (var entry : movementsByPlayer.entrySet()) {
+            Player player = (Player) entry.getKey();
+            List<Movement> movements = entry.getValue();
 
-                            return info;
-                        }, Collectors.toList())
+            // Compute heading at the START of this round
+            Heading simulatedHeading = computeStartingHeadingForRound(player, movements);
+
+            List<StructuredMovementStepDTO> steps = new ArrayList<>();
+
+            for (Movement m : movements) {
+
+                int fromX = m.getFrom().getSpace().getX();
+                int fromY = m.getFrom().getSpace().getY();
+                int toX = m.getTo() != null ? m.getTo().getSpace().getX() : fromX;
+                int toY = m.getTo() != null ? m.getTo().getSpace().getY() : fromY;
+
+                Command cmd = m.getCommand();
+
+                // Apply heading change for this command
+                switch (cmd) {
+                    case LEFT -> simulatedHeading = simulatedHeading.prev();
+                    case RIGHT -> simulatedHeading = simulatedHeading.next();
+                    case U_TURN -> simulatedHeading = simulatedHeading.next().next();
+                    default -> {
+                        // movement commands do not change heading
+                    }
+                }
+
+                Heading headingAfter = simulatedHeading;
+
+                steps.add(new StructuredMovementStepDTO(
+                        cmd,
+                        m.getOrderInRound(),
+                        player.getNextCheckpoint() - 1,
+                        headingAfter,
+                        new PositionDTO(fromX, fromY),
+                        new PositionDTO(toX, toY)
                 ));
+            }
 
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("roundNumber", latestRoundNumber);
-        result.put("playerCount", playerMovements.size());
-        result.put("players", playerMovements);
+            result.add(new StructuredPlayerMovementDTO(player.getId(), steps));
+        }
+
         return result;
+    }
+
+    private Heading computeStartingHeadingForRound(Player player, List<Movement> movements) {
+        // Assume player's current heading is after this round has been applied
+        Heading h = player.getHeading();
+
+        // Walk commands in reverse to undo their effect
+        List<Movement> reversed = new ArrayList<>(movements);
+        Collections.reverse(reversed);
+
+        for (Movement m : reversed) {
+            Command cmd = m.getCommand();
+            switch (cmd) {
+                case LEFT -> h = h.next();
+                case RIGHT -> h = h.prev();
+                case U_TURN -> h = h.next().next();
+                default -> {
+                    // movement commands do not change heading
+                }
+            }
+        }
+
+        return h;
     }
 }

@@ -39,10 +39,10 @@ public class BoardElementPositionService {
     @Autowired
     private PlayerMatRepo playerMatRepo;
 
-    public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, int step) {
+    public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, int step, Command cmd, Round round) {
         BoardElement element = previousPosition.getBoardElement();
         Board board = previousPosition.getBoard();
-        BoardElementPosition pos = setElementOnPosition(board, element, newSpace.x, newSpace.y, roundNo, step);
+        BoardElementPosition pos = setElementOnPosition(board, element, newSpace.x, newSpace.y, roundNo, step, cmd, round);
         return pos;
     }
 
@@ -135,32 +135,32 @@ public class BoardElementPositionService {
         }
         if (cmd == Command.U_TURN) {
             player.setHeading(player.getHeading().prev().prev());
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber, cmd, round );
         } else if (cmd == Command.LEFT) {
             player.setHeading(player.getHeading().prev());
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(),currentRoundNo, stepNumber);
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(),currentRoundNo, stepNumber, cmd, round);
         } else if (cmd == Command.RIGHT) {
             player.setHeading(player.getHeading().next());
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber, cmd, round);
         } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD || cmd == Command.FF_FORWARD) {
             int movementSteps = 1;
             if (cmd == Command.FAST_FORWARD) movementSteps = 2;
             else if (cmd == Command.FF_FORWARD) movementSteps = 3;
             Space targetSpace = computeTargetSpaceForPlayer(player, game.getBoard(), movementSteps, previousPosition);
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber);
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber, cmd, round);
         }
         else if (cmd == Command.MOVE_BACKWARD) {
             int movementSteps = -1;
             Space targetSpace = computeTargetSpaceForPlayer(player, game.getBoard(), movementSteps, previousPosition);
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber);
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber, cmd, round);
         }
 
         else {        // added else block so that it is easier for future command additions
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber);
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber, cmd, round);
         }
 
-        Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName);
-        round.getMovements().add(movement);
+        /*Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName);
+        round.getMovements().add(movement);*/
         return newPosition;
     }
 
@@ -296,7 +296,7 @@ public class BoardElementPositionService {
     }
 
     @Transactional
-    public BoardElementPosition setElementOnPosition(Board board, BoardElement element, int spacex, int spacey, int roundNo, int stepNumber) {
+    public BoardElementPosition setElementOnPosition(Board board, BoardElement element, int spacex, int spacey, int roundNo, int stepNumber, Command cmd, Round round) {
         Space space = getSpaceByCoords(board, spacex, spacey);
         if (space == null)
             throw new IllegalStateException("Space not found at (" + spacex + "," + spacey + ")");
@@ -308,7 +308,27 @@ public class BoardElementPositionService {
 
         //handling players differently since they can move via conveyors etc.
         if (element instanceof Player player) {
+            // Get the player's previous position to record the initial movement
+            BoardElementPosition previousPosition = getCurrentPositionForBoardElement(element.getId());
+
+            // Record movement to the space before conveyor belt check (with the executed command)
+            if (round != null && previousPosition != null) {
+                BoardElementPosition intermediatePosition = new BoardElementPosition(element, space, roundNo, stepNumber, board);
+                boardElementPositionRepo.save(intermediatePosition);
+                movementService.recordMovement(round, cmd, previousPosition, intermediatePosition, stepNumber, player.getName());
+            }
+
+            // Check if player lands on conveyor belt and get final space
             finalSpace = checkEndedMoveOnConveyorBelt(board, player, spacex, spacey);
+
+            // Record second movement if conveyor belt moved the player (still using the same command that initiated this)
+            if (round != null && finalSpace != space) {
+                BoardElementPosition beforeConveyor = new BoardElementPosition(element, space, roundNo, stepNumber, board);
+                BoardElementPosition afterConveyor = new BoardElementPosition(element, finalSpace, roundNo, stepNumber, board);
+                boardElementPositionRepo.save(beforeConveyor);
+                boardElementPositionRepo.save(afterConveyor);
+                movementService.recordMovement(round, cmd, beforeConveyor, afterConveyor, stepNumber, player.getName());
+            }
         } else {
             //static elements like gear, pit, reboot_token should stay where placed
             finalSpace = space;
