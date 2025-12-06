@@ -159,8 +159,6 @@ public class BoardElementPositionService {
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber, cmd, round);
         }
 
-        /*Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName);
-        round.getMovements().add(movement);*/
         return newPosition;
     }
 
@@ -308,20 +306,16 @@ public class BoardElementPositionService {
 
         //handling players differently since they can move via conveyors etc.
         if (element instanceof Player player) {
-            // Get the player's previous position to record the initial movement
             BoardElementPosition previousPosition = getCurrentPositionForBoardElement(element.getId());
 
-            // Record movement to the space before conveyor belt check (with the executed command)
             if (round != null && previousPosition != null) {
                 BoardElementPosition intermediatePosition = new BoardElementPosition(element, space, roundNo, stepNumber, board);
                 boardElementPositionRepo.save(intermediatePosition);
                 movementService.recordMovement(round, cmd, previousPosition, intermediatePosition, stepNumber, player.getName(), player.getHeading());
             }
 
-            // Check if player lands on conveyor belt and get final space
             finalSpace = checkEndedMoveOnConveyorBelt(board, player, spacex, spacey);
 
-            // Record second movement if conveyor belt moved the player (still using the same command that initiated this)
             if (round != null && finalSpace != space) {
                 BoardElementPosition beforeConveyor = new BoardElementPosition(element, space, roundNo, stepNumber, board);
                 BoardElementPosition afterConveyor = new BoardElementPosition(element, finalSpace, roundNo, stepNumber, board);

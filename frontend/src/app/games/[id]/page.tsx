@@ -211,8 +211,6 @@ export default function Gamify() {
     }
     if (!moves || moves.length === 0) return
 
-    // Get all step numbers and sort them
-    // Deep copy roundBoard to avoid mutations affecting the original
     let originalBoard: Board = JSON.parse(JSON.stringify(roundBoard))
     setBoard(originalBoard)
     setPlayers([...roundPlayers])
@@ -284,11 +282,11 @@ export default function Gamify() {
         })
       }
 
-      // Add a small delay between movements for visual effect (adjust as needed)
+      // Add a small delay between movements for visual effect
       await new Promise(resolve => setTimeout(resolve, 1000))
     }
 
-    const data = await boardService.getBoard({ gameId: routeGameId })
+    const data: Board = await boardService.getBoard({ gameId: routeGameId })
     setBoard(data)
 
     const gamePlayers: BoardPlayer[] = data.players ?? []
