@@ -156,4 +156,11 @@ public class WSService {
         msg.convertAndSend("/topic/" + gameId + "/programming/", event);
     }
 
+    public void sendInteractiveChoiceRequest(InteractiveChoiceRequest request) {
+        msg.convertAndSend(
+                "/topic/game/" + request.getGameId() + "/interactive-choice",
+                request
+        );
+    }
+
 }
