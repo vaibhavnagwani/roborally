@@ -315,7 +315,7 @@ public class BoardElementPositionService {
             if (round != null && previousPosition != null) {
                 BoardElementPosition intermediatePosition = new BoardElementPosition(element, space, roundNo, stepNumber, board);
                 boardElementPositionRepo.save(intermediatePosition);
-                movementService.recordMovement(round, cmd, previousPosition, intermediatePosition, stepNumber, player.getName());
+                movementService.recordMovement(round, cmd, previousPosition, intermediatePosition, stepNumber, player.getName(), player.getHeading());
             }
 
             // Check if player lands on conveyor belt and get final space
@@ -327,7 +327,7 @@ public class BoardElementPositionService {
                 BoardElementPosition afterConveyor = new BoardElementPosition(element, finalSpace, roundNo, stepNumber, board);
                 boardElementPositionRepo.save(beforeConveyor);
                 boardElementPositionRepo.save(afterConveyor);
-                movementService.recordMovement(round, cmd, beforeConveyor, afterConveyor, stepNumber, player.getName());
+                movementService.recordMovement(round, cmd, beforeConveyor, afterConveyor, stepNumber, player.getName(), player.getHeading());
             }
         } else {
             //static elements like gear, pit, reboot_token should stay where placed
@@ -347,8 +347,9 @@ public class BoardElementPositionService {
         return boardElementPositionRepo.findAll().stream()
                 .filter(pos -> pos.getBoardElement().getId().equals(boardElementId))
                 .max(Comparator.comparingInt(BoardElementPosition::getRoundNo)
-                        .thenComparingInt(BoardElementPosition::getStep))
-                .orElse(null);  // or throw if you expect it to exist
+                        .thenComparingInt(BoardElementPosition::getStep)
+                        .thenComparing(BoardElementPosition::getId))
+                .orElse(null);
     }
 
     public Space checkEndedMoveOnConveyorBelt(Board board, Player element,  int spacex, int spacey) {

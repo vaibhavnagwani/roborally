@@ -5,14 +5,13 @@ import com.group_e.roborally.model.Round;
 import com.group_e.roborally.services.GameService;
 import com.group_e.roborally.services.RoundService;
 import com.group_e.roborally.controllers.MovementController;
-import com.group_e.roborally.dtos.StructuredPlayerMovementDTO;
+import com.group_e.roborally.dtos.StructuredMovementStepDTO;
 import io.cucumber.java.en.Then;
 import org.junit.jupiter.api.Assertions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @SpringBootTest
@@ -44,19 +43,22 @@ public class PlayerMovementHistorySteps {
         Round latestRound = rounds.getLast();
 
         // 3. Call movement history endpoint
-        List<StructuredPlayerMovementDTO> response =
+        List<StructuredMovementStepDTO> response =
                 movementController.getMovementHistory(latestRound.getId());
 
         System.out.println("Movement history response: " + response);
 
         // 4. Assertions
         Assertions.assertNotNull(response, "Expected non-null response");
-        Assertions.assertFalse(response.isEmpty(), "Expected at least one player's movements");
+        Assertions.assertFalse(response.isEmpty(), "Expected at least one movement step");
 
-        // Check each entry is correct type
-        for (StructuredPlayerMovementDTO playerMovement : response) {
-            Assertions.assertNotNull(playerMovement.playerId(), "Player ID should not be null");
-            Assertions.assertNotNull(playerMovement.movements(), "Movement list should not be null");
+        // Check each movement step has valid data
+        for (StructuredMovementStepDTO step : response) {
+            Assertions.assertNotNull(step.command(), "Command should not be null");
+            Assertions.assertNotNull(step.heading(), "Heading after should not be null");
+            Assertions.assertNotNull(step.from(), "From position should not be null");
+            Assertions.assertNotNull(step.to(), "To position should not be null");
+            Assertions.assertTrue(step.stepNumber() >= 0, "Step number should be non-negative");
         }
     }
 }
