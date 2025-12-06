@@ -6,19 +6,13 @@ export interface Position {
   y: number
 }
 
-export interface MovementStep {
-  command: string
-  stepNumber: number
-  checkpointCnt: number
-  heading: string
-  effects: string[]
-  from: Position
-  to: Position
-}
-
 export interface StructuredPlayerMovement {
   playerId: string
-  movements: MovementStep[]
+  command: string
+  stepNumber: number
+  heading: string
+  from: Position
+  to: Position
 }
 
 export const movementService = {
