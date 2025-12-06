@@ -43,7 +43,7 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
         return <BoardWall wallPositions={element.wallPosition ?? "NORTH"} />
 
       case "energy_cube":
-        return <BoardEnergyCube />
+        return null
 
       case "gear":
         return <BoardGear />
