@@ -39,6 +39,7 @@ public class BoardElementPositionService {
     private PlayerPositionService playerPositionService;
     @Autowired
     private PlayerMatRepo playerMatRepo;
+
     @Autowired
     private InteractiveChoiceService interactiveChoiceService;
 
@@ -111,8 +112,8 @@ public class BoardElementPositionService {
         int currentRoundNo = round.getRoundNumber();
         String playerName = player.getName();
 
+//        List<Command> registers = playerMatService.getRegistersForMat(playerMat.getMatId());
         List<Command> registers = playerMat.getProgramRegisters();
-
 
         // Fallback to DB if needed
         if (registers.isEmpty()) {
@@ -130,17 +131,6 @@ public class BoardElementPositionService {
         int stepNumber = cardIndex + 1;
 
         BoardElementPosition newPosition = previousPosition;
-
-
-        if (cmd == Command.AGAIN){
-            if(cardIndex-1 < 0)return newPosition;
-            cmd = registers.get(cardIndex-1);
-        }
-        if (cmd == Command.U_TURN) {
-            player.setHeading(player.getHeading().prev().prev());
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
-        } else if (cmd == Command.LEFT) {
-
         // Handle INTERACTIVE - this updates cmd with the player's choice
         if (cmd == Command.INTERACTIVE) {
             InteractiveChoiceRequest request = new InteractiveChoiceRequest(
@@ -160,6 +150,21 @@ public class BoardElementPositionService {
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(),currentRoundNo, stepNumber);
         }
         else if (cmd == Command.RIGHT) {
+            player.setHeading(player.getHeading().next());
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
+        }
+
+        if (cmd == Command.AGAIN){
+            if(cardIndex-1 < 0)return newPosition;
+            cmd = registers.get(cardIndex-1);
+        }
+        if (cmd == Command.U_TURN) {
+            player.setHeading(player.getHeading().prev().prev());
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
+        } else if (cmd == Command.LEFT) {
+            player.setHeading(player.getHeading().prev());
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(),currentRoundNo, stepNumber);
+        } else if (cmd == Command.RIGHT) {
             player.setHeading(player.getHeading().next());
             newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
         } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD || cmd == Command.FF_FORWARD) {
@@ -183,6 +188,7 @@ public class BoardElementPositionService {
         round.getMovements().add(movement);
         return newPosition;
     }
+
 
     private Space computeTargetSpaceForPlayer(Player player, Board board, int movementSteps, BoardElementPosition previousPos) {
 
@@ -244,7 +250,7 @@ public class BoardElementPositionService {
             currentSpace = nextSpace;
         }
 
-        return targetSpace;
+        return currentSpace;
     }
 
     private void handleReboot(Player player, Board board, Space space) {

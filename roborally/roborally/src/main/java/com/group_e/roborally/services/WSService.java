@@ -1,6 +1,9 @@
 package com.group_e.roborally.services;
 
 import com.group_e.roborally.dtos.*;
+import com.group_e.roborally.dtos.websocket.GameEvent;
+import com.group_e.roborally.dtos.websocket.GameListEvent;
+import com.group_e.roborally.dtos.websocket.PlayerJoinedEvent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
