@@ -144,3 +144,9 @@ Feature: Player ends a move on a conveyor belt
     When a player finishes a move on a "GO_NORTH_TURN_WEST" conveyor belt
     Then the player is moved one cell to the north
     And the player heading is "WEST"
+
+#  Scenario: PLayer is pushed by conveyor belt into another player not on conveyor belt
+#    Given some game is created with 2 players and the game is started
+#    When a player finishes a move on a "SOUTH" conveyor belt
+#    And another player is directly south of them
+#    Then the first player is stops one position before the second player

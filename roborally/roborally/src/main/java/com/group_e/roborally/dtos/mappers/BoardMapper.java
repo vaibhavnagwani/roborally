@@ -72,7 +72,7 @@ public interface BoardMapper {
 
         // Find all board elements occupying this space
         dto.elements = positions.stream()
-                .filter(p -> p.getSpace().getId() == space.getId())
+                .filter(p -> p.getSpace() != null && p.getSpace().getId() == space.getId())
                 .map(p -> allElements.stream()
                         .filter(e -> e.getId().equals(p.getBoardElementId()))
                         .findFirst()

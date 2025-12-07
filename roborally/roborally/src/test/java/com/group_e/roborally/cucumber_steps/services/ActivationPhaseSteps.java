@@ -7,6 +7,7 @@ import com.group_e.roborally.services.*;
 import io.cucumber.java.After;
 import io.cucumber.java.PendingException;
 import io.cucumber.java.en.And;
+import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -43,6 +44,9 @@ public class ActivationPhaseSteps {
     private RoundService roundService;
     @Autowired
     private BoardElementPositionService boardElementPositionService;
+    @Autowired
+    private BoardElementService boardElementService;
+
 
     @Autowired
     private InteractiveChoiceService interactiveChoiceService;
@@ -95,21 +99,21 @@ public class ActivationPhaseSteps {
     @Transactional
     public void each_player_has_programming_cards_selected_for_the_round(Integer cardCount) {
 
-        List<Command> cards = Arrays.asList(Command.LEFT, Command.RIGHT, Command.FORWARD, Command.MOVE_BACKWARD, Command.U_TURN);
+        List<Command> cards = Arrays.asList(Command.LEFT, Command.RIGHT, Command.LEFT, Command.LEFT, Command.U_TURN);
 
-        int y = 5;
-        int x = 5;
+//        int y = 5;
+//        int x = 5;
 
         for (Player p : players) {
-
-            boardElementPositionService.setElementOnPosition(board, p, x, y,0 ,0);
+              //we don't need to place players as they are being placed on gears in joinGame()
+//            boardElementPositionService.setElementOnPosition(board, p, x, y,0 ,0);
 
             roundService.submitSelectedCards(game.getId(), p.getId(), cards, List.of());
 
             List<Command> selected = playerMatService.getSelectedCards(p.getId(), latestRound.getId());
             Assertions.assertEquals(cardCount.intValue(), selected.size());
-            y++;
-            x++;
+//            y++;
+//            x++;
         }
     }
 
@@ -231,6 +235,28 @@ public class ActivationPhaseSteps {
 
 
 
+
+    private Player getPlayerOnGear(int x, int y) {
+        Gear gear = (Gear) boardElementService.getElementOnPosition(board, x, y);
+        return gear.getAssignedPlayer();
+    }
+
+    @Then("priority order should be determined from antenna for all players, for each register")
+    public void priority_order_should_be_determined_from_antenna() {
+
+        //hardcoded values needed to check if priority is being calculated correctly
+        Player p1 = getPlayerOnGear(1, 4);
+        Player p2 = getPlayerOnGear(0, 3);
+        Player p3 = getPlayerOnGear(0, 6);
+        Player p4 = getPlayerOnGear(1, 5);
+        Player p5 = getPlayerOnGear(1, 1);
+        Player p6 = getPlayerOnGear(1, 8);
+
+        List<UUID> expected = List.of(p1.getId(), p2.getId(), p3.getId(), p4.getId(), p5.getId(), p6.getId());
+        List<UUID> actual = roundService.computePriorityOrder(players, board);
+
+        Assertions.assertEquals(expected, actual);
+    }
 
     @After
     public void cleanup() {

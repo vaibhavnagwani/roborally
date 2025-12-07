@@ -2,8 +2,8 @@
 
 import { useEffect } from "react"
 import { useRouter, useParams } from "next/navigation"
-import { isAuthenticated } from "@/app/services/auth"
-import { storeReturnUrl, buildUrlWithReturnTo } from "@/app/services/returnUrlService"
+import { isAuthenticated } from "@/services/auth"
+import { storeReturnUrl, buildUrlWithReturnTo } from "@/services/returnUrlService"
 
 export default function InvitePage() {
   const router = useRouter()
