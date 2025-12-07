@@ -1,5 +1,6 @@
 package com.group_e.roborally.services;
 
+import com.group_e.roborally.dtos.InteractiveChoiceRequest;
 import com.group_e.roborally.dtos.PlayerMovementDTO;
 import com.group_e.roborally.dtos.PositionTransitionDTO;
 import com.group_e.roborally.model.*;
@@ -42,7 +43,7 @@ public class BoardElementPositionService {
     @Autowired
     private InteractiveChoiceService interactiveChoiceService;
 
-    public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, int step) {
+    public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, int step, Command cmd, Round round) {
         BoardElement element = previousPosition.getBoardElement();
         Board board = previousPosition.getBoard();
         BoardElementPosition pos = setElementOnPosition(board, element, newSpace.x, newSpace.y, roundNo, step, cmd, round);

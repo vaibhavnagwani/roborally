@@ -187,8 +187,8 @@ public class ActivationPhaseSteps {
         testPlayer = players.getFirst();
         testPlayer2 = players.get(1);
         // Set positions for both players before submitting cards
-        boardElementPositionService.setElementOnPosition(board, testPlayer, 5, 5, 0, 0);
-        boardElementPositionService.setElementOnPosition(board, testPlayer2, 6, 6, 0, 0);
+        boardElementPositionService.setElementOnPosition(board, testPlayer, 5, 5, 0, 0, null, null);
+        boardElementPositionService.setElementOnPosition(board, testPlayer2, 6, 6, 0, 0, null, null);
 
         anInteractivecard = Arrays.asList(
                 Command.INTERACTIVE, Command.FORWARD, Command.RIGHT, Command.LEFT, Command.U_TURN
