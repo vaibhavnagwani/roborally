@@ -1,28 +1,45 @@
 package com.group_e.roborally.cucumber_steps.services;
 
+import com.group_e.roborally.dtos.InteractiveChoiceRequest;
+import com.group_e.roborally.dtos.InteractiveChoiceResponse;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.services.*;
 import io.cucumber.java.After;
+import io.cucumber.java.PendingException;
+import io.cucumber.java.en.And;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.junit.jupiter.api.Assertions;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+
+
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-
+@SpringBootTest
 public class ActivationPhaseSteps {
 
     @Autowired
     private UserService userService;
+
     @Autowired
     private GameService gameService;
+
     @Autowired
     private PlayerMatService playerMatService;
+
     @Autowired
     private RoundService roundService;
     @Autowired
@@ -31,6 +48,14 @@ public class ActivationPhaseSteps {
     private BoardElementService boardElementService;
 
 
+    @Autowired
+    private InteractiveChoiceService interactiveChoiceService;
+
+    private Command capturedCommand;
+    private Player testPlayer;
+    private Player testPlayer2;
+    private InteractiveChoiceRequest interactiveRequest;
+    private Command receivedChoice;
     private Game game;
     private Round latestRound;
     private List<Player> players;
@@ -52,7 +77,7 @@ public class ActivationPhaseSteps {
         Assertions.assertEquals(numberOfPlayers.intValue(), players.size());
     }
 
-    @And("game has started")
+    @Given("game has started")
     public void the_game_has_started() {
         Game started = gameService.startGame(game.getOwner().getId(), game.getId());
         this.game = started;
@@ -60,7 +85,7 @@ public class ActivationPhaseSteps {
         Assertions.assertEquals(GameStatus.IN_PROGRESS, started.getStatus());
     }
 
-    @And("game has an active round in the Programming phase")
+    @Given("game has an active round in the Programming phase")
     public void the_game_has_an_active_round_in_the_programming_phase() {
         List<Round> rounds = game.getRounds();
         Assertions.assertNotNull(rounds);
@@ -70,7 +95,7 @@ public class ActivationPhaseSteps {
         latestRound.setPhase(Phase.PROGRAMMING);
     }
 
-    @And("every player has {int} programming cards selected for the round")
+    @Given("every player has {int} programming cards selected for the round")
     @Transactional
     public void each_player_has_programming_cards_selected_for_the_round(Integer cardCount) {
 
@@ -114,7 +139,7 @@ public class ActivationPhaseSteps {
         Assertions.assertEquals(expectedCount.intValue(), movements.size());
     }
 
-    @And("each movement should have a non null from position and a non null to position")
+    @Then("each movement should have a non null from position and a non null to position")
     public void every_movement_should_have_non_null_from_and_to() {
         List<Movement> movements = latestRound.getMovements();
         Assertions.assertTrue(movements.stream().allMatch(m ->
@@ -122,7 +147,7 @@ public class ActivationPhaseSteps {
                         && m.getTo() != null && m.getTo().getBoardElement() != null));
     }
 
-    @And("every player should have {int} BoardElementPosition entries for that round")
+    @Then("every player should have {int} BoardElementPosition entries for that round")
     public void each_player_should_have_board_element_positions_for_that_round(Integer expectedPerPlayer) {
         List<Movement> movements = latestRound.getMovements();
 
@@ -147,13 +172,69 @@ public class ActivationPhaseSteps {
         }
     }
 
-    @And("all players should have used their programming cards")
+    @Then("all players should have used their programming cards")
     public void all_players_should_have_used_their_programming_cards() {
         for (Player p : players) {
             List<Command> selected = playerMatService.getSelectedCards(p.getId(), latestRound.getId());
             Assertions.assertNotNull(selected);
         }
     }
+    List<Command> anInteractivecard;
+    List<Command> cards2;
+    @When("a player has an INTERACTIVE card in their selected cards")
+    @Transactional
+    public void aPlayerHasAnINTERACTIVECardInTheirSelectedCards() {
+        testPlayer = players.getFirst();
+        testPlayer2 = players.get(1);
+        // Set positions for both players before submitting cards
+        boardElementPositionService.setElementOnPosition(board, testPlayer, 5, 5, 0, 0, null, null);
+        boardElementPositionService.setElementOnPosition(board, testPlayer2, 6, 6, 0, 0, null, null);
+
+        anInteractivecard = Arrays.asList(
+                Command.INTERACTIVE, Command.FORWARD, Command.RIGHT, Command.LEFT, Command.U_TURN
+        );
+
+        cards2 = Arrays.asList(
+                Command.FORWARD, Command.FORWARD, Command.RIGHT, Command.LEFT, Command.U_TURN
+        );
+
+
+    }
+
+
+    @Then("an interactive choice is requested for the player and executed")
+    public void anInteractiveChoiceIsRequestedForThePlayerAndExecuted() {
+
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+
+        executor.submit(() -> {
+            try {
+                Thread.sleep(2000); // Give more time for activation to start
+
+                InteractiveChoiceResponse response2 = new InteractiveChoiceResponse();
+                response2.setPlayerId(testPlayer2.getId());
+                response2.setRoundId(latestRound.getId());
+                response2.setCardIndex(0);
+                response2.setChosenCommand(Command.RIGHT);
+                interactiveChoiceService.receivePlayerChoice(response2);
+
+             //   receivedChoice = Command.RIGHT;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+
+        // Trigger activation - this blocks until response is received
+        roundService.submitSelectedCards(game.getId(), testPlayer.getId(), cards2, List.of());
+        roundService.submitSelectedCards(game.getId(), testPlayer2.getId(), anInteractivecard, List.of());
+
+        executor.shutdown();
+        Assertions.assertEquals(Command.RIGHT, interactiveChoiceService.getLastReturnedCommand());
+    }
+
+
+
+
 
     private Player getPlayerOnGear(int x, int y) {
         Gear gear = (Gear) boardElementService.getElementOnPosition(board, x, y);
@@ -193,4 +274,7 @@ public class ActivationPhaseSteps {
         latestRound = null;
         players = null;
     }
+
+
+
 }

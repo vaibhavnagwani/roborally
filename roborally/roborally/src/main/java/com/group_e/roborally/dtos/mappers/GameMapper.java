@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 @Mapper(uses = BoardMapper.class)
 public interface GameMapper {
     GameMapper INSTANCE = Mappers.getMapper(GameMapper.class);
-
+    @Mapping(source = "lobby.id", target = "lobbyId")
     @Mapping(target = "colourUsers", expression = "java(toColourPlayerMap(game.getBoard().getColourSlots()))")
     CreateGameResponse toResponse(Game game);
 

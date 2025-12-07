@@ -1,5 +1,6 @@
 package com.group_e.roborally.services;
 
+import com.group_e.roborally.dtos.InteractiveChoiceRequest;
 import com.group_e.roborally.dtos.PlayerMovementDTO;
 import com.group_e.roborally.dtos.PositionTransitionDTO;
 import com.group_e.roborally.model.*;
@@ -38,6 +39,9 @@ public class BoardElementPositionService {
     private PlayerPositionService playerPositionService;
     @Autowired
     private PlayerMatRepo playerMatRepo;
+
+    @Autowired
+    private InteractiveChoiceService interactiveChoiceService;
 
     public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, int step, Command cmd, Round round) {
         BoardElement element = previousPosition.getBoardElement();
@@ -127,6 +131,18 @@ public class BoardElementPositionService {
         int stepNumber = cardIndex + 1;
 
         BoardElementPosition newPosition = previousPosition;
+        // Handle INTERACTIVE - this updates cmd with the player's choice
+        if (cmd == Command.INTERACTIVE) {
+            InteractiveChoiceRequest request = new InteractiveChoiceRequest(
+                    game.getId(),
+                    player.getId(),
+                    roundId,
+                    cardIndex,
+                    Command.INTERACTIVE.options
+            );
+            cmd = interactiveChoiceService.requestPlayerChoice(request, 30);
+            System.out.println("Received interactive choice: " + cmd + " - continuing execution");
+        }
 
 
         if (cmd == Command.AGAIN){
@@ -348,12 +364,14 @@ public class BoardElementPositionService {
 
     public Space checkEndedMoveOnConveyorBelt(Board board, Player element, int spacex, int spacey) {
 
+        // find conveyor on this space
         var conveyorPos = board.getPositions().stream()
                 .filter(p -> p.getBoardElement() instanceof ConveyorBelt
                         && p.getSpace().getX() == spacex
                         && p.getSpace().getY() == spacey)
                 .findFirst();
 
+        // If no conveyor belt here, player stays
         if (conveyorPos.isEmpty()) {
             return getSpaceByCoords(board, spacex, spacey);
         }
@@ -381,6 +399,7 @@ public class BoardElementPositionService {
             case EAST  -> newX += 1;
             case WEST  -> newX -= 1;
 
+            // Double step straight
             case SOUTH_SOUTH -> newY += 2;
             case NORTH_NORTH -> newY -= 2;
             case EAST_EAST   -> newX += 2;

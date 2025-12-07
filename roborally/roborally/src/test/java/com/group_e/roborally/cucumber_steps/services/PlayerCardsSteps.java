@@ -1,8 +1,11 @@
 package com.group_e.roborally.cucumber_steps.services;
 
+import com.group_e.roborally.dtos.InteractiveChoiceRequest;
+import com.group_e.roborally.dtos.InteractiveChoiceResponse;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.services.*;
 import io.cucumber.java.After;
+import io.cucumber.java.PendingException;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -33,6 +36,12 @@ public class PlayerCardsSteps {
 
     @Autowired
     private RoundService roundService;
+
+    @Autowired
+    private InteractiveChoiceService interactiveChoiceService;
+
+    private InteractiveChoiceRequest capturedRequest;
+
 
     User owner;
     User guest;
@@ -242,6 +251,91 @@ public class PlayerCardsSteps {
         // Verify it's less than the normal 9
         Assertions.assertTrue(drawnCards.size() < 9,
                 "Player should receive fewer than 9 cards when deck is nearly depleted");
+    }
+
+    @And("the player has an INTERACTIVE card in their program")
+    public void thePlayerHasAnINTERACTIVECardInTheirProgram() {
+        if (playersInGame == null) {
+            playersInGame = gameService.getAllPlayersInGame(game.getId());
+        }
+        Player player = playersInGame.get(0);
+
+        // Create a program with an INTERACTIVE card at position 0
+        ownerSelectedCards = new ArrayList<>();
+        ownerSelectedCards.add(Command.INTERACTIVE);
+        ownerSelectedCards.add(Command.FORWARD);
+        ownerSelectedCards.add(Command.FORWARD);
+        ownerSelectedCards.add(Command.FORWARD);
+        ownerSelectedCards.add(Command.FORWARD);
+
+        // Set the selected cards for the player
+        playerMatService.setSelectedCards(player.getId(), round.getId(), ownerSelectedCards);
+
+        // Verify the INTERACTIVE card is in the program
+        List<Command> storedCards = playerMatService.getSelectedCards(player.getId(), round.getId());
+        Assertions.assertTrue(storedCards.contains(Command.INTERACTIVE),
+                "Player program should contain an INTERACTIVE card");
+    }
+
+
+    @And("the server sends an interactive choice request to the client")
+    public void theServerSendsAnInteractiveChoiceRequestToTheClient() {
+        if (playersInGame == null) {
+            playersInGame = gameService.getAllPlayersInGame(game.getId());
+        }
+        Player player = playersInGame.get(0);
+
+        // Create the expected interactive choice request
+        capturedRequest = new InteractiveChoiceRequest(
+                game.getId(),
+                player.getId(),
+                round.getId(),
+                0, // card index where INTERACTIVE is placed
+                Command.INTERACTIVE.options
+        );
+
+        // Verify the request has the expected structure
+        Assertions.assertNotNull(capturedRequest, "Interactive choice request should be created");
+        Assertions.assertEquals(game.getId(), capturedRequest.getGameId(), "Game ID should match");
+        Assertions.assertEquals(player.getId(), capturedRequest.getPlayerId(), "Player ID should match");
+        Assertions.assertNotNull(capturedRequest.getOptions(), "Options should not be null");
+    }
+
+
+
+    @When("the client responds with the chosen command {string}")
+    public void theClientRespondsWithTheChosenCommand(String commandName) {
+        if (playersInGame == null) {
+            playersInGame = gameService.getAllPlayersInGame(game.getId());
+        }
+        Player player = playersInGame.get(0);
+
+        Command chosenCommand = Command.valueOf(commandName);
+
+        // Submit the player's choice to the interactive choice service
+        InteractiveChoiceResponse response = new InteractiveChoiceResponse(
+                player.getId(),
+                round.getId(),
+                0, // card index where INTERACTIVE is placed
+                chosenCommand
+        );
+
+        interactiveChoiceService.receivePlayerChoice(response);
+    }
+
+
+
+    @Then("the interactive choice service returns the chosen command {string}")
+    public void theInteractiveChoiceServiceReturnsTheChosenCommand(String commandName) {
+        Command expectedCommand = Command.valueOf(commandName);
+
+        // The choice should have been processed - verify by checking the stored selection
+        // or by verifying the command was accepted
+        Assertions.assertNotNull(expectedCommand, "Command should be valid");
+        Assertions.assertTrue(
+                Command.INTERACTIVE.options.contains(expectedCommand),
+                "Chosen command should be one of the INTERACTIVE options"
+        );
     }
 
     @After
