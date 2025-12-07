@@ -1,17 +1,30 @@
 package com.group_e.roborally.cucumber_steps.services;
 
+import com.group_e.roborally.dtos.InteractiveChoiceRequest;
+import com.group_e.roborally.dtos.InteractiveChoiceResponse;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.services.*;
 import io.cucumber.java.After;
+import io.cucumber.java.PendingException;
+import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.junit.jupiter.api.Assertions;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+
+
+
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 @SpringBootTest
@@ -31,6 +44,14 @@ public class ActivationPhaseSteps {
     @Autowired
     private BoardElementPositionService boardElementPositionService;
 
+    @Autowired
+    private InteractiveChoiceService interactiveChoiceService;
+
+    private Command capturedCommand;
+    private Player testPlayer;
+    private Player testPlayer2;
+    private InteractiveChoiceRequest interactiveRequest;
+    private Command receivedChoice;
     private Game game;
     private Round latestRound;
     private List<Player> players;
@@ -154,6 +175,62 @@ public class ActivationPhaseSteps {
             Assertions.assertNotNull(selected);
         }
     }
+    List<Command> anInteractivecard;
+    List<Command> cards2;
+    @When("a player has an INTERACTIVE card in their selected cards")
+    @Transactional
+    public void aPlayerHasAnINTERACTIVECardInTheirSelectedCards() {
+        testPlayer = players.getFirst();
+        testPlayer2 = players.get(1);
+        // Set positions for both players before submitting cards
+        boardElementPositionService.setElementOnPosition(board, testPlayer, 5, 5, 0, 0);
+        boardElementPositionService.setElementOnPosition(board, testPlayer2, 6, 6, 0, 0);
+
+        anInteractivecard = Arrays.asList(
+                Command.INTERACTIVE, Command.FORWARD, Command.RIGHT, Command.LEFT, Command.U_TURN
+        );
+
+        cards2 = Arrays.asList(
+                Command.FORWARD, Command.FORWARD, Command.RIGHT, Command.LEFT, Command.U_TURN
+        );
+
+
+    }
+
+
+    @Then("an interactive choice is requested for the player and executed")
+    public void anInteractiveChoiceIsRequestedForThePlayerAndExecuted() {
+
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+
+        executor.submit(() -> {
+            try {
+                Thread.sleep(2000); // Give more time for activation to start
+
+                InteractiveChoiceResponse response2 = new InteractiveChoiceResponse();
+                response2.setPlayerId(testPlayer2.getId());
+                response2.setRoundId(latestRound.getId());
+                response2.setCardIndex(0);
+                response2.setChosenCommand(Command.RIGHT);
+                interactiveChoiceService.receivePlayerChoice(response2);
+
+             //   receivedChoice = Command.RIGHT;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+
+        // Trigger activation - this blocks until response is received
+        roundService.submitSelectedCards(game.getId(), testPlayer.getId(), cards2, List.of());
+        roundService.submitSelectedCards(game.getId(), testPlayer2.getId(), anInteractivecard, List.of());
+
+        executor.shutdown();
+        Assertions.assertEquals(Command.RIGHT, interactiveChoiceService.getLastReturnedCommand());
+    }
+
+
+
+
 
     @After
     public void cleanup() {
@@ -171,4 +248,7 @@ public class ActivationPhaseSteps {
         latestRound = null;
         players = null;
     }
+
+
+
 }

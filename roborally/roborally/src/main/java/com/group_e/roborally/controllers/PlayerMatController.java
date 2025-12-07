@@ -35,8 +35,8 @@ public class PlayerMatController {
     private RoundService roundService;
 
     @GetMapping("/random-cards")
-    public ResponseEntity<ArrayList<Command>> getRandomCardsForAPlayer(@RequestParam UUID playerId,
-                                                                       @RequestParam UUID gameId) {
+    public ResponseEntity<ArrayList<Command>> getRandomCardsForAPlayer(@RequestParam("playerId") UUID playerId,
+                                                                       @RequestParam("gameId") UUID gameId) {
         try {
             ArrayList<Command> cards = playerMatService.getRandomCardsForAPlayer(playerId, gameId);
             return ResponseEntity.ok(cards);

@@ -15,7 +15,7 @@ public class InteractiveChoiceService {
 
     @Autowired
     private WSService wsService;
-
+    private volatile Command lastReturnedCommand;
     private final Map<String, CompletableFuture<Command>> pendingChoices = new ConcurrentHashMap<>();
 
     private String buildKey(UUID playerId, UUID roundId, int cardIndex) {
@@ -31,7 +31,9 @@ public class InteractiveChoiceService {
         wsService.sendInteractiveChoiceRequest(request);
 
         try {
-            return future.get(timeoutSeconds, TimeUnit.SECONDS);
+            Command result = future.get(timeoutSeconds, TimeUnit.SECONDS);
+            this.lastReturnedCommand = result; // Store the result
+            return result;
         } catch (TimeoutException e) {
             // Default to first option if timeout
             return request.getOptions().getFirst();
@@ -40,8 +42,12 @@ public class InteractiveChoiceService {
         } finally {
             pendingChoices.remove(key);
         }
-    }
 
+
+    }
+    public Command getLastReturnedCommand() {
+        return lastReturnedCommand;
+    }
     public void receivePlayerChoice(InteractiveChoiceResponse response) {
         String key = buildKey(response.getPlayerId(), response.getRoundId(), response.getCardIndex());
         CompletableFuture<Command> future = pendingChoices.get(key);
