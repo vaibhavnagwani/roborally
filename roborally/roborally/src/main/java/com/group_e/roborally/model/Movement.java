@@ -8,7 +8,7 @@ import java.util.UUID;
 public class Movement {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
-    private UUID Id;
+    private int Id;
 
     @ManyToOne
     @JoinColumn(name = "round_id") // Round table will have game_id FK
@@ -29,6 +29,8 @@ public class Movement {
     // Can be between 1 and 5
     private int orderInRound;
 
+    private Heading finalHeading;
+
     public Movement(Round round, BoardElementPosition from, int orderInRound){
         this.round = round;
         this.from = from;
@@ -37,11 +39,11 @@ public class Movement {
 
     public Movement() {}
 
-    public UUID getId() {
+    public int getId() {
         return Id;
     }
 
-    public void setId(UUID id) {
+    public void setId(int id) {
         Id = id;
     }
 
@@ -84,6 +86,10 @@ public class Movement {
     public void setOrderInRound(int orderInRound) {
         this.orderInRound = orderInRound;
     }
+
+    public Heading getFinalHeading() { return finalHeading; }
+
+    public void setFinalHeading(Heading headingAfter) { this.finalHeading = headingAfter; }
 
     public void setPlayerName(String playerName) { this.playerName = playerName; }
 
