@@ -2,6 +2,7 @@ package com.group_e.roborally.cucumber_steps.services;
 
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.services.*;
+import io.cucumber.java.After;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -45,6 +46,11 @@ public class ConveyorBeltSteps {
         gameService.joinGame(guest, game, null);
 
         board = game.getBoard();
+        randomPLayer = board.getElements()
+                .stream()
+                .filter(e -> e instanceof Player)
+                .findAny()
+                .orElseThrow(() -> new RuntimeException("No player found"));
     }
     @When("a player finishes a move on a {string} conveyor belt")
     public void aPlayerFinishesAMoveOnAConveyorBelt(String direction) {
@@ -70,7 +76,7 @@ public class ConveyorBeltSteps {
         BoardElementPosition conveyorPos =
                 boardElementPositionService.getCurrentPositionForBoardElement(conveyor.getId());
 
-        randomPLayer = (Player) board.getElements()
+        randomPLayer = board.getElements()
                 .stream()
                 .filter(e -> e instanceof Player)
                 .findAny()
@@ -135,5 +141,81 @@ public class ConveyorBeltSteps {
 //        Player player = (Player) randomPLayer;
 
         assertEquals(expected, playerOnPosition.getHeading());
+    }
+
+    @And("the player is turned to {string}")
+    public void thePlayerHeadingIsTurnedDegreesTo(String arg1) {
+        Heading playerHeading = ((Player)randomPLayer).getHeading();
+        ConveyorBeltDirection direction = ConveyorBeltDirection.valueOf(arg1.toUpperCase());
+
+        switch (playerHeading){
+            case NORTH, SOUTH:
+                if(direction == ConveyorBeltDirection.GO_WEST_TURN_SOUTH){
+                    assertEquals(Heading.WEST, ((Player)randomPLayer).getHeading());
+                } else if (direction == ConveyorBeltDirection.GO_EAST_TURN_SOUTH) {
+                    assertEquals(Heading.EAST, ((Player)randomPLayer).getHeading());
+                } else if (direction == ConveyorBeltDirection.GO_WEST_TURN_NORTH) {
+                    assertEquals(Heading.WEST, ((Player)randomPLayer).getHeading());
+                } else if (direction == ConveyorBeltDirection.GO_EAST_TURN_NORTH) {
+                    assertEquals(Heading.EAST, ((Player)randomPLayer).getHeading());
+                }else if (direction == ConveyorBeltDirection.GO_SOUTH_TURN_EAST){
+                    assertEquals(Heading.EAST, ((Player)randomPLayer).getHeading());
+                } else if (direction == ConveyorBeltDirection.GO_SOUTH_TURN_WEST) {
+                    assertEquals(Heading.WEST, ((Player)randomPLayer).getHeading());
+                } else if (direction == ConveyorBeltDirection.GO_NORTH_TURN_EAST) {
+                    assertEquals(Heading.EAST, ((Player)randomPLayer).getHeading());
+                } else if (direction == ConveyorBeltDirection.GO_NORTH_TURN_WEST) {
+                    assertEquals(Heading.WEST, ((Player)randomPLayer).getHeading());
+                } else {
+                    fail("Player heading not turned correctly on conveyor belt");
+                }
+                break;
+            case EAST, WEST:
+                if (direction == ConveyorBeltDirection.GO_WEST_TURN_SOUTH){
+                    assertEquals(Heading.SOUTH, ((Player)randomPLayer).getHeading());
+                } else if (direction == ConveyorBeltDirection.GO_EAST_TURN_SOUTH) {
+                    assertEquals(Heading.SOUTH, ((Player)randomPLayer).getHeading());
+                } else if (direction == ConveyorBeltDirection.GO_WEST_TURN_NORTH) {
+                    assertEquals(Heading.NORTH, ((Player)randomPLayer).getHeading());
+                } else if (direction == ConveyorBeltDirection.GO_EAST_TURN_NORTH) {
+                    assertEquals(Heading.NORTH, ((Player)randomPLayer).getHeading());
+                }else if (direction == ConveyorBeltDirection.GO_SOUTH_TURN_EAST){
+                    assertEquals(Heading.SOUTH, ((Player)randomPLayer).getHeading());
+                } else if (direction == ConveyorBeltDirection.GO_SOUTH_TURN_WEST) {
+                    assertEquals(Heading.SOUTH, ((Player)randomPLayer).getHeading());
+                } else if (direction == ConveyorBeltDirection.GO_NORTH_TURN_EAST) {
+                    assertEquals(Heading.NORTH, ((Player)randomPLayer).getHeading());
+                } else if (direction == ConveyorBeltDirection.GO_NORTH_TURN_WEST) {
+                    assertEquals(Heading.NORTH, ((Player)randomPLayer).getHeading());
+                } else {
+                    fail("Player heading not turned correctly on conveyor belt");
+                }
+                break;
+            default:
+                fail("Player heading not turned correctly on conveyor belt");
+        }
+
+    }
+
+    @After
+    public void cleanup() {
+        if (game != null) {
+            gameService.deleteGame(game);
+        }
+        if (host != null) {
+            userService.removeUser(host);
+        }
+        if (guest != null) {
+            userService.removeUser(guest);
+        }
+        game = null;
+        host = null;
+        guest = null;
+    }
+
+
+    @And("the player was heading {string}")
+    public void thePlayerWasHeading(String arg0) {
+        ((Player)randomPLayer).setHeading(Heading.valueOf(arg0.toUpperCase()));
     }
 }
