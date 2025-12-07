@@ -272,6 +272,13 @@ export default function GameView({
           Waiting for the next round to start...
         </div>
       )}
+      {phase && phase === "ACTIVATION" && !displayCards && (
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
+          <button className="btn btn-primary" onClick={() => onReplayMoves()}>
+            Replay Moves
+          </button>
+        </div>
+      )}
 
       {/* Register Area */}
       {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
