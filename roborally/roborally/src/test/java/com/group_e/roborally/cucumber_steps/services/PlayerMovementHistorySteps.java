@@ -1,52 +1,64 @@
 package com.group_e.roborally.cucumber_steps.services;
 
-import com.group_e.roborally.model.*;
-import com.group_e.roborally.services.*;
+import com.group_e.roborally.model.Game;
+import com.group_e.roborally.model.Round;
+import com.group_e.roborally.services.GameService;
+import com.group_e.roborally.services.RoundService;
 import com.group_e.roborally.controllers.MovementController;
+import com.group_e.roborally.dtos.StructuredMovementStepDTO;
 import io.cucumber.java.en.Then;
-import org.junit.After;
 import org.junit.jupiter.api.Assertions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.web.client.RestTemplate;
-import java.util.*;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.util.List;
+import java.util.UUID;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
+@SpringBootTest
 public class PlayerMovementHistorySteps {
-    private final RestTemplate restTemplate = new RestTemplate();
 
     @Autowired
     private GameService gameService;
+
     @Autowired
-    private MovementService movementService;
+    private RoundService roundService;
+
     @Autowired
     private MovementController movementController;
 
-    private Game game;
-    private Round latestRound;
-    private static final Logger log = LoggerFactory.getLogger(PlayerMovementHistorySteps.class);
-
     @Then("a player should be able to see all other players' movements")
     public void a_player_should_be_able_to_see_all_other_players_movements() {
-        Map<String, Object> response = movementController.getMovementHistory();
+
+        // 1. Fetch the game directly from DB
+        List<Game> games = gameService.getAllGames();
+        Assertions.assertFalse(games.isEmpty(), "No game found in database");
+
+        Game game = games.get(0);
+        UUID gameId = game.getId();
+
+        // 2. Fetch the latest round for this game
+        List<Round> rounds = roundService.getGameRounds(gameId);
+        Assertions.assertFalse(rounds.isEmpty(), "No rounds found for this game");
+
+        Round latestRound = rounds.getLast();
+
+        // 3. Call movement history endpoint
+        List<StructuredMovementStepDTO> response =
+                movementController.getMovementHistory(latestRound.getId());
 
         System.out.println("Movement history response: " + response);
 
-        Assertions.assertNotNull(response, "Expected non-null response map");
-//        Assertions.assertTrue((int) response.get("movementCount") >= 0, "Movement count should be >= 0");
-        Assertions.assertTrue(response.containsKey("players"), "Response missing 'players'");
-        Assertions.assertTrue(response.containsKey("playerCount"), "Response missing 'playerCount'");
-    }
+        // 4. Assertions
+        Assertions.assertNotNull(response, "Expected non-null response");
+        Assertions.assertFalse(response.isEmpty(), "Expected at least one movement step");
 
-    @After
-    public void cleanup(){
-        if (game != null){
-            gameService.deleteGame(game);
+        // Check each movement step has valid data
+        for (StructuredMovementStepDTO step : response) {
+            Assertions.assertNotNull(step.command(), "Command should not be null");
+            Assertions.assertNotNull(step.heading(), "Heading after should not be null");
+            Assertions.assertNotNull(step.from(), "From position should not be null");
+            Assertions.assertNotNull(step.to(), "To position should not be null");
+            Assertions.assertTrue(step.stepNumber() >= 0, "Step number should be non-negative");
         }
-        game = null;
-        latestRound = null;
     }
 }

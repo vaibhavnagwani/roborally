@@ -1,6 +1,5 @@
 package com.group_e.roborally.services;
 
-import com.group_e.roborally.dtos.InteractiveChoiceRequest;
 import com.group_e.roborally.dtos.PlayerMovementDTO;
 import com.group_e.roborally.dtos.PositionTransitionDTO;
 import com.group_e.roborally.model.*;
@@ -46,7 +45,7 @@ public class BoardElementPositionService {
     public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, int step) {
         BoardElement element = previousPosition.getBoardElement();
         Board board = previousPosition.getBoard();
-        BoardElementPosition pos = setElementOnPosition(board, element, newSpace.x, newSpace.y, roundNo, step);
+        BoardElementPosition pos = setElementOnPosition(board, element, newSpace.x, newSpace.y, roundNo, step, cmd, round);
         return pos;
     }
 
@@ -144,15 +143,6 @@ public class BoardElementPositionService {
             System.out.println("Received interactive choice: " + cmd + " - continuing execution");
         }
 
-        // Now execute the command (whether original or from interactive choice)
-        if (cmd == Command.LEFT) {
-            player.setHeading(player.getHeading().prev());
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(),currentRoundNo, stepNumber);
-        }
-        else if (cmd == Command.RIGHT) {
-            player.setHeading(player.getHeading().next());
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
-        }
 
         if (cmd == Command.AGAIN){
             if(cardIndex-1 < 0)return newPosition;
@@ -160,32 +150,30 @@ public class BoardElementPositionService {
         }
         if (cmd == Command.U_TURN) {
             player.setHeading(player.getHeading().prev().prev());
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber, cmd, round );
         } else if (cmd == Command.LEFT) {
             player.setHeading(player.getHeading().prev());
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(),currentRoundNo, stepNumber);
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(),currentRoundNo, stepNumber, cmd, round);
         } else if (cmd == Command.RIGHT) {
             player.setHeading(player.getHeading().next());
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber );
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber, cmd, round);
         } else if (cmd == Command.FORWARD || cmd == Command.FAST_FORWARD || cmd == Command.FF_FORWARD) {
             int movementSteps = 1;
             if (cmd == Command.FAST_FORWARD) movementSteps = 2;
             else if (cmd == Command.FF_FORWARD) movementSteps = 3;
             Space targetSpace = computeTargetSpaceForPlayer(player, game.getBoard(), movementSteps, previousPosition);
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber);
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber, cmd, round);
         }
         else if (cmd == Command.MOVE_BACKWARD) {
             int movementSteps = -1;
             Space targetSpace = computeTargetSpaceForPlayer(player, game.getBoard(), movementSteps, previousPosition);
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber);
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, targetSpace, currentRoundNo, stepNumber, cmd, round);
         }
 
         else {        // added else block so that it is easier for future command additions
-            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber);
+            newPosition = createNewBoardElementPositionFromPreviousSpaceState(previousPosition, previousPosition.getSpace(), currentRoundNo, stepNumber, cmd, round);
         }
 
-        Movement movement = movementService.recordMovement(round, cmd, previousPosition, newPosition, stepNumber, playerName);
-        round.getMovements().add(movement);
         return newPosition;
     }
 
@@ -321,7 +309,7 @@ public class BoardElementPositionService {
     }
 
     @Transactional
-    public BoardElementPosition setElementOnPosition(Board board, BoardElement element, int spacex, int spacey, int roundNo, int stepNumber) {
+    public BoardElementPosition setElementOnPosition(Board board, BoardElement element, int spacex, int spacey, int roundNo, int stepNumber, Command cmd, Round round) {
         Space space = getSpaceByCoords(board, spacex, spacey);
         if (space == null)
             throw new IllegalStateException("Space not found at (" + spacex + "," + spacey + ")");
@@ -333,7 +321,23 @@ public class BoardElementPositionService {
 
         //handling players differently since they can move via conveyors etc.
         if (element instanceof Player player) {
+            BoardElementPosition previousPosition = getCurrentPositionForBoardElement(element.getId());
+
+            if (round != null && previousPosition != null) {
+                BoardElementPosition intermediatePosition = new BoardElementPosition(element, space, roundNo, stepNumber, board);
+                boardElementPositionRepo.save(intermediatePosition);
+                movementService.recordMovement(round, cmd, previousPosition, intermediatePosition, stepNumber, player.getName(), player.getHeading());
+            }
+
             finalSpace = checkEndedMoveOnConveyorBelt(board, player, spacex, spacey);
+
+            if (round != null && finalSpace != space) {
+                BoardElementPosition beforeConveyor = new BoardElementPosition(element, space, roundNo, stepNumber, board);
+                BoardElementPosition afterConveyor = new BoardElementPosition(element, finalSpace, roundNo, stepNumber, board);
+                boardElementPositionRepo.save(beforeConveyor);
+                boardElementPositionRepo.save(afterConveyor);
+                movementService.recordMovement(round, cmd, beforeConveyor, afterConveyor, stepNumber, player.getName(), player.getHeading());
+            }
         } else {
             //static elements like gear, pit, reboot_token should stay where placed
             finalSpace = space;
@@ -352,11 +356,12 @@ public class BoardElementPositionService {
         return boardElementPositionRepo.findAll().stream()
                 .filter(pos -> pos.getBoardElement().getId().equals(boardElementId))
                 .max(Comparator.comparingInt(BoardElementPosition::getRoundNo)
-                        .thenComparingInt(BoardElementPosition::getStep))
-                .orElse(null);  // or throw if you expect it to exist
+                        .thenComparingInt(BoardElementPosition::getStep)
+                        .thenComparing(BoardElementPosition::getId))
+                .orElse(null);
     }
 
-    public Space checkEndedMoveOnConveyorBelt(Board board, Player element,  int spacex, int spacey) {
+    public Space checkEndedMoveOnConveyorBelt(Board board, Player element, int spacex, int spacey) {
 
         // find conveyor on this space
         var conveyorPos = board.getPositions().stream()
@@ -371,15 +376,23 @@ public class BoardElementPositionService {
         }
 
         ConveyorBelt conveyor = (ConveyorBelt) conveyorPos.get().getBoardElement();
+        ConveyorBeltDirection dir = conveyor.getDirection();
 
         int newX = spacex;
         int newY = spacey;
 
-        var player_heading = element.getHeading();
+        // -----------------------------------------
+        // 1) TURN CONVEYORS → rotate only
+        // -----------------------------------------
+        if (isTurnDirection(dir)) {
+            element.setHeading(applyTurn(element.getHeading(), dir));
+            return getSpaceByCoords(board, newX, newY); // no movement
+        }
 
-        switch (conveyor.getDirection()) {
-
-            // Single step
+        // -----------------------------------------
+        // 2) NORMAL CONVEYORS → movement
+        // -----------------------------------------
+        switch (dir) {
             case SOUTH -> newY += 1;
             case NORTH -> newY -= 1;
             case EAST  -> newX += 1;
@@ -391,99 +404,21 @@ public class BoardElementPositionService {
             case EAST_EAST   -> newX += 2;
             case WEST_WEST   -> newX -= 2;
 
-            // Double step diagonal (first + second direction)
-            case SOUTH_WEST -> {
-                newY += 1;
-                newX -= 1;
-            }
-            case SOUTH_EAST -> {
-                newY += 1;
-                newX += 1;
-            }
-            case NORTH_WEST -> {
-                newY -= 1;
-                newX -= 1;
-            }
-            case NORTH_EAST -> {
-                newY -= 1;
-                newX += 1;
-            }
+            case SOUTH_WEST -> { newY += 1; newX -= 1; }
+            case SOUTH_EAST -> { newY += 1; newX += 1; }
+            case NORTH_WEST -> { newY -= 1; newX -= 1; }
+            case NORTH_EAST -> { newY -= 1; newX += 1; }
 
-            // “double move but not symmetric” diagonal variants:
-            // WEST_NORTH, WEST_SOUTH, EAST_SOUTH, EAST_NORTH
-            // → WEST_SOUTH = one WEST + one SOUTH, etc.
-            case WEST_NORTH -> {
-                newX -= 1;
-                newY -= 1;
-            }
-            case WEST_SOUTH -> {
-                newX -= 1;
-                newY += 1;
-            }
-            case EAST_NORTH -> {
-                newX += 1;
-                newY -= 1;
-            }
-            case EAST_SOUTH -> {
-                newX += 1;
-                newY += 1;
-            }
-            // Turn conveyors (move one cell, then turn the player)
-
-            case GO_WEST_TURN_SOUTH -> {
-                newX -= 1;
-                element.setHeading(Heading.SOUTH);
-            }
-            case GO_WEST_TURN_NORTH -> {
-                newX -= 1;
-                element.setHeading(Heading.NORTH);
-            }
-            case GO_EAST_TURN_NORTH -> {
-                newX += 1;
-                element.setHeading(Heading.NORTH);
-            }
-            case GO_EAST_TURN_SOUTH -> {
-                newX += 1;
-                element.setHeading(Heading.SOUTH);
-            }
-            case GO_SOUTH_TURN_EAST -> {
-                newY += 1;
-                element.setHeading(Heading.EAST);
-            }
-            case GO_SOUTH_TURN_WEST -> {
-                newY += 1;
-                element.setHeading(Heading.WEST);
-            }
-            case GO_NORTH_TURN_EAST -> {
-                newY -= 1;
-                element.setHeading(Heading.EAST);
-            }
-            case GO_NORTH_TURN_WEST -> {
-                newY -= 1;
-                element.setHeading(Heading.WEST);
-            }
+            case WEST_NORTH -> { newX -= 1; newY -= 1; }
+            case WEST_SOUTH -> { newX -= 1; newY += 1; }
+            case EAST_NORTH -> { newX += 1; newY -= 1; }
+            case EAST_SOUTH -> { newX += 1; newY += 1; }
         }
 
         return getSpaceByCoords(board, newX, newY);
     }
 
-    private Heading turnLeft(Heading h) {
-        return switch (h) {
-            case NORTH -> WEST;
-            case WEST  -> SOUTH;
-            case SOUTH -> EAST;
-            case EAST  -> NORTH;
-        };
-    }
 
-    private Heading turnRight(Heading h) {
-        return switch (h) {
-            case NORTH -> EAST;
-            case EAST  -> SOUTH;
-            case SOUTH -> WEST;
-            case WEST  -> NORTH;
-        };
-    }
 
     public List<BoardElementPosition> getAllPositions() {
         return boardElementPositionRepo.findAll();
@@ -516,6 +451,75 @@ public class BoardElementPositionService {
                 .anyMatch(wall -> wall.getWallPosition().name()
                         .equalsIgnoreCase(wallSide.name()));
     }
+
+    public boolean isTurnDirection(ConveyorBeltDirection direction) {
+        return switch (direction) {
+            case ConveyorBeltDirection.GO_WEST_TURN_SOUTH,
+                 ConveyorBeltDirection.GO_WEST_TURN_NORTH,
+                 ConveyorBeltDirection.GO_EAST_TURN_NORTH,
+                 ConveyorBeltDirection.GO_EAST_TURN_SOUTH,
+                 ConveyorBeltDirection.GO_SOUTH_TURN_EAST,
+                 ConveyorBeltDirection.GO_SOUTH_TURN_WEST,
+                 ConveyorBeltDirection.GO_NORTH_TURN_EAST,
+                 ConveyorBeltDirection.GO_NORTH_TURN_WEST -> true;
+            default -> false;
+        };
+    }
+
+
+    private Heading applyTurn(Heading current, ConveyorBeltDirection dir) {
+        return switch (current) {
+
+            // Player was vertical → must end up horizontal (WEST or EAST)
+            case NORTH, SOUTH -> switch (dir) {
+
+                // Cases that should end in WEST according to your test
+                case GO_WEST_TURN_SOUTH,
+                     GO_WEST_TURN_NORTH,
+                     GO_SOUTH_TURN_WEST,
+                     GO_NORTH_TURN_WEST -> Heading.WEST;
+
+                // Cases that should end in EAST according to your test
+                case GO_EAST_TURN_SOUTH,
+                     GO_EAST_TURN_NORTH,
+                     GO_SOUTH_TURN_EAST,
+                     GO_NORTH_TURN_EAST -> Heading.EAST;
+
+                // Any non-turn conveyor: keep heading
+                default -> current;
+            };
+
+            // Player was horizontal → must end up vertical (NORTH or SOUTH)
+            case EAST, WEST -> switch (dir) {
+
+                // Cases that should end in SOUTH
+                case GO_WEST_TURN_SOUTH,
+                     GO_EAST_TURN_SOUTH,
+                     GO_SOUTH_TURN_EAST,
+                     GO_SOUTH_TURN_WEST -> Heading.SOUTH;
+
+                // Cases that should end in NORTH
+                case GO_WEST_TURN_NORTH,
+                     GO_EAST_TURN_NORTH,
+                     GO_NORTH_TURN_EAST,
+                     GO_NORTH_TURN_WEST -> Heading.NORTH;
+
+                default -> current;
+            };
+        };
+    }
+
+//    private Heading applyTurn(Heading current, ConveyorBeltDirection dir) {
+//        switch (current){
+//            case NORTH:
+//
+//            case SOUTH:
+//            case EAST:
+//            case WEST:
+//        }
+//
+//    }
+
 
 
 

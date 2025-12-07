@@ -23,6 +23,7 @@ interface GameViewProps {
   displayCards: boolean
   user: UserSession | null
   gameId: string
+  phase: string
   onCardDrop: (cardId: string, slotIndex: number) => void
   onCardRemove: (slotIndex: number) => void
   onCardReorder: (fromSlot: number, toSlot: number) => void
@@ -30,6 +31,7 @@ interface GameViewProps {
   onEndGame: () => void
   onStartGame: (gameId: string) => void
   onStartNextRound: (gameId: string) => void
+  onReplayMoves: () => void
   gameEnded: boolean
   winnerName: string | null
   currentPhase: string | null
@@ -45,6 +47,7 @@ export default function GameView({
   displayCards,
   user,
   gameId,
+  phase,
   onCardDrop,
   onCardRemove,
   onCardReorder,
@@ -52,6 +55,7 @@ export default function GameView({
   onEndGame,
   onStartGame,
   onStartNextRound,
+  onReplayMoves,
   gameEnded,
   winnerName,
   currentPhase,
@@ -203,6 +207,13 @@ export default function GameView({
           }}
         >
           Waiting for the next round to start...
+        </div>
+      )}
+      {phase && phase === "ACTIVATION" && !displayCards && (
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
+          <button className="btn btn-primary" onClick={() => onReplayMoves()}>
+            Replay Moves
+          </button>
         </div>
       )}
 
