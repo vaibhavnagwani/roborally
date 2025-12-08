@@ -1,6 +1,5 @@
 import { Board, BoardPlayer, Direction, Colour, BoardElement } from "@/types/api"
 import ConveyorTile from "./BoardConveyor"
-import BoardLaser from "./BoardLaser"
 import BoardWall from "./BoardWall"
 import BoardGear from "./BoardGear"
 import BoardPlayerVisual from "./BoardPlayerVisual"
@@ -43,9 +42,6 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
 
       case "gear":
         return <BoardGear />
-
-      case "laser":
-        return <BoardLaser direction={element.direction ?? "NORTH"} />
 
       case "checkpoint":
         const number = element.number ?? 1
