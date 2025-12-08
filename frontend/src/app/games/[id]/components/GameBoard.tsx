@@ -2,7 +2,6 @@ import { Board, BoardPlayer, Direction, Colour, BoardElement } from "@/types/api
 import ConveyorTile from "./BoardConveyor"
 import BoardLaser from "./BoardLaser"
 import BoardWall from "./BoardWall"
-import BoardEnergyCube from "./BoardEnergyCube"
 import BoardGear from "./BoardGear"
 import BoardPlayerVisual from "./BoardPlayerVisual"
 import BoardLimit from "./BoardLimit"
@@ -41,9 +40,6 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
 
       case "wall": // Modelled
         return <BoardWall wallPositions={element.wallPosition ?? "NORTH"} />
-
-      case "energy_cube":
-        return null
 
       case "gear":
         return <BoardGear />
