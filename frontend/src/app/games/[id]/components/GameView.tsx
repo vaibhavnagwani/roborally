@@ -188,6 +188,7 @@ export default function GameView({
           onExecute={onExecute}
           onStartNextRound={onStartNextRound}
           onEndGame={onEndGame}
+          onReplayMoves={onReplayMoves}
           timerRemaining={null}
           timerActive={false}
         />
@@ -219,13 +220,6 @@ export default function GameView({
           }}
         >
           Waiting for the next round to start...
-        </div>
-      )}
-      {phase && phase === "ACTIVATION" && !displayCards && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => onReplayMoves()}>
-            Replay Moves
-          </button>
         </div>
       )}
 

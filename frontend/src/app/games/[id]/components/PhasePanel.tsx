@@ -15,6 +15,7 @@ interface PhasePanelProps {
   onExecute: () => void
   onStartNextRound: (gameId: string) => void
   onEndGame: () => void
+  onReplayMoves: () => void
   timerRemaining: number | null
   timerActive: boolean
 }
@@ -30,6 +31,7 @@ export default function PhasePanel({
   onExecute,
   onStartNextRound,
   onEndGame,
+  onReplayMoves,
   timerRemaining,
   timerActive,
 }: PhasePanelProps) {
@@ -105,7 +107,7 @@ export default function PhasePanel({
         )}
 
         {/* Start Next Round Button */}
-        {isHost && isInProgress && players.length >= 2 && (
+        {isHost && isInProgress && phase !== "PROGRAMMING" && players.length >= 2 && (
           <button
             className="btn btn-primary"
             onClick={() => onStartNextRound(gameId)}
@@ -115,6 +117,20 @@ export default function PhasePanel({
             }}
           >
             ▶ Start Next Round
+          </button>
+        )}
+
+        {/* Replay Moves Button */}
+        {phase === "ACTIVATION" && !timerActive && (
+          <button
+            className="btn btn-primary"
+            onClick={onReplayMoves}
+            style={{
+              width: "100%",
+              fontWeight: 600,
+            }}
+          >
+            ⟳ Replay Moves
           </button>
         )}
 
