@@ -88,9 +88,9 @@ export default function RegisterArea({
             key={slotIndex}
             className="card card-elevated"
             style={{
-              width: "120px",
-              height: "150px",
-              minHeight: "150px",
+              width: "var(--card-width)",
+              height: "var(--card-height)",
+              minHeight: "var(--card-height)",
               position: "relative",
               backgroundColor: card
                 ? `${playerColor}20`
@@ -136,7 +136,7 @@ export default function RegisterArea({
               <>
                 {/* Card content */}
                 <div style={{
-                  fontSize: "24px",
+                  fontSize: "20px",
                   marginBottom: "4px",
                 }}>
                   {card.icon}
@@ -144,7 +144,7 @@ export default function RegisterArea({
                 <h4 className="text-xs text-primary text-center" style={{
                   margin: "0",
                   fontWeight: "var(--font-weight-semibold)",
-                  fontSize: "14px",
+                  fontSize: "12px",
                   lineHeight: "1.2"
                 }}>
                   {card.name}

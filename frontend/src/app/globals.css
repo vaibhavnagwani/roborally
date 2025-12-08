@@ -171,8 +171,8 @@
   --board-tile-size: 44px;
   /* Icons scale relative to each tile */
   --board-icon-size: 80%;
-  --card-width: 100px;
-  --card-height: 120px;
+  --card-width: 110px;
+  --card-height: 130px;
 }
 
 /* Board icon wrapper for scaling SVGs / emoji within tiles */

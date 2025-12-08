@@ -147,7 +147,7 @@ export default function GameView({
                       overflow: "hidden",
                     }}
                   >
-                    Checkpoints Passed {checkpointsPassed}/2
+                    🚩 {checkpointsPassed}/2
                   </div>
                 </div>
               </div>

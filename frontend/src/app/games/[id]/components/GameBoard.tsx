@@ -67,8 +67,17 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
   }
 
   return (
-    <div className="flex flex-center" style={{ marginBottom: "var(--space-6)" }}>
-      <div className="card card-metallic" style={{ padding: "var(--space-2)" }}>
+    <div style={{ marginBottom: "var(--space-6)" }}>
+      <div
+        style={{
+          padding: "var(--space-2)",
+          background: "var(--color-bg-card)",
+          borderRadius: "var(--radius-lg)",
+          boxShadow: "var(--shadow-card)",
+          border: "1px solid var(--color-border)",
+          display: "inline-block",
+        }}
+      >
         <div
           style={{
             display: "grid",
