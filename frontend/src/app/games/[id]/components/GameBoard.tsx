@@ -3,7 +3,6 @@ import ConveyorTile from "./BoardConveyor"
 import BoardWall from "./BoardWall"
 import BoardGear from "./BoardGear"
 import BoardPlayerVisual from "./BoardPlayerVisual"
-import BoardLimit from "./BoardLimit"
 import CheckpointTile from "./BoardCheckpoint"
 import RebootTokenTile from "./BoardRebootToken"
 import PriorityAntennaTile from "./BoardAntenna"
@@ -98,7 +97,6 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
                 borderRadius: "var(--radius-md)",
               }}
             >
-              {space.x === 2 && <BoardLimit />}
               {space.elements?.map((el, j) => (
                 <div key={j}>{renderElement(el)}</div>
               ))}
