@@ -7,7 +7,7 @@ export default function BoardLimit() {
         top: 0,
         right: 0,
         bottom: 0,
-        width: 5,
+        width: "calc(var(--board-tile-size) * 0.08)",
         background: "white",
         borderRadius: 2,
         opacity: 0.9,

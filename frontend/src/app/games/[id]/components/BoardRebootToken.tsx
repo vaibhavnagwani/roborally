@@ -4,8 +4,8 @@ export default function RebootTokenTile() {
     return (
         <div
             style={{
-                width: 65,
-                height: 65,
+                width: "var(--board-tile-size)",
+                height: "var(--board-tile-size)",
                 borderRadius: "var(--radius-lg)",
                 boxShadow: "0 1.5px 5px 0 rgba(0,0,0,0.20)",
                 display: "flex",
@@ -14,15 +14,17 @@ export default function RebootTokenTile() {
                 overflow: "hidden"
             }}
         >
+            <div className="board-icon-wrapper">
             <Image
                 src="/RebootToken.jpg"
                 alt="Reboot Token"
-                width={70}
-                height={70}
-                style={{
+                width={40}
+                height={40}
+            style={{
                     objectFit: "contain"
                 }}
             />
+            </div>
         </div>
     )
 }

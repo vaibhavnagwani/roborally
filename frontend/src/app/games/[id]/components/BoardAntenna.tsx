@@ -2,11 +2,9 @@ export default function PriorityAntennaTile() {
     return (
         <div
             style={{
-                width: 65,
-                height: 65,
+                width: "var(--board-tile-size)",
+                height: "var(--board-tile-size)",
                 padding: "var(--space-1)",
-                backgroundColor: "var(--color-text-secondary)",
-                border: "1px solid var(--color-border)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -16,7 +14,7 @@ export default function PriorityAntennaTile() {
                 borderRadius: "var(--radius-lg)",
             }}
         >
-            <div style={{ fontSize: "36px", color: "#ffffff", filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.6))" }}>
+            <div style={{ fontSize: "32px", color: "#ffffff", filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.6))" }}>
                 📡
             </div>
         </div >

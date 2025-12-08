@@ -5,14 +5,13 @@ import {
   GameBoard,
   PlayerHand,
   RegisterArea,
-  ExecuteButton,
-  EndGameButton,
   GameEndedModal,
   PhaseNotification,
   PhaseIndicator
 } from "./"
 import type { HandCard } from "@/services/cardService"
 import type { UserSession } from "@/types/api"
+import PhasePanel from "./PhasePanel"
 
 interface GameViewProps {
   board: Board
@@ -157,29 +156,42 @@ export default function GameView({
         </div>
       </div>
 
-      {/* Game Board */}
-      <GameBoard board={board} players={players} activePlayer={activePlayer} />
+      {/* Main board + phase controls layout */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 1.2fr) minmax(260px, 320px)",
+          gap: "var(--space-4)",
+          alignItems: "flex-start",
+        }}
+      >
+        <div style={{ overflowX: "auto" }}>
+          <GameBoard board={board} players={players} activePlayer={activePlayer} />
 
-      {user && board && user.user.id === board.ownerId && board.status === "LOBBY" && players.length >= 2 && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => onStartGame(gameId)}>
-            Start Game
-          </button>
+          {user && board && user.user.id === board.ownerId && board.status === "LOBBY" && players.length >= 2 && (
+            <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
+              <button className="btn btn-primary" onClick={() => onStartGame(gameId)}>
+                Start Game
+              </button>
+            </div>
+          )}
         </div>
-      )}
 
-      {user && board && user.user.id === board.ownerId && board.status === "IN_PROGRESS" && players.length >= 2 && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => onStartNextRound(gameId)}>
-            Start Next round
-          </button>
-        </div>
-      )}
-
-      {/* End Game Button - visible to host only */}
-      {user && board && user.user.id === board.ownerId && (
-        <EndGameButton isHost={true} onEndGame={onEndGame} />
-      )}
+        <PhasePanel
+          phase={currentPhase}
+          gameStatus={board.status}
+          board={board}
+          user={user}
+          gameId={gameId}
+          registerSlots={registerSlots}
+          players={players}
+          onExecute={onExecute}
+          onStartNextRound={onStartNextRound}
+          onEndGame={onEndGame}
+          timerRemaining={null}
+          timerActive={false}
+        />
+      </div>
 
       {board && board.status === "LOBBY" && (
         <div
@@ -231,11 +243,6 @@ export default function GameView({
       {/* Player Hand */}
       {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
         <PlayerHand activePlayer={activePlayer} playerHand={playerHand} registerSlots={registerSlots} />
-      )}
-
-      {/* Execute Button */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
-        <ExecuteButton registerSlots={registerSlots} onExecute={onExecute} />
       )}
 
       {/* Game Ended Modal */}

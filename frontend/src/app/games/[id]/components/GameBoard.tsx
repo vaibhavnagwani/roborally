@@ -67,13 +67,13 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
   }
 
   return (
-    <div className="flex flex-center" style={{ marginBottom: "var(--space-8)" }}>
+    <div className="flex flex-center" style={{ marginBottom: "var(--space-6)" }}>
       <div className="card card-metallic" style={{ padding: "var(--space-2)" }}>
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: `repeat(${cols}, 65px)`,
-            gridTemplateRows: `repeat(${rows}, 65px)`,
+            gridTemplateColumns: `repeat(${cols}, var(--board-tile-size))`,
+            gridTemplateRows: `repeat(${rows}, var(--board-tile-size))`,
             gap: "2px",
             backgroundColor: "var(--color-bg-primary)",
             padding: "var(--space-2)",
@@ -84,16 +84,17 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
           {spaces.map((space, i) => (
             <div
               key={`${space.x}-${space.y}-${i}`}
-              className="card"
               style={{
-                width: 65,
-                height: 65,
+                width: "var(--board-tile-size)",
+                height: "var(--board-tile-size)",
                 backgroundColor: "var(--color-bg-secondary)",
                 border: "1px solid var(--color-border)",
                 position: "relative",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                boxShadow: "var(--shadow-sm)",
+                borderRadius: "var(--radius-md)",
               }}
             >
               {space.x === 2 && <BoardLimit />}

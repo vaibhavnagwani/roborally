@@ -10,11 +10,10 @@ export default function CheckpointTile({ number = 1, activePlayer }: CheckpointT
     return (
         <div
             style={{
-                width: 65,
-                height: 65,
+                width: "var(--board-tile-size)",
+                height: "var(--board-tile-size)",
                 padding: "var(--space-1)",
                 backgroundColor: checkpointReached ? "var(--color-accent-green)" : "var(--color-accent-yellow)",
-                border: "1px solid var(--color-border)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -25,11 +24,6 @@ export default function CheckpointTile({ number = 1, activePlayer }: CheckpointT
             }}
         >
             <div style={{
-                position: "absolute",
-                top: "2px",
-                left: "2px",
-                right: "2px",
-                bottom: "2px",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",

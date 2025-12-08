@@ -2,8 +2,8 @@ export default function BoardEnergyCube() {
   return (
     <div
       style={{
-        width: 32,
-        height: 32,
+        width: "calc(var(--board-tile-size) * 0.64)",
+        height: "calc(var(--board-tile-size) * 0.64)",
         position: "relative",
         transformStyle: "preserve-3d",
         transform: "rotateX(15deg) rotateY(-30deg)",
@@ -17,7 +17,7 @@ export default function BoardEnergyCube() {
           height: "100%",
           background: "linear-gradient(135deg, #ff9500, #ff6b00)",
           border: "2px solid #cc5500",
-          transform: "translateZ(16px)",
+          transform: "translateZ(calc(var(--board-tile-size) * 0.32))",
           boxShadow: "inset 0 0 12px rgba(255,107,0,0.5), 0 0 16px rgba(255,107,0,0.8)",
         }}
       />
@@ -28,7 +28,7 @@ export default function BoardEnergyCube() {
           height: "100%",
           background: "linear-gradient(135deg, #ff7700, #ff5500)",
           border: "2px solid #cc5500",
-          transform: "rotateY(90deg) translateZ(16px)",
+          transform: "rotateY(90deg) translateZ(calc(var(--board-tile-size) * 0.32))",
           boxShadow: "inset 0 0 12px rgba(255,85,0,0.5), 0 0 16px rgba(255,85,0,0.8)",
         }}
       />
@@ -39,7 +39,7 @@ export default function BoardEnergyCube() {
           height: "100%",
           background: "linear-gradient(135deg, #ff5500, #cc4400)",
           border: "2px solid #cc5500",
-          transform: "rotateX(90deg) translateZ(16px)",
+          transform: "rotateX(90deg) translateZ(calc(var(--board-tile-size) * 0.32))",
           boxShadow: "inset 0 0 12px rgba(255,85,0,0.5), 0 0 20px rgba(255,85,0,0.9)",
         }}
       />
