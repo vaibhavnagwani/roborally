@@ -60,8 +60,8 @@ export default function ConveyorTile({ direction = "NORTH" }: ConveyorTileProps)
           viewBox="0 0 44 44"
           style={{
             zIndex: 1,
-            width: "calc(var(--board-tile-size) * 0.9)",
-            height: "calc(var(--board-tile-size) * 0.9)",
+            width: "90%",
+            height: "90%",
           }}
         >
           <g style={{ transform: `rotate(${ROTATIONS[first]}deg)`, transformOrigin: "22px 22px" }}>
@@ -85,8 +85,8 @@ export default function ConveyorTile({ direction = "NORTH" }: ConveyorTileProps)
           viewBox="0 0 44 44"
           style={{
             zIndex: 1,
-            width: "calc(var(--board-tile-size) * 0.9)",
-            height: "calc(var(--board-tile-size) * 0.9)",
+            width: "90%",
+            height: "90%",
           }}
         >
           <g style={{ transform: `rotate(${ROTATIONS[first]}deg)`, transformOrigin: "22px 22px" }}>
@@ -110,8 +110,8 @@ export default function ConveyorTile({ direction = "NORTH" }: ConveyorTileProps)
           viewBox="0 0 44 44"
           style={{
             zIndex: 1,
-            width: "calc(var(--board-tile-size) * 0.9)",
-            height: "calc(var(--board-tile-size) * 0.9)",
+            width: "90%",
+            height: "90%",
             transform: `rotate(${ROTATIONS[direction]}deg)`,
           }}
         >
@@ -131,8 +131,8 @@ export default function ConveyorTile({ direction = "NORTH" }: ConveyorTileProps)
         viewBox="0 0 44 44"
         style={{
           zIndex: 1,
-          width: "calc(var(--board-tile-size) * 0.9)",
-          height: "calc(var(--board-tile-size) * 0.9)",
+          width: "90%",
+          height: "90%",
           transform: `rotate(${ROTATIONS[direction]}deg)`,
         }}
       >

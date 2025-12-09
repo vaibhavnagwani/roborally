@@ -6,10 +6,10 @@ type BoardWallProps = {
 
 export default function BoardWall({ wallPositions }: BoardWallProps) {
   const wallStyles: Record<Direction, React.CSSProperties> = {
-    NORTH: { top: 0, left: 0, right: 0, height: "calc(var(--board-tile-size) * 0.08)" },
-    SOUTH: { bottom: 0, left: 0, right: 0, height: "calc(var(--board-tile-size) * 0.08)" },
-    EAST: { top: 0, right: 0, bottom: 0, width: "calc(var(--board-tile-size) * 0.08)" },
-    WEST: { top: 0, left: 0, bottom: 0, width: "calc(var(--board-tile-size) * 0.08)" },
+    NORTH: { top: 0, left: 0, right: 0, height: "8%" },
+    SOUTH: { bottom: 0, left: 0, right: 0, height: "8%" },
+    EAST: { top: 0, right: 0, bottom: 0, width: "8%" },
+    WEST: { top: 0, left: 0, bottom: 0, width: "8%" },
   }
 
   return (

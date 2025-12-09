@@ -14,7 +14,6 @@ interface GameBoardProps {
 }
 
 export default function GameBoard({ board, players, activePlayer }: GameBoardProps) {
-  const rows = board?.height ?? 10
   const cols = board?.width ?? 10
 
   // SANITY TO KEEP IT ON THE TOP LEFT
@@ -58,7 +57,13 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
   }
 
   return (
-    <div style={{ marginBottom: "var(--space-6)" }}>
+    <div
+      style={{
+        marginBottom: "var(--space-6)",
+        width: "100%",
+        minWidth: 0, // Allow grid to shrink below content size
+      }}
+    >
       <div
         style={{
           padding: "var(--space-2)",
@@ -66,14 +71,13 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
           borderRadius: "var(--radius-lg)",
           boxShadow: "var(--shadow-card)",
           border: "1px solid var(--color-border)",
-          display: "inline-block",
+          overflow: "hidden",
         }}
       >
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: `repeat(${cols}, var(--board-tile-size))`,
-            gridTemplateRows: `repeat(${rows}, var(--board-tile-size))`,
+            gridTemplateColumns: `repeat(${cols}, 1fr)`,
             gap: "2px",
             backgroundColor: "var(--color-bg-primary)",
             padding: "var(--space-2)",
@@ -85,8 +89,7 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
             <div
               key={`${space.x}-${space.y}-${i}`}
               style={{
-                width: "var(--board-tile-size)",
-                height: "var(--board-tile-size)",
+                aspectRatio: "1 / 1",
                 backgroundColor: "var(--color-bg-secondary)",
                 border: "1px solid var(--color-border)",
                 position: "relative",
@@ -95,10 +98,22 @@ export default function GameBoard({ board, players, activePlayer }: GameBoardPro
                 justifyContent: "center",
                 boxShadow: "var(--shadow-sm)",
                 borderRadius: "var(--radius-md)",
+                overflow: "hidden",
               }}
             >
               {space.elements?.map((el, j) => (
-                <div key={j}>{renderElement(el)}</div>
+                <div
+                  key={j}
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {renderElement(el)}
+                </div>
               ))}
             </div>
           ))}

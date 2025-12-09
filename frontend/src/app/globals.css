@@ -167,8 +167,6 @@
   --notification-right: 20px;
 
   /* ===== GAME BOARD & CARD SIZING ===== */
-  /* Base tile size controls overall board footprint */
-  --board-tile-size: 44px;
   /* Icons scale relative to each tile */
   --board-icon-size: 80%;
   --card-width: 110px;
@@ -177,8 +175,8 @@
 
 /* Board icon wrapper for scaling SVGs / emoji within tiles */
 .board-icon-wrapper {
-  width: calc(var(--board-tile-size) * 0.92);
-  height: calc(var(--board-tile-size) * 0.92);
+  width: 92%;
+  height: 92%;
   min-width: 32px;
   min-height: 32px;
   max-width: 100%;
