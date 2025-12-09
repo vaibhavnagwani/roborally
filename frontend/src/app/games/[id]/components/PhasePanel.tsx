@@ -1,0 +1,158 @@
+
+"use client"
+
+import { Board, UserSession } from "@/types/api"
+import type { HandCard } from "@/services/cardService"
+
+interface PhasePanelProps {
+  phase: string | null
+  gameStatus: string | undefined
+  board: Board
+  user: UserSession | null
+  gameId: string
+  registerSlots: (HandCard | null)[]
+  players: Array<unknown>
+  onExecute: () => void
+  onStartNextRound: (gameId: string) => void
+  onEndGame: () => void
+  onReplayMoves: () => void
+  timerRemaining: number | null
+  timerActive: boolean
+}
+
+export default function PhasePanel({
+  phase,
+  gameStatus,
+  board,
+  user,
+  gameId,
+  registerSlots,
+  players,
+  onExecute,
+  onStartNextRound,
+  onEndGame,
+  onReplayMoves,
+  timerRemaining,
+  timerActive,
+}: PhasePanelProps) {
+  const isHost = user && board && user.user.id === board.ownerId
+  const isProgramming = phase === "PROGRAMMING"
+  const isInProgress = gameStatus === "IN_PROGRESS"
+  
+  const totalSelectedCards = registerSlots.filter(slot => slot !== null).length
+  const canConfirmCards = totalSelectedCards > 0 && isProgramming
+
+  return (
+    <div className="card" style={{ 
+      height: "fit-content",
+      minWidth: "280px",
+      display: "flex",
+      flexDirection: "column",
+      gap: "var(--space-4)"
+    }}>
+      <h3 className="text-semibold" style={{ marginBottom: 0 }}>
+        Current Phase
+      </h3>
+      
+      {/* Phase Display */}
+      {phase && isInProgress ? (
+        <div
+          style={{
+            padding: "var(--space-3) var(--space-4)",
+            borderRadius: "var(--radius-md)",
+            background: isProgramming 
+              ? "rgba(102, 126, 234, 0.1)" 
+              : "rgba(118, 75, 162, 0.1)",
+            border: isProgramming
+              ? "2px solid rgba(102, 126, 234, 0.3)"
+              : "2px solid rgba(118, 75, 162, 0.3)",
+            textAlign: "center",
+            fontSize: "var(--text-lg)",
+            fontWeight: 600,
+            color: isProgramming ? "#667eea" : "#764ba2",
+          }}
+        >
+          {phase}
+        </div>
+      ) : (
+        <div
+          style={{
+            padding: "var(--space-3) var(--space-4)",
+            borderRadius: "var(--radius-md)",
+            background: "var(--color-bg-secondary)",
+            textAlign: "center",
+            fontSize: "var(--text-base)",
+            color: "var(--color-text-secondary)",
+          }}
+        >
+          {gameStatus === "LOBBY" ? "LOBBY" : "Waiting..."}
+        </div>
+      )}
+
+      {/* Action Buttons */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+        {/* Confirm Cards Button */}
+        {isInProgress && isProgramming && (
+          <button
+            className="btn btn-success"
+            onClick={onExecute}
+            disabled={!canConfirmCards}
+            style={{
+              width: "100%",
+              fontWeight: 600,
+            }}
+          >
+            ✓ Confirm Cards
+          </button>
+        )}
+
+        {/* Start Next Round Button */}
+        {isHost && isInProgress && phase !== "PROGRAMMING" && players.length >= 2 && (
+          <button
+            className="btn btn-primary"
+            onClick={() => onStartNextRound(gameId)}
+            style={{
+              width: "100%",
+              fontWeight: 600,
+            }}
+          >
+            ▶ Start Next Round
+          </button>
+        )}
+
+        {/* Replay Moves Button */}
+        {phase === "ACTIVATION" && !timerActive && (
+          <button
+            className="btn btn-primary"
+            onClick={onReplayMoves}
+            style={{
+              width: "100%",
+              fontWeight: 600,
+            }}
+          >
+            ⟳ Replay Moves
+          </button>
+        )}
+
+        {/* End Game Button */}
+        {isHost && (
+          <button
+            className="btn btn-error"
+            onClick={() => {
+              const confirmed = confirm("Are you sure you want to end this game? This action cannot be undone.")
+              if (confirmed) {
+                onEndGame()
+              }
+            }}
+            style={{
+              width: "100%",
+              fontWeight: 600,
+            }}
+          >
+            ✕ End Game
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

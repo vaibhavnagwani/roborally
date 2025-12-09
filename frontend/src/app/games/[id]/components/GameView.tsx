@@ -5,14 +5,14 @@ import {
   GameBoard,
   PlayerHand,
   RegisterArea,
-  ExecuteButton,
-  EndGameButton,
   GameEndedModal,
   PhaseNotification,
   PhaseIndicator
 } from "./"
 import type { HandCard } from "@/services/cardService"
 import type { UserSession } from "@/types/api"
+import PhasePanel from "./PhasePanel"
+import styles from "./GameView.module.css"
 
 interface GameViewProps {
   board: Board
@@ -148,7 +148,7 @@ export default function GameView({
                       overflow: "hidden",
                     }}
                   >
-                    Checkpoints Passed {checkpointsPassed}/2
+                    🚩 {checkpointsPassed}/2
                   </div>
                 </div>
               </div>
@@ -157,29 +157,38 @@ export default function GameView({
         </div>
       </div>
 
-      {/* Game Board */}
-      <GameBoard board={board} players={players} activePlayer={activePlayer} />
+      {/* Main board + phase controls layout */}
+      <div className={styles.gameLayout}>
+        <div className={styles.boardColumn}>
+          <GameBoard board={board} players={players} activePlayer={activePlayer} />
 
-      {user && board && user.user.id === board.ownerId && board.status === "LOBBY" && players.length >= 2 && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => onStartGame(gameId)}>
-            Start Game
-          </button>
+          {user && board && user.user.id === board.ownerId && board.status === "LOBBY" && players.length >= 2 && (
+            <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
+              <button className="btn btn-primary" onClick={() => onStartGame(gameId)}>
+                Start Game
+              </button>
+            </div>
+          )}
         </div>
-      )}
 
-      {user && board && user.user.id === board.ownerId && board.status === "IN_PROGRESS" && players.length >= 2 && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => onStartNextRound(gameId)}>
-            Start Next round
-          </button>
+        <div className={styles.phasePanel}>
+          <PhasePanel
+            phase={currentPhase}
+            gameStatus={board.status}
+            board={board}
+            user={user}
+            gameId={gameId}
+            registerSlots={registerSlots}
+            players={players}
+            onExecute={onExecute}
+            onStartNextRound={onStartNextRound}
+            onEndGame={onEndGame}
+            onReplayMoves={onReplayMoves}
+            timerRemaining={null}
+            timerActive={false}
+          />
         </div>
-      )}
-
-      {/* End Game Button - visible to host only */}
-      {user && board && user.user.id === board.ownerId && (
-        <EndGameButton isHost={true} onEndGame={onEndGame} />
-      )}
+      </div>
 
       {board && board.status === "LOBBY" && (
         <div
@@ -209,13 +218,6 @@ export default function GameView({
           Waiting for the next round to start...
         </div>
       )}
-      {phase && phase === "ACTIVATION" && !displayCards && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => onReplayMoves()}>
-            Replay Moves
-          </button>
-        </div>
-      )}
 
       {/* Register Area */}
       {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
@@ -231,11 +233,6 @@ export default function GameView({
       {/* Player Hand */}
       {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
         <PlayerHand activePlayer={activePlayer} playerHand={playerHand} registerSlots={registerSlots} />
-      )}
-
-      {/* Execute Button */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
-        <ExecuteButton registerSlots={registerSlots} onExecute={onExecute} />
       )}
 
       {/* Game Ended Modal */}
