@@ -12,6 +12,7 @@ import {
 import type { HandCard } from "@/services/cardService"
 import type { UserSession } from "@/types/api"
 import PhasePanel from "./PhasePanel"
+import styles from "./GameView.module.css"
 
 interface GameViewProps {
   board: Board
@@ -157,15 +158,8 @@ export default function GameView({
       </div>
 
       {/* Main board + phase controls layout */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(0, 1.2fr) minmax(260px, 320px)",
-          gap: "var(--space-4)",
-          alignItems: "flex-start",
-        }}
-      >
-        <div style={{ overflowX: "auto" }}>
+      <div className={styles.gameLayout}>
+        <div className={styles.boardColumn}>
           <GameBoard board={board} players={players} activePlayer={activePlayer} />
 
           {user && board && user.user.id === board.ownerId && board.status === "LOBBY" && players.length >= 2 && (
@@ -177,21 +171,23 @@ export default function GameView({
           )}
         </div>
 
-        <PhasePanel
-          phase={currentPhase}
-          gameStatus={board.status}
-          board={board}
-          user={user}
-          gameId={gameId}
-          registerSlots={registerSlots}
-          players={players}
-          onExecute={onExecute}
-          onStartNextRound={onStartNextRound}
-          onEndGame={onEndGame}
-          onReplayMoves={onReplayMoves}
-          timerRemaining={null}
-          timerActive={false}
-        />
+        <div className={styles.phasePanel}>
+          <PhasePanel
+            phase={currentPhase}
+            gameStatus={board.status}
+            board={board}
+            user={user}
+            gameId={gameId}
+            registerSlots={registerSlots}
+            players={players}
+            onExecute={onExecute}
+            onStartNextRound={onStartNextRound}
+            onEndGame={onEndGame}
+            onReplayMoves={onReplayMoves}
+            timerRemaining={null}
+            timerActive={false}
+          />
+        </div>
       </div>
 
       {board && board.status === "LOBBY" && (
