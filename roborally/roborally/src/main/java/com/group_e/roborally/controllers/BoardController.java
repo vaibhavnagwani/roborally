@@ -31,7 +31,7 @@ public class BoardController {
 
 
     @GetMapping("/game_board")
-    public GetGameBoard getGameBoard(@RequestHeader UUID gameId) {
+    public GetGameBoard getGameBoard(@RequestHeader("gameId") UUID gameId) {
         var board =  boardService.getBoardForGame(gameId);
         var dto = BoardMapper.INSTANCE.gameBoardToGetGameBoard(board);
         return dto;

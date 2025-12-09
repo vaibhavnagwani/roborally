@@ -25,7 +25,7 @@ public class Gear extends BoardElement{
 
     public void setAssignedPlayer(Player assignedPlayer) {
         this.assignedPlayer = assignedPlayer;
-        this.playerId = assignedPlayer.getId();
+        this.playerId = assignedPlayer != null ? assignedPlayer.getId() : null;
     }
 
     public UUID getPlayerId() {
