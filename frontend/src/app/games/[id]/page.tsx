@@ -30,6 +30,7 @@ export default function Gamify() {
   const [roundPlayers, setRoundPlayers] = useState<BoardPlayer[]>([])
   const [activePlayer, setActivePlayer] = useState<BoardPlayer | null>(null)
   const [playerHand, setPlayerHand] = useState<HandCard[]>([])
+  const [otherHands, setOtherHands] = useState<Record<string, HandCard[]>>({})
   const [registerSlots, setRegisterSlots] = useState<(HandCard | null)[]>([null, null, null, null, null])
   const [isProgrammingLocked, setProgrammingLocked] = useState(false)
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
@@ -435,6 +436,42 @@ export default function Gamify() {
         const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
         if (player) {
           setActivePlayer(player)
+
+          // PEEKING CARDS!
+          const mock: Record<string, HandCard[]> = {}
+
+          playersFromBoard.forEach((p) => {
+            if (p.id !== player.id) {
+              mock[p.id] = [
+                {
+                  id: `m1-${p.id}`,
+                  type: "MOVE_1",
+                  name: "Move 1",
+                  icon: "↑",
+                  description: "",
+                  selected: false,
+                },
+                {
+                  id: `r1-${p.id}`,
+                  type: "TURN_RIGHT",
+                  name: "Turn Right",
+                  icon: "↱",
+                  description: "",
+                  selected: false,
+                },
+                {
+                  id: `b1-${p.id}`,
+                  type: "BACK_UP",
+                  name: "Back Up",
+                  icon: "↓",
+                  description: "",
+                  selected: false,
+                },
+              ]
+            }
+          })
+          setOtherHands(mock)
+
           const storageKey = `player-hand-${routeGameId}-${player.id}`
           const savedHand = localStorage.getItem(storageKey)
           if (savedHand) {
@@ -685,6 +722,7 @@ export default function Gamify() {
           board={board}
           players={players}
           activePlayer={activePlayer}
+          otherHands = {otherHands}
           playerHand={playerHand}
           registerSlots={registerSlots}
           displayCards={displayCards}

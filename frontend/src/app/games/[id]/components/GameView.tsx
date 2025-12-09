@@ -9,7 +9,8 @@ import {
   EndGameButton,
   GameEndedModal,
   PhaseNotification,
-  PhaseIndicator
+  PhaseIndicator,
+  PlayerOtherHand,
 } from "./"
 import type { HandCard } from "@/services/cardService"
 import type { UserSession } from "@/types/api"
@@ -36,6 +37,7 @@ interface GameViewProps {
   winnerName: string | null
   currentPhase: string | null
   phaseNotification: string | null
+  otherHands: Record<string, HandCard[]>
 }
 
 export default function GameView({
@@ -60,6 +62,7 @@ export default function GameView({
   winnerName,
   currentPhase,
   phaseNotification,
+  otherHands
 }: GameViewProps) {
   const playerColors: Record<Colour, string> = {
     BLUE: "var(--color-accent-blue)",
@@ -216,6 +219,12 @@ export default function GameView({
           </button>
         </div>
       )}
+
+      <PlayerOtherHand
+        players={players}
+        activePlayer={activePlayer}
+        hands={otherHands}
+      />
 
       {/* Register Area */}
       {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
