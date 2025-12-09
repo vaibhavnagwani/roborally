@@ -33,6 +33,7 @@
   }
   .phasePanel {
     grid-column: span 12;
+    margin-bottom: var(--space-5);
   }
 }
 

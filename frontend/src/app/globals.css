@@ -597,6 +597,9 @@ p {
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-bg-primary);
+  max-width: 100%;
+  position: relative;
+  z-index: var(--z-sticky);
 }
 
 .nav-brand {
@@ -608,6 +611,7 @@ p {
   color: var(--color-text-primary);
   text-decoration: none;
   transition: color var(--transition-base);
+  flex-shrink: 0;
 }
 
 .nav-brand:hover {
@@ -618,6 +622,8 @@ p {
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .nav-links {
@@ -629,6 +635,26 @@ p {
   display: flex;
   gap: var(--space-3);
   align-items: center;
+  flex-shrink: 0;
+}
+
+/* Mobile navbar adjustments */
+@media (max-width: 576px) {
+  .nav-header {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .nav-brand span:last-child {
+    display: none; /* Hide "RoboRally" text, keep emoji */
+  }
+
+  .nav-links {
+    display: none; /* Hide nav links on very small screens */
+  }
+
+  .nav-actions {
+    gap: var(--space-2);
+  }
 }
 
 /* ========================================
