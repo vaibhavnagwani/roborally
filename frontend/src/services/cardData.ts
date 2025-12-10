@@ -52,13 +52,6 @@ const baseCards: Omit<RoboRallyCard, 'id'>[] = [
     icon: '←'
   },
   {
-    type: 'POWER_UP',
-    name: 'Power Up',
-    description: 'Gain one energy cube.',
-    energyCost: 0,
-    icon: '⚡'
-  },
-  {
     type: 'AGAIN',
     name: 'Again',
     description: 'Repeat the action programmed in the previous register, or draw a new card if the previous was a damage card.',
@@ -80,7 +73,6 @@ export const generateDeck = (): RoboRallyCard[] => {
     'TURN_LEFT': 18,
     'U_TURN': 6,
     'BACK_UP': 6,
-    'POWER_UP': 6,
     'AGAIN': 6
   }
   

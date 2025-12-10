@@ -16,6 +16,8 @@ import { useRoundEvents, useLobbyEvents, useGameEvents } from "@/websocket/hooks
 import { getReturnUrl, clearReturnUrl } from "@/services/returnUrlService"
 import NotificationToast from "@/components/NotificationToast"
 import { movementService, StructuredPlayerMovement } from "@/services/movementService"
+import { getCardByType } from "../../../services/cardData"
+import { serverToClientMap } from "@/types/cards"
 
 export default function Gamify() {
   const params = useParams()
@@ -30,6 +32,7 @@ export default function Gamify() {
   const [roundPlayers, setRoundPlayers] = useState<BoardPlayer[]>([])
   const [activePlayer, setActivePlayer] = useState<BoardPlayer | null>(null)
   const [playerHand, setPlayerHand] = useState<HandCard[]>([])
+  const [playerCards, setPlayerCards] = useState<Record<string, (HandCard | null | 'FELL')[]>>({})
   const [registerSlots, setRegisterSlots] = useState<(HandCard | null)[]>([null, null, null, null, null])
   const [isProgrammingLocked, setProgrammingLocked] = useState(false)
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
@@ -184,6 +187,12 @@ export default function Gamify() {
         setRoundPlayers([...players])
         setPhaseNotification("Programming Phase - Select your cards!")
         setDisplayCards(true)
+        const newPlayerCards: Record<string, (HandCard | null)[]> = {}
+        players.forEach(p => {
+          newPlayerCards[p.id] = [null, null, null, null, null]
+        })
+
+        setPlayerCards(newPlayerCards)
         setPhase("PROGRAMMING")
       } else if (event.payload.phase === "ACTIVATION") {
         setPhaseNotification("Activation Phase - Watch your robot move!")
@@ -211,6 +220,14 @@ export default function Gamify() {
     }
     if (!moves || moves.length === 0) return
 
+    // Initialize playerCards with commands from moves
+    const newPlayerCards: Record<string, (HandCard | null | 'FELL')[]> = {}
+    players.forEach(p => {
+      newPlayerCards[p.id] = [null, null, null, null, null]
+    })
+
+    setPlayerCards(newPlayerCards)
+
     let originalBoard: Board = JSON.parse(JSON.stringify(roundBoard))
     setBoard(originalBoard)
     setPlayers([...roundPlayers])
@@ -218,7 +235,12 @@ export default function Gamify() {
 
     // Execute movements step by step
     for (const move of moves) {
-      const { playerId, heading, from, to } = move
+      const { stepNumber, command, playerId, heading, from, to } = move
+      const clientCommand = serverToClientMap[command] || command
+      const card = getCardByType(clientCommand)
+      if (card && stepNumber >= 1 && stepNumber <= 5) {
+        newPlayerCards[playerId][stepNumber - 1] = { ...card, selected: true, id: '' }
+      }
 
       // Only update board if position changed
       if (from.x !== to.x || from.y !== to.y) {
@@ -285,6 +307,12 @@ export default function Gamify() {
       // Add a small delay between movements for visual effect
       await new Promise(resolve => setTimeout(resolve, 1000))
     }
+
+    players.forEach(p => {
+      for (let i = 0; i < newPlayerCards[p.id].length; i++) {
+        if (newPlayerCards[p.id][i] === null) newPlayerCards[p.id][i] = 'FELL'
+      }
+    })
 
     const data: Board = await boardService.getBoard({ gameId: routeGameId })
     setBoard(data)
@@ -432,6 +460,13 @@ export default function Gamify() {
         setPlayers(playersFromBoard)
         setRoundPlayers(playersFromBoard)
 
+        // Initialize playerCards with 5 empty slots for each player
+        const initialPlayerCards: Record<string, (HandCard | null)[]> = {}
+        playersFromBoard.forEach(p => {
+          initialPlayerCards[p.id] = [null, null, null, null, null]
+        })
+        setPlayerCards(initialPlayerCards)
+
         const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
         if (player) {
           setActivePlayer(player)
@@ -456,25 +491,6 @@ export default function Gamify() {
     load()
     return () => { active = false }
   }, [routeGameId, router, user])
-
-  // Unused handlers kept for potential future use
-  // const updatePlayer = (id: string, newPion: Figure) => {
-  //   setPlayers((prev) => prev.map((p) => (p.id === id ? { ...p, pion: newPion } : p)))
-  // }
-
-  // const handleMove = (id: string) => {
-  //   const player = players.find((p) => p.id === id)
-  //   if (!player || !player.pion) return
-  //   player.pion.move_button()
-  //   updatePlayer(player.id, Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion))
-  // }
-
-  // const handleOrientation = (id: string) => {
-  //   const player = players.find((p) => p.id === id)
-  //   if (!player || !player.pion) return
-  //   player.pion.rotateRight()
-  //   updatePlayer(player.id, Object.assign(Object.create(Object.getPrototypeOf(player.pion)), player.pion))
-  // }
 
   const handleExecute = async () => {
     const selectedCards = registerSlots.filter((slot) => slot !== null)
@@ -688,6 +704,7 @@ export default function Gamify() {
           playerHand={playerHand}
           registerSlots={registerSlots}
           displayCards={displayCards}
+          playerCards={playerCards}
           user={user ?? null}
           gameId={routeGameId}
           phase={phase}

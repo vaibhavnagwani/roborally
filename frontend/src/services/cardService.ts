@@ -1,4 +1,4 @@
-import type { RoboRallyCard, HandCard, ProgrammingCard } from '@/types/cards'
+import { type RoboRallyCard, type HandCard, type ProgrammingCard, serverToClientMap } from '@/types/cards'
 import { generateDeck, getCardByType } from './cardData'
 import { http } from './http'
 
@@ -20,18 +20,6 @@ class CardServiceImplementation implements CardService {
           headers: { 'Cache-Control': 'no-cache' }
         })
         const cmds = res.data || []
-        // Map server command enums to client card types
-        const serverToClientMap: Record<string, string> = {
-          FORWARD: 'MOVE_1',        // server forward -> Move 1
-          RIGHT: 'TURN_RIGHT',      // server right -> Turn Right
-          LEFT: 'TURN_LEFT',        // server left -> Turn Left
-          FAST_FORWARD: 'MOVE_2',   // server FAST_FORWARD -> client MOVE_2 (2-step)
-          FF_FORWARD: 'MOVE_3',     // server FF_FORWARD -> client MOVE_3 (3-step)
-          MOVE_BACKWARD: 'BACK_UP', // server move backward -> Back Up
-          U_TURN: 'U_TURN',
-          POWER_UP: 'POWER_UP',
-          AGAIN: 'AGAIN'
-        }
 
         const hand: HandCard[] = cmds.slice(0, handSize).map((cmd, idx) => {
           const mapped = serverToClientMap[cmd] ?? 'MOVE_1'
@@ -71,7 +59,6 @@ class CardServiceImplementation implements CardService {
           TURN_LEFT: 'LEFT',
           U_TURN: 'U_TURN',         // server supports U_TURN
           BACK_UP: 'MOVE_BACKWARD',
-          POWER_UP: 'POWER_UP',     // server supports POWER_UP
           AGAIN: 'AGAIN'            // server supports AGAIN
         }
 
