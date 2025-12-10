@@ -20,6 +20,8 @@ package com.group_e.roborally.model;/*
  *
  */
 
+import java.util.List;
+
 /**
  * ...
  *
@@ -39,12 +41,22 @@ public enum Command {
     U_TURN("U-turn"),
 //    POWER_UP("Power Up"),
     AGAIN("Again"),
-    MOVE_BACKWARD("Back");
-
+    MOVE_BACKWARD("Back"),
+    INTERACTIVE("Interactive", LEFT, RIGHT, U_TURN, FORWARD, FAST_FORWARD, FF_FORWARD, MOVE_BACKWARD);
     final public String displayName;
-
-    Command(String displayName) {
+    final public List<Command> options;
+    Command(String displayName, Command... options) {
         this.displayName = displayName;
+        this.options = List.of(options);
     }
+
+
+
+
+    public boolean isInteractive() {
+        return !options.isEmpty();
+    }
+
+
 
 }

@@ -38,12 +38,22 @@ public class PlayerService {
         Random rand = new Random();
         ArrayList<Command> cards = new ArrayList<>();
         int numberOfCards = 20;
+        // Get all commands including INTERACTIVE
+        Command[] allCommands = Command.values();
 
+        // Generate 20 random cards for the player's deck
+        for (int i = 0; i < numberOfCards; i++) {
+            int randomIndex = rand.nextInt(allCommands.length);
+            cards.add(allCommands[randomIndex]);
+        }
+        /*
         // Generate 20 random cards for the player's deck
         for(int i = 0; i < numberOfCards; i++){
             int randomIndex = rand.nextInt(Command.values().length);
             cards.add(Command.values()[randomIndex]);
         }
+
+         */
 
         // Create and save the deck entity
         PlayerDeck deck = new PlayerDeck();

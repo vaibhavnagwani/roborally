@@ -1,5 +1,4 @@
 Feature: Activation
-  @smoke
   Scenario: Two players activation creates movements and positions
     Given game exists with 2 players
     And game has started
@@ -19,3 +18,12 @@ Feature: Activation
     When activation phase is started for the active round
     Then round should contain 30 movements
     Then priority order should be determined from antenna for all players, for each register
+
+
+  Scenario: Player responds to interactive card choice request
+    Given game exists with 2 players
+    And game has started
+    And game has an active round in the Programming phase
+    When a player has an INTERACTIVE card in their selected cards
+    Then an interactive choice is requested for the player and executed
+

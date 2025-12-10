@@ -1,12 +1,17 @@
 package com.group_e.roborally.services;
 
-import com.group_e.roborally.dtos.websocket.*;
+import com.group_e.roborally.dtos.*;
+import com.group_e.roborally.dtos.websocket.GameEvent;
+import com.group_e.roborally.dtos.websocket.GameListEvent;
+import com.group_e.roborally.dtos.websocket.PlayerJoinedEvent;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import java.util.List;
 
 @Service
 public class WSService {
@@ -109,9 +114,18 @@ public class WSService {
                 "playerId", playerId.toString()));
     }
 
+
     public void playerFinishedProgramming(UUID gameId, UUID playerId, String userName) {
         publishGameEvent(gameId, "PLAYER_FINISHED_PROGRAMMING", Map.of(
                 "playerId", playerId.toString(),
                 "userName", userName));
     }
+
+    public void sendInteractiveChoiceRequest(InteractiveChoiceRequest request) {
+        msg.convertAndSend(
+                "/topic/game/" + request.getGameId() + "/interactive-choice",
+                request
+        );
+    }
+
 }

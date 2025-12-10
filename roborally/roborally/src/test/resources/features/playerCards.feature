@@ -48,6 +48,13 @@ Feature: Player Receive Cards
     And a new round starts
     Then the player can only draw 5 cards from remaining deck and discard pile
 
-
-
+  Scenario: Interactive card sends request to client and receives chosen command
+    Given a game exists with 2 players
+    And the game has started
+    And the game has status "IN_PROGRESS"
+    When the round is in Programming phase
+    And the player has an INTERACTIVE card in their program
+    And the server sends an interactive choice request to the client
+    When the client responds with the chosen command "LEFT"
+    Then the interactive choice service returns the chosen command "LEFT"
 

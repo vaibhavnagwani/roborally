@@ -66,7 +66,7 @@ public class WallsCollisionsSteps {
 
         // setting 1, 2 because we know a wall is there
         // and we know the wall is on the north of that space
-        boardElementPositionService.setElementOnPosition(board, mainPlayer, arg0,arg1, latestRound.getRoundNumber(), 0);
+        boardElementPositionService.setElementOnPosition(board, mainPlayer, arg0,arg1, latestRound.getRoundNumber(), 0, Command.LEFT, null);
     }
 
     @When("the player tries to move through the wall")
@@ -99,7 +99,7 @@ public class WallsCollisionsSteps {
         mainPlayer = allPlayers.get(0);
         playerId = mainPlayer.getId();
 
-        boardElementPositionService.setElementOnPosition(board, mainPlayer, arg0,arg1, 0, 0);
+        boardElementPositionService.setElementOnPosition(board, mainPlayer, arg0,arg1, 0, 0, null, null);
         playerService.setPlayerHeading(Heading.WEST, playerId);
     }
 

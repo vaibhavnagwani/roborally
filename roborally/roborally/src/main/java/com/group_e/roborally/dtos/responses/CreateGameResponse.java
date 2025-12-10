@@ -9,6 +9,7 @@ import java.util.UUID;
 
 public class CreateGameResponse {
     private UUID Id;
+    private UUID lobbyId;
     private String name;
     private User owner;
     private int numberOfPlayers;
@@ -32,7 +33,13 @@ public class CreateGameResponse {
         this.name = name;
     }
 
+    public UUID getLobbyId() {
+        return lobbyId;
+    }
 
+    public void setLobbyId(UUID lobbyId) {
+        this.lobbyId = lobbyId;
+    }
     public User getOwner() {
         return owner;
     }

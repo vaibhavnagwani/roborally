@@ -54,8 +54,8 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
     const dragImage = document.createElement('div')
     dragImage.innerHTML = `
       <div style="
-        width: 140px;
-        height: 150px;
+        width: var(--card-width);
+        height: var(--card-height);
         background: var(--color-bg-card);
         border: 1px solid var(--color-border);
         border-radius: 8px;
@@ -67,8 +67,8 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
         box-shadow: 0 4px 8px rgba(0,0,0,0.2);
         font-family: inherit;
       ">
-        <div style="font-size: 32px; margin-bottom: 4px;">${card.icon}</div>
-        <div style="font-size: 16px; font-weight: 600; text-align: center; line-height: 1.2;">${card.name}</div>
+        <div style="font-size: 28px; margin-bottom: 4px;">${card.icon}</div>
+        <div style="font-size: 14px; font-weight: 600; text-align: center; line-height: 1.2;">${card.name}</div>
       </div>
     `
 
@@ -104,7 +104,8 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
         flexWrap: "nowrap",
         gap: "var(--space-2)",
         overflowX: "auto",
-        paddingBottom: "var(--space-2)"
+        paddingBottom: "var(--space-2)",
+        justifyContent: "center",
       }}>
         {playerHand.map((card) => {
           const isFlipped = flippedCards.has(card.id)
@@ -114,10 +115,10 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
               key={card.id}
               className="card card-elevated"
               style={{
-                height: "100px",
                 flex: "0 0 auto",
-                minHeight: "150px",
-                minWidth: "140px",
+                minHeight: "var(--card-height)",
+                minWidth: "var(--card-width)",
+                height: "var(--card-height)",
                 position: "relative",
                 backgroundColor: isInRegister
                   ? `${playerColor}20`
@@ -157,7 +158,7 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
                 }}
               >
                 <div style={{
-                  fontSize: "32px",
+                  fontSize: "26px",
                   marginBottom: "4px",
                 }}>
                   {card.icon}
@@ -165,7 +166,7 @@ export default function PlayerHand({ activePlayer, playerHand, registerSlots }: 
                 <h4 className="text-xs text-primary text-center" style={{
                   margin: "0",
                   fontWeight: "var(--font-weight-semibold)",
-                  fontSize: "16px",
+                  fontSize: "14px",
                   lineHeight: "1.2"
                 }}>
                   {card.name}

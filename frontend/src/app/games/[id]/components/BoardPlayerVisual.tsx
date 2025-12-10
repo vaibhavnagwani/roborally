@@ -30,13 +30,13 @@ export default function BoardPlayer({ color, heading }: BoardPlayerProps) {
 
   return (
     <svg
-      width="75%"
-      height="75%"
       viewBox="0 0 32 32"
       style={{
         position: "absolute",
         top: "50%",
         left: "50%",
+        width: "80%",
+        height: "80%",
         transform: `translate(-50%, -50%) ${getRotation(heading)}`,
         zIndex: 100,
         pointerEvents: "none",
