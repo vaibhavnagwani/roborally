@@ -369,12 +369,6 @@ p {
   transition: all var(--transition-base);
 }
 
-.card:hover {
-  border-color: var(--color-border-accent);
-  box-shadow: var(--shadow-metallic);
-  transform: translateY(-1px);
-}
-
 .card-elevated {
   background: var(--color-surface-elevated);
   box-shadow: var(--shadow-lg);

@@ -6,7 +6,6 @@ export type CardType =
   | 'TURN_LEFT'
   | 'U_TURN'
   | 'BACK_UP'
-  | 'POWER_UP'
   | 'AGAIN'
 
 
@@ -27,3 +26,14 @@ export interface HandCard extends RoboRallyCard {
   selected: boolean
   register?: number | null
 }
+
+export const serverToClientMap: Record<string, string> = {
+    FORWARD: 'MOVE_1',        // server forward -> Move 1
+    RIGHT: 'TURN_RIGHT',      // server right -> Turn Right
+    LEFT: 'TURN_LEFT',        // server left -> Turn Left
+    FAST_FORWARD: 'MOVE_2',   // server FAST_FORWARD -> client MOVE_2 (2-step)
+    FF_FORWARD: 'MOVE_3',     // server FF_FORWARD -> client MOVE_3 (3-step)
+    MOVE_BACKWARD: 'BACK_UP', // server move backward -> Back Up
+    U_TURN: 'U_TURN',
+    AGAIN: 'AGAIN'
+  }
