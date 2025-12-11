@@ -1,12 +1,11 @@
 package com.group_e.roborally.dtos;
 
-import com.group_e.roborally.model.Command;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.util.List;
 import java.util.UUID;
+
+import com.group_e.roborally.model.Command;
+
+import lombok.Data;
 
 @Data
 public class InteractiveChoiceRequest {
@@ -19,13 +18,12 @@ public class InteractiveChoiceRequest {
 
     public InteractiveChoiceRequest(){}
 
-    public InteractiveChoiceRequest(UUID gameId, UUID playerId, UUID roundId, int cardIndex, List<Command> options, String cardType) {
+    public InteractiveChoiceRequest(UUID gameId, UUID playerId, UUID roundId, int cardIndex, List<Command> options) {
         this.gameId = gameId;
         this.playerId = playerId;
         this.roundId = roundId;
         this.cardIndex = cardIndex;
         this.options = options;
-        this.cardType = cardType;
     }
 
     public UUID getGameId() {
@@ -66,13 +64,5 @@ public class InteractiveChoiceRequest {
 
     public void setOptions(List<Command> options) {
         this.options = options;
-    }
-
-    public String getCardType() {
-        return cardType;
-    }
-
-    public void setCardType(String cardType) {
-        this.cardType = cardType;
     }
 }
