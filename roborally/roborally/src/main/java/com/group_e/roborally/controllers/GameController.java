@@ -105,8 +105,14 @@ public class GameController {
             }
 
             for(Game game : allGames){
-                CreateGameResponse dto = GameMapper.INSTANCE.toResponse(game);
-                list.add(dto);
+                try{
+                    CreateGameResponse dto = GameMapper.INSTANCE.toResponse(game);
+                    list.add(dto);
+                }
+                catch(Exception e){
+                    e.printStackTrace();
+                    return ResponseEntity.badRequest().body(list);
+                }
             }
 
           return ResponseEntity.ok(list);
