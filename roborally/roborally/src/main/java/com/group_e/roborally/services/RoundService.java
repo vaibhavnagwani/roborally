@@ -228,7 +228,6 @@ public class RoundService {
 
                 BoardElementPosition newPosition =
                         boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardIndex, game, previousPos);
-                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardIndex, game, previousPos);
 
                 positionsThisStep.add(newPosition);
                 System.out.println("Round " +latestRound.getRoundNumber() + ": Player " + player.getName() +  " moved to position " + newPosition.getSpace().x + "x" +newPosition.getSpace().y + " in step " + stepIndex + " for card index " + cardIndex);
@@ -236,6 +235,7 @@ public class RoundService {
                 System.out.println("Round " +latestRound.getRoundNumber() + ": Player " + player.getName() +  " moved to position " + newPosition.getSpace().x + "x" +newPosition.getSpace().y + " in step " + stepIndex + " for card index " + cardIndex);
             }
 
+            boolean anyPLayersMoved = boardElementPositionService.activateOccupiedConveyorBelts(cardIndex+1, latestRound.getId(), positionsThisStep);
             boolean anyPLayersMoved = boardElementPositionService.activateOccupiedConveyorBelts(cardIndex+1, latestRound.getId(), positionsThisStep);
 
             if(anyPLayersMoved){
