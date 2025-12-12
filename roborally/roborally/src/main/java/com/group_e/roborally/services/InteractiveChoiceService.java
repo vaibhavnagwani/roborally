@@ -43,7 +43,6 @@ public class InteractiveChoiceService {
             pendingChoices.remove(key);
         }
 
-
     }
     public Command getLastReturnedCommand() {
         return lastReturnedCommand;

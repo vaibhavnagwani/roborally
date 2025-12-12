@@ -42,7 +42,11 @@ public enum Command {
 //    POWER_UP("Power Up"),
     AGAIN("Again"),
     MOVE_BACKWARD("Back"),
-    INTERACTIVE("Interactive", LEFT, RIGHT, U_TURN, FORWARD, FAST_FORWARD, FF_FORWARD, MOVE_BACKWARD);
+  //  INTERACTIVE("Interactive",  FORWARD, FAST_FORWARD, FF_FORWARD, MOVE_BACKWARD),
+    INTERACTIVE("Interactive", FORWARD, FAST_FORWARD, FF_FORWARD, MOVE_BACKWARD),
+    INTERACTIVE_L_R_UTURN("Interactive Turns", LEFT, RIGHT, U_TURN);
+
+
     final public String displayName;
     final public List<Command> options;
     Command(String displayName, Command... options) {

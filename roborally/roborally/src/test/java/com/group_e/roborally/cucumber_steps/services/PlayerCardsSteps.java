@@ -262,7 +262,7 @@ public class PlayerCardsSteps {
 
         // Create a program with an INTERACTIVE card at position 0
         ownerSelectedCards = new ArrayList<>();
-        ownerSelectedCards.add(Command.INTERACTIVE);
+        ownerSelectedCards.add(Command.INTERACTIVE_L_R_UTURN);
         ownerSelectedCards.add(Command.FORWARD);
         ownerSelectedCards.add(Command.FORWARD);
         ownerSelectedCards.add(Command.FORWARD);
@@ -273,8 +273,8 @@ public class PlayerCardsSteps {
 
         // Verify the INTERACTIVE card is in the program
         List<Command> storedCards = playerMatService.getSelectedCards(player.getId(), round.getId());
-        Assertions.assertTrue(storedCards.contains(Command.INTERACTIVE),
-                "Player program should contain an INTERACTIVE card");
+        Assertions.assertTrue(storedCards.contains(Command.INTERACTIVE_L_R_UTURN),
+                "Player program should contain an INTERACTIVE_L_R_UTURN card");
     }
 
 
@@ -291,7 +291,9 @@ public class PlayerCardsSteps {
                 player.getId(),
                 round.getId(),
                 0, // card index where INTERACTIVE is placed
-                Command.INTERACTIVE.options
+                Command.INTERACTIVE_L_R_UTURN.options,
+                "TURNING"
+
         );
 
         // Verify the request has the expected structure
@@ -332,8 +334,11 @@ public class PlayerCardsSteps {
         // The choice should have been processed - verify by checking the stored selection
         // or by verifying the command was accepted
         Assertions.assertNotNull(expectedCommand, "Command should be valid");
+        boolean isValidChoice = Command.INTERACTIVE.options.contains(expectedCommand) ||
+                Command.INTERACTIVE_L_R_UTURN.options.contains(expectedCommand);
+
         Assertions.assertTrue(
-                Command.INTERACTIVE.options.contains(expectedCommand),
+                isValidChoice,
                 "Chosen command should be one of the INTERACTIVE options"
         );
     }
