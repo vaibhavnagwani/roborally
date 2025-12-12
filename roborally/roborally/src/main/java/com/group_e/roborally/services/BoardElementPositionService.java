@@ -138,11 +138,27 @@ public class BoardElementPositionService {
                     player.getId(),
                     roundId,
                     cardIndex,
-                    Command.INTERACTIVE.options
+                    Command.INTERACTIVE.options,
+                    "MOVEMENT"
             );
             cmd = interactiveChoiceService.requestPlayerChoice(request, 30);
             System.out.println("Received interactive choice: " + cmd + " - continuing execution");
         }
+
+        if (cmd == Command.INTERACTIVE_L_R_UTURN){
+            InteractiveChoiceRequest request = new InteractiveChoiceRequest(
+                    game.getId(),
+                    player.getId(),
+                    roundId,
+                    cardIndex,
+                    Command.INTERACTIVE_L_R_UTURN.options,
+                    "TURNING"
+            );
+            cmd = interactiveChoiceService.requestPlayerChoice(request, 30);
+            System.out.println("Received interactive choice: " + cmd + " - continuing execution");
+        }
+
+
 
 
         if (cmd == Command.AGAIN){

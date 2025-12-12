@@ -17,4 +17,5 @@ public class InteractiveChoiceRequest {
     private UUID roundId;
     private int cardIndex;
     private List<Command> options;
+    private String cardType;
 }
