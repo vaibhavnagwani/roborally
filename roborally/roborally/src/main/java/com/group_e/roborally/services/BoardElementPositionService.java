@@ -498,7 +498,7 @@ public class BoardElementPositionService {
     }
 
     public boolean activateOccupiedConveyorBelts(
-            int cardNumber,
+            int stepNumber,
             UUID roundId,
             List<BoardElementPosition> playerPositionsThisStep
     ) {
@@ -518,20 +518,24 @@ public class BoardElementPositionService {
                 continue;
             }
 
-            activated = true;
-
             Player player = (Player) playerPos.getBoardElement();
             Board board = space.getBoard();
 
-            // Move according to belt direction
             Space newSpace = checkEndedMoveOnConveyorBelt(board, player, space.getX(), space.getY());
+
+            // Player did NOT move → NOT a conveyor activation
+            if (newSpace == null || newSpace.equals(space)) {
+                continue;
+            }
+
+            activated = true;
 
             // Create new position (cardNumber + 1 step as you intended)
             createNewBoardElementPositionFromPreviousSpaceState(
                     playerPos,
                     newSpace,
                     playerPos.getRoundNo(),
-                    cardNumber,
+                    stepNumber,
                     null,
                     latestRound
             );
@@ -540,7 +544,7 @@ public class BoardElementPositionService {
         return activated;
     }
 
-    public void createEmptyMovesForUnmovedPlayers(List<BoardElementPosition> movedPlayers, List<Player> allPlayers, Round round, int cardIndex)
+    public void createEmptyMovesForUnmovedPlayers(List<BoardElementPosition> movedPlayers, List<Player> allPlayers, Round round, int stepIndex)
     {
         Set<UUID> movedIds = movedPlayers.stream()
                 .map(p -> p.getBoardElement().getId())
@@ -555,7 +559,7 @@ public class BoardElementPositionService {
                         prev,
                         prev.getSpace(),
                         round.getRoundNumber(),
-                        cardIndex + 1,  // next step number
+                        stepIndex,  // next step number
                         null,
                         round
                 );
