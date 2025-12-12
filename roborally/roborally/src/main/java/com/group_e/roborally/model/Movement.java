@@ -2,6 +2,7 @@ package com.group_e.roborally.model;
 
 import jakarta.persistence.*;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -27,17 +28,25 @@ public class Movement {
 
     // shows the order of this movement in the round.
     // Can be between 1 and 5
-    private int orderInRound;
+    private double orderInRound;
+
+    private double actualOrdering;
 
     private Heading finalHeading;
+
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
 
     public Movement(Round round, BoardElementPosition from, int orderInRound){
         this.round = round;
         this.from = from;
         this.orderInRound = orderInRound;
+        this.createdAt = Instant.now();
     }
 
-    public Movement() {}
+    public Movement() {
+        this.createdAt = Instant.now();
+    }
 
     public int getId() {
         return Id;
@@ -79,11 +88,11 @@ public class Movement {
         this.to = to;
     }
 
-    public int getOrderInRound() {
+    public double getOrderInRound() {
         return orderInRound;
     }
 
-    public void setOrderInRound(int orderInRound) {
+    public void setOrderInRound(double orderInRound) {
         this.orderInRound = orderInRound;
     }
 
@@ -94,4 +103,20 @@ public class Movement {
     public void setPlayerName(String playerName) { this.playerName = playerName; }
 
     public String getPlayerName() { return playerName; }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public double getActualOrdering() {
+        return actualOrdering;
+    }
+
+    public void setActualOrdering(double actualOrdering) {
+        this.actualOrdering = actualOrdering;
+    }
 }

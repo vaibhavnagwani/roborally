@@ -170,7 +170,6 @@ public class RoundService {
 
     }
 
-
     @Transactional
     public void startActivationPhase(UUID gameId, List<Player> allplayersingame, Round activeRound) {
         Game game = gameRepo.findById(gameId)
@@ -201,11 +200,9 @@ public class RoundService {
         int stepIndex = 0;
         int cardIndex = 0;
 
-        Dictionary<Integer, Integer> steps = new Hashtable<>();
+        Set<UUID> conveyorActivatedThisCard = new HashSet<>();
 
         while(cardIndex < 5) {
-
-            steps.put(stepIndex, cardIndex);
 
             List<BoardElementPosition> positionsThisStep = new ArrayList<>();
             List<UUID> ordered = computePriorityOrder(players, game.getBoard());
@@ -216,42 +213,29 @@ public class RoundService {
 
                 Player player = playerService.getPlayerById(playerId);
 
-                UUID roundIdToUse = latestRound.getId();
-
-                // Use previous round’s position for first step of a new round
-                if (cardIndex == 0 && previousRound != null) {
-                    roundIdToUse = previousRound.getId();
-                }
-
                 BoardElementPosition previousPos =
-                        boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, roundIdToUse);
+                        boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, latestRound.getId());
 
                 BoardElementPosition newPosition =
-                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), stepIndex, game, previousPos);
+                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardIndex, game, previousPos);
 
                 positionsThisStep.add(newPosition);
                 System.out.println("Round " +latestRound.getRoundNumber() + ": Player " + player.getName() +  " moved to position " + newPosition.getSpace().x + "x" +newPosition.getSpace().y + " in step " + stepIndex + " for card index " + cardIndex);
             }
 
-            boolean anyPLayersMoved = boardElementPositionService.activateOccupiedConveyorBelts(stepIndex+1, latestRound.getId(), positionsThisStep);
+            List<ConveyorEffect> effects  = boardElementPositionService.activateOccupiedConveyorBelts(positionsThisStep, conveyorActivatedThisCard, cardIndex+1, latestRound.getId());
 
-            if(anyPLayersMoved){
-                // if any players moved, it means some of them will have +1 move
-                // we might want to create empty moves for the other players who have not moved at all
-                // for everyone to have equal amount of moves
-                stepIndex++;
+            if(!effects.isEmpty()){
 
-                steps.put(stepIndex, cardIndex); // maps the conveyor step to the same cardIndex
-
-                boardElementPositionService.createEmptyMovesForUnmovedPlayers(positionsThisStep, players, latestRound, stepIndex+1);
-//                cardIndex++; // top avoid infinite loop
-                continue;
             }
-            stepIndex++;
+
             cardIndex++;
+
+            conveyorActivatedThisCard.clear();
         }
         endRound(latestRound);
     }
+
 
 
     public Round getRoundById(UUID roundId) {

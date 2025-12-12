@@ -8,7 +8,7 @@ import java.util.UUID;
 public record StructuredMovementStepDTO(
         UUID playerId,
         Command command,
-        int stepNumber,
+        double stepNumber,
         Heading heading,
         PositionDTO from,
         PositionDTO to
