@@ -5,14 +5,14 @@ import {
   GameBoard,
   PlayerHand,
   RegisterArea,
-  ExecuteButton,
-  EndGameButton,
   GameEndedModal,
   PhaseNotification,
   PhaseIndicator
 } from "./"
 import type { HandCard } from "@/services/cardService"
 import type { UserSession } from "@/types/api"
+import PhasePanel from "./PhasePanel"
+import styles from "./GameView.module.css"
 
 interface GameViewProps {
   board: Board
@@ -21,6 +21,7 @@ interface GameViewProps {
   playerHand: HandCard[]
   registerSlots: (HandCard | null)[]
   displayCards: boolean
+  playerCards: Record<string, (HandCard | null | 'FELL')[]>
   user: UserSession | null
   gameId: string
   phase: string
@@ -45,6 +46,7 @@ export default function GameView({
   playerHand,
   registerSlots,
   displayCards,
+  playerCards,
   user,
   gameId,
   phase,
@@ -106,80 +108,141 @@ export default function GameView({
                 title={name}
                 style={{
                   display: "flex",
-                  alignItems: "center",
-                  gap: "0.75rem",
+                  flexDirection: "column",
+                  gap: "0.5rem",
                   padding: "0.5rem 0.75rem",
                   borderRadius: 8,
                   cursor: "default",
                   textAlign: "left",
-                  minHeight: 56,
                 }}
               >
-                <div
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: "50%",
-                    background:
-                      playerColors[(color ?? "BLUE") as keyof typeof playerColors] ??
-                      "var(--color-accent-blue)",
-                  }}
-                />
-                <div style={{ flex: 1, overflow: "hidden" }}>
+                {/* Player info */}
+                <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                   <div
                     style={{
-                      fontSize: "var(--text-base)",
-                      fontWeight: isActive ? 700 : 600,
-                      whiteSpace: "nowrap",
-                      textOverflow: "ellipsis",
-                      overflow: "hidden",
+                      width: 34,
+                      height: 34,
+                      borderRadius: "50%",
+                      background:
+                        playerColors[(color ?? "BLUE") as keyof typeof playerColors] ??
+                        "var(--color-accent-blue)",
                     }}
-                  >
-                    {name}
-                    {isActive ? ` (You)` : null}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: "var(--text-sm)",
-                      color: "var(--color-accent-yellow)",
-                      marginTop: 4,
-                      whiteSpace: "nowrap",
-                      textOverflow: "ellipsis",
-                      overflow: "hidden",
-                    }}
-                  >
-                    Checkpoints Passed {checkpointsPassed}/2
+                  />
+                  <div style={{ flex: 1, overflow: "hidden" }}>
+                    <div
+                      style={{
+                        fontSize: "var(--text-base)",
+                        fontWeight: isActive ? 700 : 600,
+                        whiteSpace: "nowrap",
+                        textOverflow: "ellipsis",
+                        overflow: "hidden",
+                      }}
+                    >
+                      {name}
+                      {isActive ? ` (You)` : null}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "var(--text-sm)",
+                        color: "var(--color-accent-yellow)",
+                        marginTop: 4,
+                        whiteSpace: "nowrap",
+                        textOverflow: "ellipsis",
+                        overflow: "hidden",
+                      }}
+                    >
+                      🚩 {checkpointsPassed}/2
+                    </div>
                   </div>
                 </div>
+
+                {/* Player cards preview */}
+                {phase === 'ACTIVATION' && playerCards[p.id] && playerCards[p.id].some(c => c !== null) && (
+                  <div style={{
+                    display: "flex",
+                    gap: "var(--space-1)",
+                    flexWrap: "wrap",
+                    marginTop: "var(--space-1)",
+                  }}>
+                    {playerCards[p.id].map((card, idx) => (
+                      <div
+                        key={`${p.id}-slot-${idx}`}
+                        className="card"
+                        style={{
+                          minHeight: "calc(var(--card-height) * 0.6)",
+                          minWidth: "calc(var(--card-width) * 0.5)",
+                          height: "calc(var(--card-height) * 0.6)",
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          padding: "var(--space-1)",
+                          boxSizing: 'unset',
+                          opacity: card ? 1 : 0.6,
+                          border: card ? "2px solid var(--color-primary)" : "2px dashed var(--color-border)",
+                        }}
+                      >
+                        {card && card !== 'FELL' ? (
+                          <>
+                            <div style={{ fontSize: "20px" }}>{card.icon}</div>
+                            <div style={{ fontSize: "9px", textAlign: "center", marginTop: "2px" }}>
+                              {card.name}
+                            </div>
+                          </>
+                        ) : card === 'FELL' ? (
+                          <>
+                            <div style={{ fontSize: "20px", color: "var(--color-error)", fontWeight: "bold" }}>✕</div>
+                            <div style={{ fontSize: "9px", textAlign: "center", marginTop: "2px" }}>
+                              Robot Fell Off
+                            </div>
+                          </>
+                        ) : (
+                          <div style={{ fontSize: "12px", color: "var(--color-text-muted)" }}>
+                            {idx + 1}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )
           })}
         </div>
       </div>
 
-      {/* Game Board */}
-      <GameBoard board={board} players={players} activePlayer={activePlayer} />
+      {/* Main board + phase controls layout */}
+      <div className={styles.gameLayout}>
+        <div className={styles.boardColumn}>
+          <GameBoard board={board} players={players} activePlayer={activePlayer} />
 
-      {user && board && user.user.id === board.ownerId && board.status === "LOBBY" && players.length >= 2 && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => onStartGame(gameId)}>
-            Start Game
-          </button>
+          {user && board && user.user.id === board.ownerId && board.status === "LOBBY" && players.length >= 2 && (
+            <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
+              <button className="btn btn-primary" onClick={() => onStartGame(gameId)}>
+                Start Game
+              </button>
+            </div>
+          )}
         </div>
-      )}
 
-      {user && board && user.user.id === board.ownerId && board.status === "IN_PROGRESS" && players.length >= 2 && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => onStartNextRound(gameId)}>
-            Start Next round
-          </button>
+        <div className={styles.phasePanel}>
+          <PhasePanel
+            phase={currentPhase}
+            gameStatus={board.status}
+            board={board}
+            user={user}
+            gameId={gameId}
+            registerSlots={registerSlots}
+            players={players}
+            onExecute={onExecute}
+            onStartNextRound={onStartNextRound}
+            onEndGame={onEndGame}
+            onReplayMoves={onReplayMoves}
+            timerRemaining={null}
+            timerActive={false}
+          />
         </div>
-      )}
-
-      {/* End Game Button - visible to host only */}
-      {user && board && user.user.id === board.ownerId && (
-        <EndGameButton isHost={true} onEndGame={onEndGame} />
-      )}
+      </div>
 
       {board && board.status === "LOBBY" && (
         <div
@@ -209,13 +272,6 @@ export default function GameView({
           Waiting for the next round to start...
         </div>
       )}
-      {phase && phase === "ACTIVATION" && !displayCards && (
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "1rem 0" }}>
-          <button className="btn btn-primary" onClick={() => onReplayMoves()}>
-            Replay Moves
-          </button>
-        </div>
-      )}
 
       {/* Register Area */}
       {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
@@ -231,11 +287,6 @@ export default function GameView({
       {/* Player Hand */}
       {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
         <PlayerHand activePlayer={activePlayer} playerHand={playerHand} registerSlots={registerSlots} />
-      )}
-
-      {/* Execute Button */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
-        <ExecuteButton registerSlots={registerSlots} onExecute={onExecute} />
       )}
 
       {/* Game Ended Modal */}

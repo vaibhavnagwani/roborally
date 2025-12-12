@@ -1,0 +1,39 @@
+/* 12-column grid system */
+.gameLayout {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+/* Board: 8 columns, Sidebar: 4 columns on large screens */
+.boardColumn {
+  grid-column: span 8;
+  min-width: 0;
+}
+
+.phasePanel {
+  grid-column: span 4;
+}
+
+/* Medium screens (< 992px): Board 8 cols, Sidebar 4 cols - same as desktop */
+@media (max-width: 992px) {
+  .boardColumn {
+    grid-column: span 8;
+  }
+  .phasePanel {
+    grid-column: span 4;
+  }
+}
+
+/* Small screens (< 768px): Stack - both take full 12 columns */
+@media (max-width: 768px) {
+  .boardColumn {
+    grid-column: span 12;
+  }
+  .phasePanel {
+    grid-column: span 12;
+    margin-bottom: var(--space-5);
+  }
+}
+
