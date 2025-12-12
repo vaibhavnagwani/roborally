@@ -33,10 +33,6 @@ export class GameExecutionService {
         console.log('Again card - no action for now')
         // AGAIN logic would be handled by the calling function
         break
-      case 'POWER_UP':
-        console.log('Power up - no movement')
-        // Power up doesn't move the robot
-        break
       default:
         console.warn(`Unknown card type: ${card.type}`)
     }
