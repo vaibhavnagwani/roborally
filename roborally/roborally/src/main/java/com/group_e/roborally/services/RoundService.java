@@ -227,13 +227,13 @@ public class RoundService {
                         boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, roundIdToUse);
 
                 BoardElementPosition newPosition =
-                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardIndex, game, previousPos);
+                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), stepIndex, game, previousPos);
 
                 positionsThisStep.add(newPosition);
                 System.out.println("Round " +latestRound.getRoundNumber() + ": Player " + player.getName() +  " moved to position " + newPosition.getSpace().x + "x" +newPosition.getSpace().y + " in step " + stepIndex + " for card index " + cardIndex);
             }
 
-            boolean anyPLayersMoved = boardElementPositionService.activateOccupiedConveyorBelts(cardIndex+1, latestRound.getId(), positionsThisStep);
+            boolean anyPLayersMoved = boardElementPositionService.activateOccupiedConveyorBelts(stepIndex+1, latestRound.getId(), positionsThisStep);
 
             if(anyPLayersMoved){
                 // if any players moved, it means some of them will have +1 move
@@ -243,7 +243,7 @@ public class RoundService {
 
                 steps.put(stepIndex, cardIndex); // maps the conveyor step to the same cardIndex
 
-                boardElementPositionService.createEmptyMovesForUnmovedPlayers(positionsThisStep, players, latestRound, cardIndex);
+                boardElementPositionService.createEmptyMovesForUnmovedPlayers(positionsThisStep, players, latestRound, stepIndex+1);
 //                cardIndex++; // top avoid infinite loop
                 continue;
             }
