@@ -27,7 +27,8 @@ public class Round {
     private int roundNumber;
     private Instant startedAt;
     private boolean active = false;
-
+    private Instant programmingEndTime;
+    private boolean timerStarted;
 
     @OneToMany(mappedBy = "round", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<Movement> movements = new ArrayList<>();

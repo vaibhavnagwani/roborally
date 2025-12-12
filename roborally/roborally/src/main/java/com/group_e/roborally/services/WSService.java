@@ -128,4 +128,10 @@ public class WSService {
         );
     }
 
+    public void timerStarted(UUID gameId, UUID roundId, int seconds) {
+        publishGameEvent(gameId, "PROGRAMMING_TIMER_STARTED", Map.of(
+                "roundId", roundId.toString(),
+                "seconds", String.valueOf(seconds)
+        ));
+    }
 }
