@@ -202,6 +202,8 @@ public class RoundService {
         int cardIndex = 0;
 
         Dictionary<Integer, Integer> steps = new Hashtable<>();
+        Set<UUID> conveyorMovedThisCard = new HashSet<>();
+
 
         while(cardIndex < 5) {
 
@@ -233,7 +235,7 @@ public class RoundService {
                 System.out.println("Round " +latestRound.getRoundNumber() + ": Player " + player.getName() +  " moved to position " + newPosition.getSpace().x + "x" +newPosition.getSpace().y + " in step " + stepIndex + " for card index " + cardIndex);
             }
 
-            boolean anyPLayersMoved = boardElementPositionService.activateOccupiedConveyorBelts(stepIndex+1, latestRound.getId(), positionsThisStep);
+            boolean anyPLayersMoved = boardElementPositionService.activateOccupiedConveyorBelts(stepIndex+1, latestRound.getId(), positionsThisStep, conveyorMovedThisCard);
 
             if(anyPLayersMoved){
                 // if any players moved, it means some of them will have +1 move
@@ -249,6 +251,7 @@ public class RoundService {
             }
             stepIndex++;
             cardIndex++;
+            conveyorMovedThisCard.clear();
         }
         endRound(latestRound);
     }

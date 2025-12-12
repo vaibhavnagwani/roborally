@@ -500,7 +500,8 @@ public class BoardElementPositionService {
     public boolean activateOccupiedConveyorBelts(
             int stepNumber,
             UUID roundId,
-            List<BoardElementPosition> playerPositionsThisStep
+            List<BoardElementPosition> playerPositionsThisStep,
+            Set<UUID> conveyorMovedThisCard
     ) {
 
         Round latestRound = roundRepo.findById(roundId).orElse(null);
@@ -508,6 +509,12 @@ public class BoardElementPositionService {
         boolean activated = false;
 
         for (BoardElementPosition playerPos : playerPositionsThisStep) {
+
+            Player player = (Player) playerPos.getBoardElement();
+
+            if (conveyorMovedThisCard.contains(player.getId())) {
+                continue; // already consumed conveyor move this card
+            }
 
             Space space = playerPos.getSpace();
 
@@ -518,7 +525,6 @@ public class BoardElementPositionService {
                 continue;
             }
 
-            Player player = (Player) playerPos.getBoardElement();
             Board board = space.getBoard();
 
             Space newSpace = checkEndedMoveOnConveyorBelt(board, player, space.getX(), space.getY());
@@ -529,6 +535,7 @@ public class BoardElementPositionService {
             }
 
             activated = true;
+            conveyorMovedThisCard.add(player.getId());
 
             // Create new position (cardNumber + 1 step as you intended)
             createNewBoardElementPositionFromPreviousSpaceState(
