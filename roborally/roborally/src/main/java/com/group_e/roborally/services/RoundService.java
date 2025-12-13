@@ -132,7 +132,12 @@ public class RoundService {
                 playerId,
                 player.getUser().getNickName());
 
-        var remaining = allPlayers.size() - allMats.stream().filter(PlayerMat::isSubmitted).count();
+        long submittedCount = playerMatService.getAllMatsForRound(activeRound)
+                .stream()
+                .filter(PlayerMat::isSubmitted)
+                .count();
+
+        long remaining = allPlayers.size() - submittedCount;
 
         if (remaining == 1 && !activeRound.isTimerStarted()) {
             activeRound.setTimerStarted(true);
@@ -142,14 +147,12 @@ public class RoundService {
             wsService.timerStarted(gameId, activeRound.getId(), 30);
         }
 
-        // If the last player submits while the timer is running, stop timer
         if (remaining == 0) {
             activeRound.setProgrammingEndTime(null);
             activeRound.setTimerStarted(false);
 
             lockAllMats(activeRound.getId());
             startActivationPhase(gameId, allPlayers, activeRound);
-            return;
         }
 
         // when a player submits, there we create a playerMat and then set
@@ -167,13 +170,30 @@ public class RoundService {
     @Transactional
     public void forceProgrammingEnd(UUID roundId) {
         Round round = roundRepo.findById(roundId).orElseThrow();
-
         if (!round.isTimerStarted()) return;
+
+        UUID gameId = round.getGame().getId();
 
         round.setTimerStarted(false);
         round.setProgrammingEndTime(null);
 
+        List<PlayerMat> matsBefore = playerMatService.getAllMatsForRound(round);
+        Set<UUID> alreadySubmitted = matsBefore.stream()
+                .filter(PlayerMat::isSubmitted)
+                .map(m -> m.getPlayer().getId())
+                .collect(Collectors.toSet());
+
         autoFillAllUnfilledRegisters(round);
+
+        for (Player player : gameService.getAllPlayersInGame(gameId)) {
+            if (!alreadySubmitted.contains(player.getId())) {
+                wsService.programmingAutoCompleted(
+                        gameId,
+                        round.getId(),
+                        player.getId()
+                );
+            }
+        }
 
         // lock and move on
         lockAllMats(round.getId());
@@ -191,44 +211,38 @@ public class RoundService {
         List<Player> allPlayers = gameService.getAllPlayersInGame(gameId);
         List<PlayerMat> allMats = playerMatService.getAllMatsForRound(round);
 
-        // Get set of players who have already submitted
-        Set<UUID> submittedPlayerIds = allMats.stream()
-                .filter(PlayerMat::isSubmitted)
-                .map(mat -> mat.getPlayer().getId())
-                .collect(Collectors.toSet());
+        Map<UUID, PlayerMat> matByPlayer = allMats.stream()
+                .collect(Collectors.toMap(m -> m.getPlayer().getId(), m -> m));
 
         for (Player player : allPlayers) {
-            if (!submittedPlayerIds.contains(player.getId())) {
-                // Get player's dealt cards
-                List<Command> dealtCards = playerMatService.getRandomCardsForAPlayer(player.getId(), gameId);
+            PlayerMat mat = matByPlayer.get(player.getId());
 
-                if (dealtCards == null || dealtCards.isEmpty()) {
-                    continue;
-                }
+            List<Command> existing =
+                    mat != null
+                            ? playerMatService.getSelectedCards(player.getId(), round.getId())
+                            : List.of();
 
-                List<Command> shuffledCards = new ArrayList<>(dealtCards);
-                Collections.shuffle(shuffledCards);
+            if (existing.size() == 5) continue;
 
-                int registers = 5; // or mat.getCommands().size() if you prefer
-                List<Command> selectedCards = new ArrayList<>(shuffledCards.subList(0, Math.min(registers, shuffledCards.size())));
+            int missing = 5 - existing.size();
+            if (missing <= 0) continue;
 
-                List<Command> discardedCards = new ArrayList<>();
-                if (shuffledCards.size() > registers) {
-                    discardedCards.addAll(shuffledCards.subList(registers, shuffledCards.size()));
-                }
+            List<Command> dealt = playerMatService.getRandomCardsForAPlayer(player.getId(), gameId);
+            if (dealt == null || dealt.isEmpty()) continue;
 
-                try {
-                    playerService.AddPlayerDiscardedCards(player.getId(), gameId, discardedCards);
-                    playerService.AddPlayerDiscardedCards(player.getId(), gameId, selectedCards);
-                } catch (Exception e) {
-                    throw new RuntimeException("Failed to discard cards for auto-submit: " + e.getMessage(), e);
-                }
+            Collections.shuffle(dealt);
+            List<Command> filler = new ArrayList<>(dealt.subList(0, Math.min(missing, dealt.size())));
 
-                PlayerMat playerMat = playerMatService.setSelectedCards(player.getId(), round.getId(), selectedCards);
+            List<Command> finalSelection = new ArrayList<>(existing);
+            finalSelection.addAll(filler);
 
-                if (!round.getPlayerMats().contains(playerMat)) {
-                    addMatToRound(round.getId(), playerMat);
-                }
+            playerService.AddPlayerDiscardedCards(player.getId(), gameId, dealt);
+
+            PlayerMat updated =
+                    playerMatService.setSelectedCards(player.getId(), round.getId(), finalSelection);
+
+            if (!round.getPlayerMats().contains(updated)) {
+                addMatToRound(round.getId(), updated);
             }
         }
     }
