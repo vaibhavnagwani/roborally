@@ -18,12 +18,13 @@ public class InteractiveChoiceRequest {
 
     public InteractiveChoiceRequest(){}
 
-    public InteractiveChoiceRequest(UUID gameId, UUID playerId, UUID roundId, int cardIndex, List<Command> options) {
+    public InteractiveChoiceRequest(UUID gameId, UUID playerId, UUID roundId, int cardIndex, List<Command> options, String cardType) {
         this.gameId = gameId;
         this.playerId = playerId;
         this.roundId = roundId;
         this.cardIndex = cardIndex;
         this.options = options;
+        this.cardType = cardType;
     }
 
     public UUID getGameId() {
@@ -64,5 +65,13 @@ public class InteractiveChoiceRequest {
 
     public void setOptions(List<Command> options) {
         this.options = options;
+    }
+
+    public String getCardType() {
+        return cardType;
+    }
+
+    public void setCardType(String cardType) {
+        this.cardType = cardType;
     }
 }
