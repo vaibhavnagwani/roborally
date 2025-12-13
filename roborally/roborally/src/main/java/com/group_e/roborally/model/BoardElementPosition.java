@@ -22,14 +22,14 @@ public class BoardElementPosition {
 
     private int roundNo;
 
-    private int step;
+    private double step;
 
     @ManyToOne
     @JsonIgnore
     @JsonBackReference
     private Board board;
 
-    public BoardElementPosition(BoardElement boardElement, Space space, int roundNo, int step, Board board) {
+    public BoardElementPosition(BoardElement boardElement, Space space, int roundNo, double step, Board board) {
         this.boardElement = boardElement;
         this.space = space;
         this.roundNo = roundNo;
@@ -84,7 +84,7 @@ public class BoardElementPosition {
         this.roundNo = roundNo;
     }
 
-    public int getTime() {
+    public double getTime() {
         return step;
     }
 
@@ -92,11 +92,11 @@ public class BoardElementPosition {
         this.step = step;
     }
 
-    public int getStep() {
+    public double getStep() {
         return step;
     }
 
-    public void setStep(int step) {
+    public void setStep(double step) {
         this.step = step;
     }
 }

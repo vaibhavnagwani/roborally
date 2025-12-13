@@ -27,7 +27,7 @@ public class BoardElementService {
     private GameService gameService;
 
     @Transactional
-    public void checkForEnergyCubes(Board board, Space space, BoardElement element, int stepNumber){
+    public void checkForEnergyCubes(Board board, Space space, BoardElement element, double stepNumber){
         if(space.getSpaceType() == SpaceType.ENERGY){
             var boardElement = getElementOnPosition(board, space.x, space.y);
             if(boardElement instanceof EnergyCube ){
@@ -46,7 +46,7 @@ public class BoardElementService {
     }
 
     @Transactional
-    public void checkForCheckpoints(Board board, Space space, BoardElement element, int stepNumber) {
+    public void checkForCheckpoints(Board board, Space space, BoardElement element, double stepNumber) {
         if (space.getSpaceType() == SpaceType.CHECKPOINT) {
             var boardElement = getElementOnPosition(board, space.x, space.y);
             if (boardElement instanceof Checkpoint ) {

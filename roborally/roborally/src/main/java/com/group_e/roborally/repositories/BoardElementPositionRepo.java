@@ -31,4 +31,10 @@ public interface BoardElementPositionRepo extends JpaRepository<BoardElementPosi
             @Param("boardId") UUID boardId,
             @Param("type") String type
     );
+
+    Optional<BoardElementPosition> findFirstByBoardElement_IdAndRoundNoOrderByIdDesc(
+            UUID boardElementId,
+            int roundNo
+    );
+
 }

@@ -22,10 +22,6 @@ public class BoardElementPositionService {
     @Autowired
     private BoardElementPositionRepo boardElementPositionRepo;
     @Autowired
-    private RoundRepo roundRepo;
-    @Autowired
-    private BoardRepo boardRepo;
-    @Autowired
     private MovementRepo movementRepo;
     @Autowired
     private MovementService movementService;
@@ -42,8 +38,13 @@ public class BoardElementPositionService {
 
     @Autowired
     private InteractiveChoiceService interactiveChoiceService;
+    @Autowired
+    private BoardElementRepo boardElementRepo;
+    @Autowired
+    private RoundRepo roundRepo;
 
-    public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, int step, Command cmd, Round round) {
+    @Transactional
+    public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, double step, Command cmd, Round round) {
         BoardElement element = previousPosition.getBoardElement();
         Board board = previousPosition.getBoard();
         BoardElementPosition pos = setElementOnPosition(board, element, newSpace.x, newSpace.y, roundNo, step, cmd, round);
@@ -64,6 +65,7 @@ public class BoardElementPositionService {
                         "No BoardElementPosition found for element " + boardElementId));
     }
 
+
     public void saveBoardElementPosition(BoardElementPosition boardElementPosition) {
         boardElementPositionRepo.save(boardElementPosition);
     }
@@ -72,7 +74,7 @@ public class BoardElementPositionService {
         // 1. Fetch all movements for this round, sorted by orderInRound
         List<Movement> allMovementsInRound = movementRepo.findAll().stream()
                 .filter(m -> m.getRound().getId().equals(roundId))
-                .sorted(Comparator.comparingInt(Movement::getOrderInRound))
+                .sorted(Comparator.comparingDouble(Movement::getOrderInRound))
                 .toList();
 
         // 2. Group movements by player (BoardElement)
@@ -112,7 +114,6 @@ public class BoardElementPositionService {
         int currentRoundNo = round.getRoundNumber();
         String playerName = player.getName();
 
-//        List<Command> registers = playerMatService.getRegistersForMat(playerMat.getMatId());
         List<Command> registers = playerMat.getProgramRegisters();
 
         // Fallback to DB if needed
@@ -138,11 +139,27 @@ public class BoardElementPositionService {
                     player.getId(),
                     roundId,
                     cardIndex,
-                    Command.INTERACTIVE.options
+                    Command.INTERACTIVE.options,
+                    "MOVEMENT"
             );
             cmd = interactiveChoiceService.requestPlayerChoice(request, 30);
             System.out.println("Received interactive choice: " + cmd + " - continuing execution");
         }
+
+        if (cmd == Command.INTERACTIVE_L_R_UTURN){
+            InteractiveChoiceRequest request = new InteractiveChoiceRequest(
+                    game.getId(),
+                    player.getId(),
+                    roundId,
+                    cardIndex,
+                    Command.INTERACTIVE_L_R_UTURN.options,
+                    "TURNING"
+            );
+            cmd = interactiveChoiceService.requestPlayerChoice(request, 30);
+            System.out.println("Received interactive choice: " + cmd + " - continuing execution");
+        }
+
+
 
 
         if (cmd == Command.AGAIN){
@@ -310,7 +327,7 @@ public class BoardElementPositionService {
     }
 
     @Transactional
-    public BoardElementPosition setElementOnPosition(Board board, BoardElement element, int spacex, int spacey, int roundNo, int stepNumber, Command cmd, Round round) {
+    public BoardElementPosition setElementOnPosition(Board board, BoardElement element, int spacex, int spacey, int roundNo, double stepNumber, Command cmd, Round round) {
         Space space = getSpaceByCoords(board, spacex, spacey);
         if (space == null)
             throw new IllegalStateException("Space not found at (" + spacex + "," + spacey + ")");
@@ -318,7 +335,7 @@ public class BoardElementPositionService {
         boardElementService.checkForEnergyCubes(board, space, element, stepNumber);
         boardElementService.checkForCheckpoints(board, space, element, stepNumber);
 
-        Space finalSpace;
+        Space finalSpace = space;
 
         //handling players differently since they can move via conveyors etc.
         if (element instanceof Player player) {
@@ -328,16 +345,6 @@ public class BoardElementPositionService {
                 BoardElementPosition intermediatePosition = new BoardElementPosition(element, space, roundNo, stepNumber, board);
                 boardElementPositionRepo.save(intermediatePosition);
                 movementService.recordMovement(round, cmd, previousPosition, intermediatePosition, stepNumber, player.getName(), player.getHeading());
-            }
-
-            finalSpace = checkEndedMoveOnConveyorBelt(board, player, spacex, spacey);
-
-            if (round != null && finalSpace != space) {
-                BoardElementPosition beforeConveyor = new BoardElementPosition(element, space, roundNo, stepNumber, board);
-                BoardElementPosition afterConveyor = new BoardElementPosition(element, finalSpace, roundNo, stepNumber, board);
-                boardElementPositionRepo.save(beforeConveyor);
-                boardElementPositionRepo.save(afterConveyor);
-                movementService.recordMovement(round, cmd, beforeConveyor, afterConveyor, stepNumber, player.getName(), player.getHeading());
             }
         } else {
             //static elements like gear, pit, reboot_token should stay where placed
@@ -357,7 +364,7 @@ public class BoardElementPositionService {
         return boardElementPositionRepo.findAll().stream()
                 .filter(pos -> pos.getBoardElement().getId().equals(boardElementId))
                 .max(Comparator.comparingInt(BoardElementPosition::getRoundNo)
-                        .thenComparingInt(BoardElementPosition::getStep)
+                        .thenComparingDouble(BoardElementPosition::getStep)
                         .thenComparing(BoardElementPosition::getId))
                 .orElse(null);
     }
@@ -386,7 +393,7 @@ public class BoardElementPositionService {
         // 1) TURN CONVEYORS → rotate only
         // -----------------------------------------
         if (isTurnDirection(dir)) {
-            element.setHeading(applyTurn(element.getHeading(), dir));
+//            element.setHeading(applyTurn(element.getHeading(), dir));
             return getSpaceByCoords(board, newX, newY); // no movement
         }
 
@@ -418,8 +425,6 @@ public class BoardElementPositionService {
 
         return getSpaceByCoords(board, newX, newY);
     }
-
-
 
     public List<BoardElementPosition> getAllPositions() {
         return boardElementPositionRepo.findAll();
@@ -468,7 +473,7 @@ public class BoardElementPositionService {
     }
 
 
-    private Heading applyTurn(Heading current, ConveyorBeltDirection dir) {
+    public Heading applyTurn(Heading current, ConveyorBeltDirection dir) {
         return switch (current) {
 
             // Player was vertical → must end up horizontal (WEST or EAST)
@@ -510,18 +515,88 @@ public class BoardElementPositionService {
         };
     }
 
-//    private Heading applyTurn(Heading current, ConveyorBeltDirection dir) {
-//        switch (current){
-//            case NORTH:
-//
-//            case SOUTH:
-//            case EAST:
-//            case WEST:
-//        }
-//
-//    }
 
 
+    @Transactional
+    public List<ConveyorEffect> activateOccupiedConveyorBelts(List<BoardElementPosition> playerPositionsThisStep, Set<UUID> conveyorActivatedThisCard, int cardIndex, UUID roundId) {
+        Round round = roundRepo.findById(roundId).orElseThrow();
+
+        List<ConveyorEffect> effects = new ArrayList<>();
+
+        for (BoardElementPosition playerPos : playerPositionsThisStep) {
+
+            UUID playerId = playerPos.getBoardElement().getId();
+
+            if (conveyorActivatedThisCard.contains(playerId)) {
+                continue; // already consumed conveyor this card
+            }
+
+            Space space = playerPos.getSpace();
+
+            Optional<ConveyorBelt> conveyorOpt = space.getPositions().stream()
+                    .map(p -> p.getBoardElement())
+                    .filter(be -> be instanceof ConveyorBelt)
+                    .map(be -> (ConveyorBelt) be)
+                    .findFirst();
+
+            if (conveyorOpt.isEmpty()) {
+                continue;
+            }
+
+            ConveyorBelt conveyor = conveyorOpt.get();
+            ConveyorBeltDirection dir = conveyor.getDirection();
+
+            Player player = (Player) playerPos.getBoardElement();
+            Board board = space.getBoard();
+            Space newSpace = checkEndedMoveOnConveyorBelt(board, player, space.getX(), space.getY());
+
+
+            // turn conveyor
+            if (isTurnDirection(dir)) {
+
+                player.setHeading(applyTurn(player.getHeading(), dir));
+
+                createNewBoardElementPositionFromPreviousSpaceState(
+                    playerPos,
+                    newSpace,
+                    playerPos.getRoundNo(),
+                    cardIndex+0.5,
+                    null,
+                    round
+                );
+
+                effects.add(new ConveyorEffect(
+                        playerId,
+                        space,      // same space
+                        true,
+                        conveyor
+                ));
+                continue;
+            }
+            //movement conveyors
+            // MOVEMENT conveyor
+            if (newSpace != null && !newSpace.equals(space)) {
+
+                effects.add(new ConveyorEffect(
+                        playerId,
+                        newSpace,
+                        false,
+                        conveyor
+                ));
+
+                createNewBoardElementPositionFromPreviousSpaceState(
+                    playerPos,
+                    newSpace,
+                    playerPos.getRoundNo(),
+                    cardIndex+0.5,
+                    null,
+                    round
+                );
+            }
+        }
+
+        return effects;
+    }
 
 
 }

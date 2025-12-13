@@ -74,6 +74,16 @@ export default function GameView({
     PURPLE: "var(--color-accent-purple)",
   }
 
+  const orderedPlayers = players.sort((a, b) => {
+    // Active player first
+    if (activePlayer) {
+      if (a.id === activePlayer.id) return -1
+      if (b.id === activePlayer.id) return 1
+    }
+    // Then by player name
+    return a.name.localeCompare(b.name)
+  })
+
   return (
     <div
       className="container"
@@ -98,7 +108,7 @@ export default function GameView({
             gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
           }}
         >
-          {players?.map((p, i) => {
+          {orderedPlayers.map((p, i) => {
             const name = p.name
             const color = p.color
             const isActive = activePlayer?.id === p.id

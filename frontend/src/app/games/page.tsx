@@ -50,7 +50,8 @@ export default function AllGamesPage() {
   useEffect(() => {
     if (!games.length) return
     games.forEach(async (g) => {
-      const colours = await gameService.listColours({ gameId: g.id })
+      const colourUsers = g.colourUsers
+      const colours = colourUsers ? Object.keys(colourUsers).filter(c => colourUsers[c] == null) : []
       setRemainingColours(prev => ({ ...prev, [g.id]: colours }))
     })
   }, [games])
@@ -63,7 +64,7 @@ export default function AllGamesPage() {
   // Helper function to mark a game as recently updated
   const markGameAsUpdated = useCallback((gameId: string) => {
     setRecentlyUpdatedGameIds(prev => new Set(prev).add(gameId))
-    
+
     // Remove the highlight after quick pling animation
     setTimeout(() => {
       setRecentlyUpdatedGameIds(prev => {
@@ -93,7 +94,7 @@ export default function AllGamesPage() {
         startedAt: null,
         rounds: []
       }
-      
+
       markGameAsUpdated(gameId)
       // Add new game at the beginning (newest first)
       return [newGame, ...prevGames]
@@ -125,7 +126,7 @@ export default function AllGamesPage() {
 
       return { ...game, colourUsers: updatedColourUsers }
     }))
-    
+
     markGameAsUpdated(gameId)
   }, [markGameAsUpdated])
 
@@ -134,10 +135,10 @@ export default function AllGamesPage() {
     if (!payload?.gameId || !payload?.status) return
 
     const gameId = payload.gameId
-    setGames(prevGames => prevGames.map(game => 
+    setGames(prevGames => prevGames.map(game =>
       game.id === gameId ? { ...game, status: payload.status } : game
     ))
-    
+
     markGameAsUpdated(gameId)
   }, [markGameAsUpdated])
 
@@ -256,7 +257,7 @@ export default function AllGamesPage() {
             onJoinGame={joinGame}
             recentlyUpdatedGameIds={recentlyUpdatedGameIds}
           />
-          
+
           {totalPages > 1 && (
             <Pagination
               currentPage={currentPage}

@@ -257,6 +257,59 @@ export default function Gamify() {
     }
   })
 
+  const executeSimultaneousMoves = (simultaneousMoves: StructuredPlayerMovement[], originalBoard: Board, newPlayerCards: Record<string, (HandCard | 'FELL' | null)[]>) => {
+    const spaces = originalBoard.spaces || []
+    // Implementation of move execution logic
+    for (const move of simultaneousMoves) {
+      const { stepNumber, command, playerId, heading, from, to } = move
+      const clientCommand = serverToClientMap[command] || command
+      const card = getCardByType(clientCommand)
+      // Update playerCards for visual representation
+      if (card && stepNumber >= 1 && stepNumber <= 5) {
+        newPlayerCards[playerId][stepNumber - 1] = { ...card, selected: true, id: '' }
+      }
+
+      const originalSpace = spaces.find(s => s.x === from.x && s.y === from.y)
+      const originalSpaceIndex = spaces.findIndex(s => s.x === from.x && s.y === from.y)
+      const playerElement = originalSpace?.elements.find(el => el.id === playerId)
+
+      // Differentiate between move and rotate
+      if (from.x !== to.x || from.y !== to.y) {
+        const destinationSpace = spaces.find(s => s.x === to.x && s.y === to.y)
+        const destinationSpaceIndex = spaces.findIndex(s => s.x === to.x && s.y === to.y)
+        const newOriginalSpace = originalSpace && playerElement ? {
+          ...originalSpace,
+          elements: originalSpace.elements.filter(el => el.id !== playerId)
+        } : originalSpace
+        const newDestinationSpace = destinationSpace && playerElement ? {
+          ...destinationSpace,
+          elements: [...destinationSpace.elements, { ...playerElement, heading }]
+        } : destinationSpace
+        spaces[originalSpaceIndex] = newOriginalSpace!
+        spaces[destinationSpaceIndex] = newDestinationSpace!
+      } else if (heading) {
+        const filteredSpaceElements = originalSpace?.elements.filter(el => el.id !== playerId)
+        const newOriginalSpace = originalSpace && playerElement ? {
+          ...originalSpace,
+          elements: [...filteredSpaceElements!, { ...playerElement, heading }]
+        } : originalSpace
+        spaces[originalSpaceIndex] = newOriginalSpace!
+      }
+      // Update players state
+      setPlayers(prevPlayers => {
+        return prevPlayers.map(p => {
+          if (p.id === playerId) {
+            return {
+              ...p,
+              heading
+            }
+          }
+          return p
+        })
+      })
+    }
+  }
+
   const replayMoves = async () => {
     let moves: StructuredPlayerMovement[] = []
     try {
@@ -275,82 +328,35 @@ export default function Gamify() {
 
     setPlayerCards(newPlayerCards)
 
-    let originalBoard: Board = JSON.parse(JSON.stringify(roundBoard))
+    const originalBoard: Board = JSON.parse(JSON.stringify(roundBoard))
     setBoard(originalBoard)
     setPlayers([...roundPlayers])
     await new Promise(resolve => setTimeout(resolve, 1000))
 
     // Execute movements step by step
+    let simultaneousMoves: StructuredPlayerMovement[] = []
     for (const move of moves) {
-      const { stepNumber, command, playerId, heading, from, to } = move
-      const clientCommand = serverToClientMap[command] || command
-      const card = getCardByType(clientCommand)
-      if (card && stepNumber >= 1 && stepNumber <= 5) {
-        newPlayerCards[playerId][stepNumber - 1] = { ...card, selected: true, id: '' }
+      // If we reach a new step number, execute accumulated simultaneous moves
+      if (simultaneousMoves.length && move.command) {
+        executeSimultaneousMoves(simultaneousMoves, originalBoard, newPlayerCards)
+        // Add a small delay between movements for visual effect
+        await new Promise(resolve => setTimeout(resolve, 1500))
+        simultaneousMoves = []
       }
-
-      // Only update board if position changed
-      if (from.x !== to.x || from.y !== to.y) {
-        const spaces = originalBoard?.spaces || []
-        const originalSpace = spaces.find(s => s.x === from.x && s.y === from.y)
-        const originalSpaceIndex = spaces.findIndex(s => s.x === from.x && s.y === from.y)
-        const destinationSpace = spaces.find(s => s.x === to.x && s.y === to.y)
-        const destinationSpaceIndex = spaces.findIndex(s => s.x === to.x && s.y === to.y)
-        const playerElement = originalSpace?.elements.find(el => el.id === playerId)
-        const newOriginalSpace = originalSpace && playerElement ? {
-          ...originalSpace,
-          elements: originalSpace.elements.filter(el => el.id !== playerId)
-        } : originalSpace
-        const newDestinationSpace = destinationSpace && playerElement ? {
-          ...destinationSpace,
-          elements: [...destinationSpace.elements, { ...playerElement, heading }]
-        } : destinationSpace
-        spaces[originalSpaceIndex] = newOriginalSpace!
-        spaces[destinationSpaceIndex] = newDestinationSpace!
-        const newBoard = { ...originalBoard, spaces }
-        originalBoard = newBoard
-        setBoard(newBoard)
-        setPlayers(prevPlayers => {
-          return prevPlayers.map(p => {
-            if (p.id === playerId) {
-              return {
-                ...p,
-                heading
-              }
-            }
-            return p
-          })
-        })
-
-      } else if (heading) {
-        const spaces = originalBoard?.spaces || []
-        const originalSpace = spaces.find(s => s.x === from.x && s.y === from.y)
-        const originalSpaceIndex = spaces.findIndex(s => s.x === from.x && s.y === from.y)
-        const playerElement = originalSpace?.elements.find(el => el.id === playerId)
-        const filteredSpaceElements = originalSpace?.elements.filter(el => el.id !== playerId)
-        const newOriginalSpace = originalSpace && playerElement ? {
-          ...originalSpace,
-          elements: [...filteredSpaceElements!, { ...playerElement, heading }]
-        } : originalSpace
-        spaces[originalSpaceIndex] = newOriginalSpace!
-        const newBoard = { ...originalBoard, spaces }
-        originalBoard = newBoard
-        setBoard(newBoard)
-
-        // Update players state with new heading
-        setPlayers(prevPlayers => {
-          return prevPlayers.map(p => {
-            if (p.id === playerId) {
-              return {
-                ...p,
-                heading
-              }
-            }
-            return p
-          })
-        })
+      // If it is a player move, move directly
+      if (move.command) {
+        simultaneousMoves = [move]
+        executeSimultaneousMoves(simultaneousMoves, originalBoard, newPlayerCards)
+        // Add a small delay between movements for visual effect
+        await new Promise(resolve => setTimeout(resolve, 1500))
+        simultaneousMoves = []
+      } else { // If no command, e.g. conveyor belt movement, accumulate for simultaneous execution
+        simultaneousMoves.push(move)
       }
-
+    }
+    // Execute any remaining simultaneous moves
+    if (simultaneousMoves.length) {
+      executeSimultaneousMoves(simultaneousMoves, originalBoard, newPlayerCards)
       // Add a small delay between movements for visual effect
       await new Promise(resolve => setTimeout(resolve, 1000))
     }
