@@ -502,10 +502,7 @@ public class BoardElementPositionService {
 
 
     @Transactional
-    public List<ConveyorEffect> activateOccupiedConveyorBelts(
-            List<BoardElementPosition> playerPositionsThisStep,
-            Set<UUID> conveyorActivatedThisCard, int cardIndex, UUID roundId
-    ) {
+    public List<ConveyorEffect> activateOccupiedConveyorBelts(List<BoardElementPosition> playerPositionsThisStep, Set<UUID> conveyorActivatedThisCard, int cardIndex, UUID roundId) {
         Round round = roundRepo.findById(roundId).orElseThrow();
 
         List<ConveyorEffect> effects = new ArrayList<>();

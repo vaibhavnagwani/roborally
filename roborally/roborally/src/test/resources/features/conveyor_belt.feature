@@ -246,7 +246,7 @@ Feature: Player ends a move on a conveyor belt
 #    And the players have submitted non-moving cards for the round
 #    Then the player heading is "WEST"
 #    And the new position was created through a conveyor belt move
-#
+
 #  Scenario: Player ends move on a GO_NORTH_TURN_WEST conveyor belt
 #    Given some game is created with 2 players and the game is started
 #    And the player was heading "SOUTH"
@@ -254,16 +254,16 @@ Feature: Player ends a move on a conveyor belt
 #    And the players have submitted non-moving cards for the round
 #    Then the player heading is "WEST"
 #    And the new position was created through a conveyor belt move
-
-#  Scenario: Player ends move on a GO_NORTH_TURN_WEST conveyor belt
-#    Given some game is created with 2 players and the game is started
-#    And the player was heading "WEST"
-#    And a player is positioned on a "GO_NORTH_TURN_WEST" conveyor belt
-#    And the players have submitted non-moving cards for the round
-#    Then the player heading is "NORTH"
-#    And the new position was created through a conveyor belt move
-
-
+#
+  Scenario: Player ends move on a GO_NORTH_TURN_WEST conveyor belt
+    Given some game is created with 2 players and the game is started
+    And the player was heading "WEST"
+    And a player is positioned on a "GO_NORTH_TURN_WEST" conveyor belt
+    And the players have submitted non-moving cards for the round
+    Then the player heading is "NORTH"
+    And the new position was created through a conveyor belt move
+#
+#
 #  Scenario: Player ends move on a GO_NORTH_TURN_WEST conveyor belt
 #    Given some game is created with 2 players and the game is started
 #    And the player was heading "EAST"
