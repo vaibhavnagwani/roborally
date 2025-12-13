@@ -39,6 +39,9 @@ export default function Gamify() {
   const [gameEnded, setGameEnded] = useState(false)
   const [currentPhase, setCurrentPhase] = useState<string | null>(null)
   const [phaseNotification, setPhaseNotification] = useState<string | null>(null)
+  const [currentRoundId, setCurrentRoundId] = useState<string | null>(null)
+  const [programmingTimerRemaining, setProgrammingTimerRemaining] = useState<number | null>(null)
+  const [programmingTimerActive, setProgrammingTimerActive] = useState(false)
 
   const [winnerName, setWinnerName] = useState<string | null>(null)
 
@@ -106,6 +109,38 @@ export default function Gamify() {
       showNotification(`🏆 WINNER: ${winners} 🏆`, 'success')
     }
 
+    if (event.type === "PROGRAMMING_TIMER_STARTED") {
+        const payload = event.payload as { roundId: string; seconds: string }
+
+        setProgrammingTimerRemaining(Number(payload.seconds))
+        setProgrammingTimerActive(true)
+    } else if (event.type === "PROGRAMMING_TIME_EXPIRED") {
+        setProgrammingTimerRemaining(0)
+        setProgrammingTimerActive(false)
+    } else if (event.type === "ROUND_PHASE_CHANGED") {
+        const payload = event.payload as { phase: string }
+
+        if (payload.phase === "PROGRAMMING") {
+            setProgrammingTimerRemaining(30)
+            setProgrammingTimerActive(false)
+        }
+
+        if (payload.phase !== "PROGRAMMING") {
+            setDisplayCards(false)
+            setRegisterSlots([null, null, null, null, null])
+            setProgrammingTimerRemaining(null)
+            setProgrammingTimerActive(false)
+        }
+    } else if (event.type === "PLAYER_AUTO_PROGRAMMED") {
+        const payload = event.payload as { playerId: string }
+
+        if (payload.playerId === activePlayer?.id) {
+            setDisplayCards(false)
+            setRegisterSlots([null, null, null, null, null])
+            setProgrammingLocked(false)
+        }
+    }
+
     // Handle explicit game ended event
     if (event.type === "GAME_ENDED" && user) {
       const currentBoard = boardRef.current
@@ -169,7 +204,19 @@ export default function Gamify() {
     }
   }
 
-  // Subscribe to lobby events - centralized in page.tsx
+    useEffect(() => {
+        if (!programmingTimerActive || programmingTimerRemaining === null) return
+
+        const id = setInterval(() => {
+            setProgrammingTimerRemaining((prev: number | null) =>
+                prev !== null ? Math.max(prev - 1, 0) : prev
+            )
+        }, 1000)
+
+        return () => clearInterval(id)
+    }, [programmingTimerActive])
+
+    // Subscribe to lobby events - centralized in page.tsx
   useLobbyEvents(routeGameId, handleLobbyEvent)
 
   // Use the useRoundEvents hook for round phase changes
@@ -720,6 +767,7 @@ export default function Gamify() {
           winnerName={winnerName}
           currentPhase={currentPhase}
           phaseNotification={phaseNotification}
+          programmingTimerRemaining={programmingTimerRemaining}
         />
       )}
     </>
