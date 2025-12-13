@@ -101,6 +101,28 @@ public class BoardElementPositionService {
         return result;
     }
 
+    private Command resolveAgain(
+            List<Command> registers,
+            int cardIndex,
+            Command cmd,
+            BoardElementPosition fallbackPosition
+    ) {
+        if (cmd != Command.AGAIN) {
+            return cmd;
+        }
+
+        for (int i = cardIndex - 1; i >= 0; i--) {
+            Command previous = registers.get(i);
+            if (previous != Command.AGAIN) {
+                return previous;
+            }
+        }
+
+        // No previous non-AGAIN command → AGAIN does nothing
+        return null;
+    }
+
+
     @Transactional
     public BoardElementPosition executeCardForAPlayerInRound(PlayerMat playerMat, UUID roundId, int cardIndex, Game game, BoardElementPosition previousPosition) {
 
@@ -163,8 +185,12 @@ public class BoardElementPositionService {
 
 
         if (cmd == Command.AGAIN){
-            if(cardIndex-1 < 0)return newPosition;
-            cmd = registers.get(cardIndex-1);
+//            if(cardIndex-1 < 0)return newPosition;
+//            cmd = registers.get(cardIndex-1);
+            cmd = resolveAgain(registers, cardIndex, cmd, newPosition);
+            if (cmd == null) {
+                return newPosition;
+            }
         }
         if (cmd == Command.U_TURN) {
             player.setHeading(player.getHeading().prev().prev());
