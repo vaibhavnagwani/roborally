@@ -293,7 +293,7 @@ export default function Gamify() {
       if (simultaneousMoves.length && move.command) {
         executeSimultaneousMoves(simultaneousMoves, originalBoard, newPlayerCards)
         // Add a small delay between movements for visual effect
-        await new Promise(resolve => setTimeout(resolve, 3000)) // longer delay after conveyor belts
+        await new Promise(resolve => setTimeout(resolve, 1500))
         simultaneousMoves = []
       }
       // If it is a player move, move directly
