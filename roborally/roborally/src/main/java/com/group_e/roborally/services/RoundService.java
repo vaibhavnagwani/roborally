@@ -225,10 +225,6 @@ public class RoundService {
 
             List<ConveyorEffect> effects  = boardElementPositionService.activateOccupiedConveyorBelts(positionsThisStep, conveyorActivatedThisCard, cardIndex+1, latestRound.getId());
 
-            if(!effects.isEmpty()){
-
-            }
-
             cardIndex++;
 
             conveyorActivatedThisCard.clear();

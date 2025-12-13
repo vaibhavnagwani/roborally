@@ -65,19 +65,6 @@ public class BoardElementPositionService {
                         "No BoardElementPosition found for element " + boardElementId));
     }
 
-//    public BoardElementPosition getBoardElementPositionForASpecificRound(
-//            UUID boardElementId,
-//            int roundNo
-//    ) {
-//        return boardElementPositionRepo
-//                .findFirstByBoardElement_IdAndRoundNoOrderByIdDesc(boardElementId, roundNo)
-//                .orElseThrow(() ->
-//                        new IllegalStateException(
-//                                "No BoardElementPosition found for element " +
-//                                        boardElementId + " in round " + roundNo
-//                        )
-//                );
-//    }
 
     public void saveBoardElementPosition(BoardElementPosition boardElementPosition) {
         boardElementPositionRepo.save(boardElementPosition);
@@ -596,36 +583,6 @@ public class BoardElementPositionService {
         }
 
         return effects;
-    }
-
-    @Transactional
-    public void createEmptyMovesForPlayersNotIn(
-            Set<UUID> movedPlayers,
-            List<Player> allPlayers,
-            Round round,
-            int stepIndex
-    ) {
-        for (Player player : allPlayers) {
-
-            if (movedPlayers.contains(player.getId())) {
-                continue;
-            }
-
-            BoardElementPosition prev =
-                    getBoardElementPositionForASpecificRound(
-                            player.getId(),
-                            round.getId()
-                    );
-
-            createNewBoardElementPositionFromPreviousSpaceState(
-                    prev,
-                    prev.getSpace(),      // stay on same space
-                    round.getRoundNumber(),
-                    stepIndex,
-                    null,
-                    round
-            );
-        }
     }
 
 
