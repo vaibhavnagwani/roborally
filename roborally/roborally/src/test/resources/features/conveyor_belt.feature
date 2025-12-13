@@ -1,3 +1,6 @@
+/**
+* @author Andrei Soldan, @s243873@dtu.dk
+*/
 Feature: Player ends a move on a conveyor belt
   Scenario: Player ends move on a SOUTH conveyor belt
     Given some game is created with 2 players and the game is started
