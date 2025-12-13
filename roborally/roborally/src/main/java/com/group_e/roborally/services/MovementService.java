@@ -29,7 +29,7 @@ public class MovementService {
     }
 
     @Transactional
-    public Movement recordMovement(Round round, Command cmd, BoardElementPosition from, BoardElementPosition to, int orderInRound, String playerName, Heading finalHeading) {
+    public Movement recordMovement(Round round, Command cmd, BoardElementPosition from, BoardElementPosition to, double orderInRound, String playerName, Heading finalHeading) {
         Movement m = new Movement();
         m.setRound(round);
         m.setCommand(cmd);

@@ -67,9 +67,9 @@ public class BoardService {
                 .max()
                 .orElseThrow();
 
-        int maxStep = board.getPositions().stream()
+        double maxStep = board.getPositions().stream()
                 .filter(p -> p.getRoundNo() == maxRound)
-                .mapToInt(BoardElementPosition::getStep)
+                .mapToDouble(BoardElementPosition::getStep)
                 .max()
                 .orElseThrow();
 

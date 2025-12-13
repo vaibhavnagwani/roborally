@@ -9,8 +9,6 @@ import java.util.List;
 import java.util.UUID;
 
 @Data
-@AllArgsConstructor
-@NoArgsConstructor
 public class InteractiveChoiceRequest {
     private UUID gameId;
     private UUID playerId;
@@ -18,4 +16,63 @@ public class InteractiveChoiceRequest {
     private int cardIndex;
     private List<Command> options;
     private String cardType;
+
+    public InteractiveChoiceRequest(){}
+
+    public InteractiveChoiceRequest(UUID gameId, UUID playerId, UUID roundId, int cardIndex, List<Command> options, String cardType) {
+        this.gameId = gameId;
+        this.playerId = playerId;
+        this.roundId = roundId;
+        this.cardIndex = cardIndex;
+        this.options = options;
+        this.cardType = cardType;
+    }
+
+    public UUID getGameId() {
+        return gameId;
+    }
+
+    public void setGameId(UUID gameId) {
+        this.gameId = gameId;
+    }
+
+    public UUID getPlayerId() {
+        return playerId;
+    }
+
+    public void setPlayerId(UUID playerId) {
+        this.playerId = playerId;
+    }
+
+    public UUID getRoundId() {
+        return roundId;
+    }
+
+    public void setRoundId(UUID roundId) {
+        this.roundId = roundId;
+    }
+
+    public int getCardIndex() {
+        return cardIndex;
+    }
+
+    public void setCardIndex(int cardIndex) {
+        this.cardIndex = cardIndex;
+    }
+
+    public List<Command> getOptions() {
+        return options;
+    }
+
+    public void setOptions(List<Command> options) {
+        this.options = options;
+    }
+
+    public String getCardType() {
+        return cardType;
+    }
+
+    public void setCardType(String cardType) {
+        this.cardType = cardType;
+    }
 }

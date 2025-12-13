@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class RoundService {
@@ -169,7 +170,6 @@ public class RoundService {
 
     }
 
-
     @Transactional
     public void startActivationPhase(UUID gameId, List<Player> allplayersingame, Round activeRound) {
         Game game = gameRepo.findById(gameId)
@@ -197,31 +197,42 @@ public class RoundService {
                 ? game.getRounds().get(game.getRounds().size() - 2)
                 : null;
 
-        for (int cardNumber = 0; cardNumber < 5; cardNumber++) {
+        int stepIndex = 0;
+        int cardIndex = 0;
+
+        Set<UUID> conveyorActivatedThisCard = new HashSet<>();
+
+        while(cardIndex < 5) {
+
+            List<BoardElementPosition> positionsThisStep = new ArrayList<>();
             List<UUID> ordered = computePriorityOrder(players, game.getBoard());
             for (UUID playerId : ordered) {
                 PlayerMat mat = allPlayerMats.stream()
                         .filter(pm -> pm.getPlayer().getId().equals(playerId))
                         .findFirst().get();
 
-                UUID roundIdToUse = latestRound.getId();
-
-                // Use previous round’s position for first step of a new round
-                if (cardNumber == 0 && previousRound != null) {
-                    roundIdToUse = previousRound.getId();
-                }
+                Player player = playerService.getPlayerById(playerId);
 
                 BoardElementPosition previousPos =
-                        boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, roundIdToUse);
+                        boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, latestRound.getId());
 
                 BoardElementPosition newPosition =
-                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardNumber, game, previousPos);
+                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardIndex, game, previousPos);
 
-                System.out.println(newPosition);
+                positionsThisStep.add(newPosition);
+                System.out.println("Round " +latestRound.getRoundNumber() + ": Player " + player.getName() +  " moved to position " + newPosition.getSpace().x + "x" +newPosition.getSpace().y + " in step " + stepIndex + " for card index " + cardIndex);
             }
+
+            List<ConveyorEffect> effects  = boardElementPositionService.activateOccupiedConveyorBelts(positionsThisStep, conveyorActivatedThisCard, cardIndex+1, latestRound.getId());
+
+            cardIndex++;
+
+            conveyorActivatedThisCard.clear();
         }
         endRound(latestRound);
     }
+
+
 
     public Round getRoundById(UUID roundId) {
         return roundRepo.findById(roundId).get();
