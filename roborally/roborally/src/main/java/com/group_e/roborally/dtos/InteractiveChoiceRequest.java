@@ -16,16 +16,18 @@ public class InteractiveChoiceRequest {
     private int cardIndex;
     private List<Command> options;
     private String cardType;
+    private List<PlayerPositionSnapshot> currentPlayerPositions;
 
     public InteractiveChoiceRequest(){}
 
-    public InteractiveChoiceRequest(UUID gameId, UUID playerId, UUID roundId, int cardIndex, List<Command> options, String cardType) {
+    public InteractiveChoiceRequest(UUID gameId, UUID playerId, UUID roundId, int cardIndex, List<Command> options, String cardType, List<PlayerPositionSnapshot> currentPlayerPositions) {
         this.gameId = gameId;
         this.playerId = playerId;
         this.roundId = roundId;
         this.cardIndex = cardIndex;
         this.options = options;
         this.cardType = cardType;
+        this.currentPlayerPositions = currentPlayerPositions;
     }
 
     public UUID getGameId() {
