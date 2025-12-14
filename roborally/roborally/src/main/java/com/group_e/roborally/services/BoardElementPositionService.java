@@ -161,7 +161,6 @@ public class BoardElementPositionService {
         if (cmd == Command.INTERACTIVE) {
             // Broadcast current player positions before requesting choice
             List<PlayerPositionSnapshot> currentPositions = getAllCurrentPlayerPositions(game);
-            wsService.broadcastPlayerPositions(game.getId(), currentPositions);
 
             InteractiveChoiceRequest request = new InteractiveChoiceRequest(
                     game.getId(),
@@ -169,7 +168,8 @@ public class BoardElementPositionService {
                     roundId,
                     cardIndex,
                     Command.INTERACTIVE.options,
-                    "MOVEMENT"
+                    "MOVEMENT",
+                    currentPositions
             );
             cmd = interactiveChoiceService.requestPlayerChoice(request, 30);
             System.out.println("Received interactive choice: " + cmd + " - continuing execution");
@@ -178,7 +178,6 @@ public class BoardElementPositionService {
         if (cmd == Command.INTERACTIVE_L_R_UTURN){
             // Broadcast current player positions before requesting choice
             List<PlayerPositionSnapshot> currentPositions = getAllCurrentPlayerPositions(game);
-            wsService.broadcastPlayerPositions(game.getId(), currentPositions);
 
             InteractiveChoiceRequest request = new InteractiveChoiceRequest(
                     game.getId(),
@@ -186,7 +185,8 @@ public class BoardElementPositionService {
                     roundId,
                     cardIndex,
                     Command.INTERACTIVE_L_R_UTURN.options,
-                    "TURNING"
+                    "TURNING",
+                    currentPositions
             );
             cmd = interactiveChoiceService.requestPlayerChoice(request, 30);
             System.out.println("Received interactive choice: " + cmd + " - continuing execution");

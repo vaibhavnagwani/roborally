@@ -292,8 +292,8 @@ public class PlayerCardsSteps {
                 round.getId(),
                 0, // card index where INTERACTIVE is placed
                 Command.INTERACTIVE_L_R_UTURN.options,
-                "TURNING"
-
+                "TURNING",
+                null // currentPlayerPositions - not needed for this test
         );
 
         // Verify the request has the expected structure
