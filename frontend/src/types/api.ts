@@ -66,6 +66,11 @@ export type Board = {
   elements?: BoardElement[]
   positions?: Position[]
   status?: string
+  /**
+   * Current round phase for this game's board.
+   * Backend enum: UPGRADE | PROGRAMMING | ACTIVATION
+   */
+  phase?: string
   ownerId?: string
   checkpoints?: CheckpointData[]
   latestRoundId?: string
@@ -122,6 +127,8 @@ export type GameBoardResponse = {
   spaces: Space[]
   ownerId: string
   status: string
+  // Current round phase on the backend (UPGRADE | PROGRAMMING | ACTIVATION)
+  phase?: string
   latestRoundId: string
 }
 

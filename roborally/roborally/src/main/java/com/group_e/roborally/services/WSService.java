@@ -120,11 +120,18 @@ public class WSService {
                 "playerId", playerId.toString(),
                 "userName", userName));
     }
-
     public void sendInteractiveChoiceRequest(InteractiveChoiceRequest request) {
-        msg.convertAndSend(
-                "/topic/game/" + request.getGameId() + "/interactive-choice",
-                request
+        publishGameEvent(
+                request.getGameId(),
+                "INTERACTIVE_CHOICE_REQUEST",
+                Map.of(
+                        "gameId", request.getGameId().toString(),
+                        "playerId", request.getPlayerId().toString(),
+                        "roundId", request.getRoundId().toString(),
+                        "cardIndex", request.getCardIndex(),
+                        "options", request.getOptions(),
+                        "cardType", request.getCardType()
+                )
         );
     }
 
