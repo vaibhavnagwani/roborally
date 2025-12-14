@@ -50,8 +50,13 @@ export default function AllGamesPage() {
   useEffect(() => {
     if (!games.length) return
     games.forEach(async (g) => {
+      let colours = [];
       const colourUsers = g.colourUsers
-      const colours = colourUsers ? Object.keys(colourUsers).filter(c => colourUsers[c] == null) : []
+      if (colourUsers && Object.keys(colourUsers).length) {
+        colours = Object.keys(colourUsers).filter(c => colourUsers[c] == null)
+      } else {
+        colours = await gameService.listColours({ gameId: g.id })
+      }
       setRemainingColours(prev => ({ ...prev, [g.id]: colours }))
     })
   }, [games])
