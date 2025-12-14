@@ -7,6 +7,8 @@ export type CardType =
   | 'U_TURN'
   | 'BACK_UP'
   | 'AGAIN'
+  | 'INTERACTIVE'
+  | 'INTERACTIVE_L_R_UTURN'
 
 
 export interface RoboRallyCard {
@@ -35,5 +37,7 @@ export const serverToClientMap: Record<string, string> = {
     FF_FORWARD: 'MOVE_3',     // server FF_FORWARD -> client MOVE_3 (3-step)
     MOVE_BACKWARD: 'BACK_UP', // server move backward -> Back Up
     U_TURN: 'U_TURN',
-    AGAIN: 'AGAIN'
+    AGAIN: 'AGAIN',
+    INTERACTIVE: 'INTERACTIVE', // Interactive movement
+    INTERACTIVE_L_R_UTURN: 'INTERACTIVE_L_R_UTURN', // Interactive rotations
   }

@@ -209,6 +209,27 @@ class WebSocketClient implements WSConnection {
   }
 
   // Public API
+  sendInteractiveChoiceResponse(gameId: string, payload: {
+    playerId: string
+    roundId: string
+    cardIndex: number
+    chosenCommand: string
+  }): void {
+    if (!this.isConnected) {
+      console.warn('WebSocket not connected; cannot send interactive choice response')
+      return
+    }
+
+    try {
+      this.client.publish({
+        destination: `/app/game/${gameId}/interactive-choice-response`,
+        body: JSON.stringify(payload),
+      })
+    } catch (err) {
+      console.error('Failed to send interactive choice response', err)
+    }
+  }
+
   subscribeToGlobalGames(callback: (event: GameListEvent) => void): () => void {
     return this.subscribe('/topic/games', callback as unknown as (event: WSEvent) => void)
   }
