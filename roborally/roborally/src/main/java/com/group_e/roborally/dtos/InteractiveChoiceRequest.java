@@ -77,4 +77,8 @@ public class InteractiveChoiceRequest {
     public void setCardType(String cardType) {
         this.cardType = cardType;
     }
+
+    public List<PlayerPositionSnapshot> getCurrentPlayerPositions() { return currentPlayerPositions; }
+
+    public void setCurrentPlayerPositions(List<PlayerPositionSnapshot> currentPlayerPositions) { this.currentPlayerPositions = currentPlayerPositions; }
 }
