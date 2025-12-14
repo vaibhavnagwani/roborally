@@ -1,11 +1,12 @@
 package com.group_e.roborally.dtos;
 
+import com.group_e.roborally.model.Command;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.util.List;
 import java.util.UUID;
-
-import com.group_e.roborally.model.Command;
-
-import lombok.Data;
 
 @Data
 public class InteractiveChoiceRequest {

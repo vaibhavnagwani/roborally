@@ -595,70 +595,88 @@ public class BoardElementPositionService {
         };
     }
 
-    public boolean activateOccupiedConveyorBelts(
-            int cardNumber,
-            UUID roundId,
-            List<BoardElementPosition> playerPositionsThisStep
-    ) {
 
-        Round latestRound = roundRepo.findById(roundId).orElse(null);
 
-        boolean activated = false;
+    @Transactional
+    public List<ConveyorEffect> activateOccupiedConveyorBelts(List<BoardElementPosition> playerPositionsThisStep, Set<UUID> conveyorActivatedThisCard, int cardIndex, UUID roundId) {
+        Round round = roundRepo.findById(roundId).orElseThrow();
+
+        List<ConveyorEffect> effects = new ArrayList<>();
 
         for (BoardElementPosition playerPos : playerPositionsThisStep) {
 
+            UUID playerId = playerPos.getBoardElement().getId();
+
+            if (conveyorActivatedThisCard.contains(playerId)) {
+                continue; // already consumed conveyor this card
+            }
+
             Space space = playerPos.getSpace();
 
-            boolean hasConveyor = space.getPositions().stream()
-                    .anyMatch(p -> p.getBoardElement() instanceof ConveyorBelt);
+            Optional<ConveyorBelt> conveyorOpt = space.getPositions().stream()
+                    .map(p -> p.getBoardElement())
+                    .filter(be -> be instanceof ConveyorBelt)
+                    .map(be -> (ConveyorBelt) be)
+                    .findFirst();
 
-            if (!hasConveyor) {
+            if (conveyorOpt.isEmpty()) {
                 continue;
             }
 
-            activated = true;
+            ConveyorBelt conveyor = conveyorOpt.get();
+            ConveyorBeltDirection dir = conveyor.getDirection();
 
             Player player = (Player) playerPos.getBoardElement();
             Board board = space.getBoard();
-
-            // Move according to belt direction
             Space newSpace = checkEndedMoveOnConveyorBelt(board, player, space.getX(), space.getY());
 
-            // Create new position (cardNumber + 1 step as you intended)
-            createNewBoardElementPositionFromPreviousSpaceState(
-                    playerPos,
-                    newSpace,
-                    playerPos.getRoundNo(),
-                    cardNumber,
-                    null,
-                    latestRound
-            );
-        }
 
-        return activated;
-    }
+            // turn conveyor
+            if (isTurnDirection(dir)) {
 
-    public void createEmptyMovesForUnmovedPlayers(List<BoardElementPosition> movedPlayers, List<Player> allPlayers, Round round, int cardIndex)
-    {
-        Set<UUID> movedIds = movedPlayers.stream()
-                .map(p -> p.getBoardElement().getId())
-                .collect(Collectors.toSet());
+                player.setHeading(applyTurn(player.getHeading(), dir));
 
-        for (Player p : allPlayers) {
-            if (!movedIds.contains(p.getId())) {
-                BoardElementPosition prev = getBoardElementPositionForASpecificRound(p.getId(), round.getId());
-
-                // reuse previous space but create new step
                 createNewBoardElementPositionFromPreviousSpaceState(
-                        prev,
-                        prev.getSpace(),
-                        round.getRoundNumber(),
-                        cardIndex + 1,  // next step number
+                        playerPos,
+                        newSpace,
+                        playerPos.getRoundNo(),
+                        cardIndex+0.5,
+                        null,
+                        round
+                );
+
+                effects.add(new ConveyorEffect(
+                        playerId,
+                        space,      // same space
+                        true,
+                        conveyor
+                ));
+                continue;
+            }
+            //movement conveyors
+            // MOVEMENT conveyor
+            if (newSpace != null && !newSpace.equals(space)) {
+
+                effects.add(new ConveyorEffect(
+                        playerId,
+                        newSpace,
+                        false,
+                        conveyor
+                ));
+
+                createNewBoardElementPositionFromPreviousSpaceState(
+                        playerPos,
+                        newSpace,
+                        playerPos.getRoundNo(),
+                        cardIndex+0.5,
                         null,
                         round
                 );
             }
         }
+
+        return effects;
     }
+
 
 }
