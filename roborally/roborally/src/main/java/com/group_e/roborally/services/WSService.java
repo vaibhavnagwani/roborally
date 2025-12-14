@@ -64,7 +64,7 @@ public class WSService {
     }
 
     public void checkpointReached(UUID gameId, UUID playerId, String playerName, String playerColour,
-            int checkpointNumber) {
+                                  int checkpointNumber) {
         publishGameEvent(gameId, "CHECKPOINT_REACHED", Map.of(
                 "playerId", playerId.toString(),
                 "playerName", playerName,
@@ -96,7 +96,7 @@ public class WSService {
     }
 
     public void playerJoinedGame(UUID gameId, UUID userId, String username, String colour, int currentPlayerCount,
-            int maxPlayers) {
+                                 int maxPlayers) {
         PlayerJoinedEvent event = new PlayerJoinedEvent(
                 "PLAYER_JOINED",
                 gameId,
@@ -120,6 +120,7 @@ public class WSService {
                 "playerId", playerId.toString(),
                 "userName", userName));
     }
+
     public void sendInteractiveChoiceRequest(InteractiveChoiceRequest request) {
         publishGameEvent(
                 request.getGameId(),
@@ -130,19 +131,10 @@ public class WSService {
                         "roundId", request.getRoundId().toString(),
                         "cardIndex", request.getCardIndex(),
                         "options", request.getOptions(),
-                        "cardType", request.getCardType()
+                        "cardType", request.getCardType(),
+                        "currentPlayerPositions", request.getCurrentPlayerPositions()
                 )
         );
-    }
-
-    /**
-     * Broadcast current player positions to all clients in a game.
-     * Used before interactive choices so players can see the current board state.
-     */
-    public void broadcastPlayerPositions(UUID gameId, List<PlayerPositionSnapshot> positions) {
-        publishGameEvent(gameId, "PLAYER_POSITIONS_UPDATE", Map.of(
-                "positions", positions
-        ));
     }
 
 }
