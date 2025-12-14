@@ -139,6 +139,12 @@ export default function Gamify() {
       setBoard(data)
       setPlayers(playersFromBoard)
 
+      // Keep phase in sync with backend when refreshing board data
+      if (data.phase) {
+        setPhase(data.phase)
+        setCurrentPhase(data.phase)
+      }
+
       // Update active player if current user is still in the game
       if (user) {
         const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
@@ -441,6 +447,14 @@ export default function Gamify() {
 
         setBoard(data)
         setRoundBoard(data)
+
+        // Initialize phase state from backend so refreshes get the correct phase
+        if (data.phase) {
+          setPhase(data.phase)
+          setCurrentPhase(data.phase)
+        } else if (data.status === "IN_PROGRESS") {
+          // Fallback: Do nothing
+        }
 
         // Check if game is finished and user is not the host
         if (data.status === "FINISHED" && user && user.user.id !== data.ownerId) {
