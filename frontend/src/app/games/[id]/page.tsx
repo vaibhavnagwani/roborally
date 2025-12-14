@@ -117,20 +117,6 @@ export default function Gamify() {
     } else if (event.type === "PROGRAMMING_TIME_EXPIRED") {
         setProgrammingTimerRemaining(0)
         setProgrammingTimerActive(false)
-    } else if (event.type === "ROUND_PHASE_CHANGED") {
-        const payload = event.payload as { phase: string }
-
-        if (payload.phase === "PROGRAMMING") {
-            setProgrammingTimerRemaining(30)
-            setProgrammingTimerActive(false)
-        }
-
-        if (payload.phase !== "PROGRAMMING") {
-            setDisplayCards(false)
-            setRegisterSlots([null, null, null, null, null])
-            setProgrammingTimerRemaining(null)
-            setProgrammingTimerActive(false)
-        }
     } else if (event.type === "PLAYER_AUTO_PROGRAMMED") {
         const payload = event.payload as { playerId: string }
 
@@ -224,11 +210,13 @@ export default function Gamify() {
     console.log(`📡 Round Event for game ${routeGameId}:`, event)
 
     if (event.type === "ROUND_PHASE_CHANGED") {
-      // Update current phase
-      setCurrentPhase(event.payload.phase)
+      const phase = event.payload.phase
 
-      // Display notification based on phase
-      if (event.payload.phase === "PROGRAMMING") {
+      // Update current phase
+      setCurrentPhase(phase)
+
+      // Display notification and handle UI based on phase
+      if (phase === "PROGRAMMING") {
         const boardCopy: Board = JSON.parse(JSON.stringify(board))
         setRoundBoard({ ...boardCopy, status: "IN_PROGRESS" })
         setRoundPlayers([...players])
@@ -241,7 +229,11 @@ export default function Gamify() {
 
         setPlayerCards(newPlayerCards)
         setPhase("PROGRAMMING")
-      } else if (event.payload.phase === "ACTIVATION") {
+        // Reset local programming timer when entering programming;
+        // it will be (re)started by PROGRAMMING_TIMER_STARTED events.
+        setProgrammingTimerRemaining(30)
+        setProgrammingTimerActive(false)
+      } else if (phase === "ACTIVATION") {
         setPhaseNotification("Activation Phase - Watch your robot move!")
         setPhase("ACTIVATION")
 
@@ -253,6 +245,14 @@ export default function Gamify() {
         } catch (err) {
           console.error("Failed to fetch board on ACTIVATION phase", err)
         }
+      }
+
+      // Whenever we leave the programming phase, make sure the local timer is stopped
+      if (phase !== "PROGRAMMING") {
+        setDisplayCards(false)
+        setRegisterSlots([null, null, null, null, null])
+        setProgrammingTimerRemaining(null)
+        setProgrammingTimerActive(false)
       }
     }
   })
@@ -546,6 +546,12 @@ export default function Gamify() {
   }, [routeGameId, router, user])
 
   const handleExecute = async () => {
+    // Avoid submitting if the programming timer has already expired
+    if (programmingTimerRemaining !== null && programmingTimerRemaining <= 0) {
+      console.warn('Programming phase has ended; ignoring submit')
+      return
+    }
+
     const selectedCards = registerSlots.filter((slot) => slot !== null)
     for (const sel of selectedCards) {
       for (const card of playerHand) {

@@ -114,7 +114,10 @@ export default function PhasePanel({
           <button
             className="btn btn-success"
             onClick={onExecute}
-            disabled={!canConfirmCards}
+            disabled={
+              !canConfirmCards ||
+              (programmingTimerRemaining !== null && programmingTimerRemaining <= 0)
+            }
             style={{
               width: "100%",
               fontWeight: 600,
