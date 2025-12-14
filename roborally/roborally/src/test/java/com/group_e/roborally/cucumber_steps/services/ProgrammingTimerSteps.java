@@ -3,6 +3,7 @@ package com.group_e.roborally.cucumber_steps.services;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.RoundRepo;
 import com.group_e.roborally.services.*;
+import com.group_e.roborally.repositories.*;
 import io.cucumber.java.en.*;
 import org.junit.jupiter.api.Assertions;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +25,9 @@ public class ProgrammingTimerSteps {
     @Autowired private GameService gameService;
     @Autowired private RoundService roundService;
     @Autowired private PlayerMatService playerMatService;
+    @Autowired private PlayerDeckRepo playerDeckRepo;
+    @Autowired private PlayerRepo playerRepo;
+    @Autowired private GameRepo gameRepo;
 
     @Autowired private RoundRepo roundRepo;
 
@@ -92,11 +96,34 @@ public class ProgrammingTimerSteps {
     }
 
     @When("the programming timer expires")
-    public void timer_expires() throws InterruptedException {
+    public void timer_expires() {
+        Player remaining = players.get(2);
+
+        // Ensure remaining player has a REAL deck row for (player, game) with enough cards
+        PlayerDeck deck = playerDeckRepo.findByPlayer_IdAndGame_Id(remaining.getId(), game.getId())
+                .orElseGet(() -> {
+                    PlayerDeck d = new PlayerDeck();
+                    d.setPlayer(playerRepo.getReferenceById(remaining.getId()));
+                    d.setGame(gameRepo.getReferenceById(game.getId()));
+                    d.setCards(new ArrayList<>());
+                    d.setDiscardedCards(new ArrayList<>());
+                    return playerDeckRepo.save(d);
+                });
+
+        // Put enough cards into the deck so getRandomCardsForAPlayer can draw up to 9
+        deck.setCards(new ArrayList<>(List.of(
+                Command.FORWARD, Command.RIGHT, Command.LEFT, Command.U_TURN, Command.MOVE_BACKWARD,
+                Command.FORWARD, Command.RIGHT, Command.LEFT, Command.U_TURN, Command.MOVE_BACKWARD,
+                Command.FORWARD, Command.RIGHT
+        )));
+        deck.setDiscardedCards(new ArrayList<>());
+        playerDeckRepo.save(deck);
+
         // Force timer expiration by modifying DB value
         latestRound.setProgrammingEndTime(Instant.now().minusSeconds(1));
         latestRound.setTimerStarted(true);
         roundRepo.save(latestRound);
+
         roundService.forceProgrammingEnd(latestRound.getId());
     }
 
