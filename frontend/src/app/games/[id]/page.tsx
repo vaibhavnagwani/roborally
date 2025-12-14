@@ -8,7 +8,7 @@ import { getSession } from "@/services/auth"
 import type { UserSession } from "@/types/api"
 import { useRouter, useParams, useSearchParams } from "next/navigation"
 import { boardService } from "@/services/boardService"
-import { Board, BoardPlayer } from "@/types/api"
+import { Board, BoardPlayer, Direction, BoardElement } from "@/types/api"
 import { gameService } from "@/services/gameService"
 import { roundService } from "@/services/roundService"
 import { useRoundEvents, useLobbyEvents, useGameEvents } from "@/websocket/hooks"
@@ -77,7 +77,7 @@ export default function Gamify() {
   }, [board])
 
   // Subscribe to game events (status changes, etc.)
-  useGameEvents(routeGameId, (event) => {
+  useGameEvents(routeGameId, async (event) => {
     console.log(`📡 Game Event for ${routeGameId}:`, event)
 
     if (event.type === "GAME_STATUS_CHANGED" && hasStatusPayload(event.payload)) {
@@ -113,7 +113,54 @@ export default function Gamify() {
     } else if (isInteractiveEvent(event as unknown as InteractiveEvent)) {
       // Interactive choice request coming from backend
       const interactiveEvent = event as unknown as InteractiveEvent
-      console.log("🎯 Interactive choice request:", interactiveEvent)
+
+      // Waiting for 4s because the activation ws has been triggered before and it waits for 3s
+      await new Promise((resolve) => setTimeout(resolve, 4000))
+
+      // Update board and players with current player positions
+      if (interactiveEvent.payload.currentPlayerPositions && interactiveEvent.payload.currentPlayerPositions.length > 0) {
+        const currentPositions = interactiveEvent.payload.currentPlayerPositions
+
+        // Update board spaces with new player positions
+        setBoard((prevBoard) => {
+          if (!prevBoard || !prevBoard.spaces) return prevBoard
+
+          const newSpaces = [...prevBoard.spaces]
+
+          // Remove all players from current spaces
+          newSpaces.forEach(space => {
+            space.elements = space.elements.filter(el => el.type !== 'player')
+          })
+
+          // Add players to their new positions
+          currentPositions.forEach(pos => {
+            const spaceIndex = newSpaces.findIndex(s => s.x === pos.x && s.y === pos.y)
+            if (spaceIndex !== -1) {
+              const playerElement: BoardElement = {
+                id: pos.playerId,
+                type: 'player',
+                userId: pos.playerId,
+                heading: pos.heading,
+                name: pos.playerName,
+              }
+              newSpaces[spaceIndex].elements.push(playerElement)
+            }
+          })
+
+          return { ...prevBoard, spaces: newSpaces }
+        })
+
+        // Update players state with new headings
+        setPlayers((prevPlayers) => {
+          return prevPlayers.map(player => {
+            const position = currentPositions.find(pos => pos.playerId === player.id)
+            if (position) {
+              return { ...player, heading: position.heading as Direction }
+            }
+            return player
+          })
+        })
+      }
 
       // Determine which board player this is for
       const targetPlayer = players.find(p => p.id === interactiveEvent.payload.playerId)

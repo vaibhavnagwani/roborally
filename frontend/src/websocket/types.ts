@@ -1,3 +1,5 @@
+import { Direction } from "@/types/api"
+
 // Base event interface that all WebSocket events extend
 export interface BaseWSEvent {
   type: string
@@ -61,6 +63,14 @@ export interface RoundEvent extends BaseWSEvent {
 }
 
 // Interactive event
+export type PlayerPositionSnapshot = {
+  playerId: string,
+  playerName: string,
+  x: number,
+  y: number,
+  heading: Direction,
+}
+
 export interface InteractiveEvent extends BaseWSEvent {
   type: 'INTERACTIVE_CHOICE_REQUEST'
   gameId: string
@@ -70,6 +80,7 @@ export interface InteractiveEvent extends BaseWSEvent {
     cardIndex: number
     options: string[]
     cardType: string
+    currentPlayerPositions: PlayerPositionSnapshot[]
   }
 }
 // Type guards for event type checking
