@@ -36,7 +36,7 @@ public interface BoardElementPositionRepo extends JpaRepository<BoardElementPosi
     SELECT bep
     FROM BoardElementPosition bep
     JOIN Gear g ON g = bep.boardElement
-    WHERE bep.board.id = :boardId
+    WHERE bep.board.Id = :boardId
       AND g.playerId = :playerId
 """)
     Optional<BoardElementPosition> findGearPositionForPlayer(
