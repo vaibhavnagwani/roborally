@@ -11,8 +11,12 @@ import {
 } from "./"
 import type { HandCard } from "@/services/cardService"
 import type { UserSession } from "@/types/api"
+import type { InteractiveEvent } from "@/websocket/types"
 import PhasePanel from "./PhasePanel"
 import styles from "./GameView.module.css"
+import InteractiveChoiceModal from "./InteractiveChoiceModal"
+
+type InteractivePayload = InteractiveEvent['payload']
 
 interface GameViewProps {
   board: Board
@@ -20,6 +24,7 @@ interface GameViewProps {
   activePlayer: BoardPlayer | null
   playerHand: HandCard[]
   registerSlots: (HandCard | null)[]
+  submittedRegisters: (HandCard | null)[]
   displayCards: boolean
   playerCards: Record<string, (HandCard | null | 'FELL')[]>
   user: UserSession | null
@@ -37,6 +42,9 @@ interface GameViewProps {
   winnerName: string | null
   currentPhase: string | null
   phaseNotification: string | null
+  interactiveRequest: InteractivePayload | null
+  interactiveWaitingFor: string | null
+  onInteractiveChoiceSubmit: (chosenCommand: string) => void
 }
 
 export default function GameView({
@@ -45,6 +53,7 @@ export default function GameView({
   activePlayer,
   playerHand,
   registerSlots,
+  submittedRegisters,
   displayCards,
   playerCards,
   user,
@@ -62,6 +71,9 @@ export default function GameView({
   winnerName,
   currentPhase,
   phaseNotification,
+  interactiveRequest,
+  interactiveWaitingFor,
+  onInteractiveChoiceSubmit,
 }: GameViewProps) {
   // Prefer an explicit currentPhase (from round events/backend), but fall back to local phase state.
   const effectivePhase = currentPhase || phase || "PROGRAMMING"
@@ -320,6 +332,13 @@ export default function GameView({
 
       {/* Game Ended Modal */}
       <GameEndedModal isVisible={gameEnded} winnerName={winnerName} />
+
+      {/* Interactive choice modal for the deciding player */}
+      <InteractiveChoiceModal
+        request={interactiveRequest}
+        submittedRegisters={submittedRegisters}
+        onSubmit={onInteractiveChoiceSubmit}
+      />
     </div>
   )
 }

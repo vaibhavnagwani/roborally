@@ -57,6 +57,20 @@ const baseCards: Omit<RoboRallyCard, 'id'>[] = [
     description: 'Repeat the action programmed in the previous register, or draw a new card if the previous was a damage card.',
     energyCost: 0,
     icon: '↻'
+  },
+  {
+    type: 'INTERACTIVE',
+    name: 'Interactive',
+    description: 'Choose an action from: 1, 2, or 3 steps forward or 1 backward',
+    energyCost: 0,
+    icon: '→ 🧙'
+  },
+  {
+    type: 'INTERACTIVE_L_R_UTURN',
+    name: 'Interactive Turns',
+    description: 'Choose an action from: turn left, turn right, or u-turn',
+    energyCost: 0,
+    icon: '↻ 🧙'
   }
 ]
 
