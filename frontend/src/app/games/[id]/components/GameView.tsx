@@ -63,6 +63,8 @@ export default function GameView({
   currentPhase,
   phaseNotification,
 }: GameViewProps) {
+  // Prefer an explicit currentPhase (from round events/backend), but fall back to local phase state.
+  const effectivePhase = currentPhase || phase || "PROGRAMMING"
   const playerColors: Record<Colour, string> = {
     BLUE: "var(--color-accent-blue)",
     GREEN: "var(--color-accent-green)",
@@ -95,7 +97,24 @@ export default function GameView({
       <PhaseNotification message={phaseNotification} />
 
       {/* Phase Indicator */}
-      <PhaseIndicator phase={currentPhase} gameStatus={board.status} />
+      <PhaseIndicator phase={effectivePhase} gameStatus={board.status} />
+
+      {/* Waiting banner for other players during interactive choice */}
+      {interactiveWaitingFor && (
+        <div
+          style={{
+            margin: "1rem 0",
+            padding: "0.75rem 1rem",
+            borderRadius: "6px",
+            background: "rgba(0,0,0,0.04)",
+            textAlign: "center",
+            fontSize: "var(--text-lg)",
+            fontWeight: 600,
+          }}
+        >
+          Waiting for {interactiveWaitingFor} to pick an interactive card...
+        </div>
+      )}
 
       {/* Players list */}
       <div style={{ margin: "1rem 0" }}>
@@ -237,7 +256,7 @@ export default function GameView({
 
         <div className={styles.phasePanel}>
           <PhasePanel
-            phase={currentPhase}
+            phase={effectivePhase}
             gameStatus={board.status}
             board={board}
             user={user}
