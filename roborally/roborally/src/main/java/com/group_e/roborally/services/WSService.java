@@ -128,4 +128,14 @@ public class WSService {
         );
     }
 
+    /**
+     * Broadcast current player positions to all clients in a game.
+     * Used before interactive choices so players can see the current board state.
+     */
+    public void broadcastPlayerPositions(UUID gameId, List<PlayerPositionSnapshot> positions) {
+        publishGameEvent(gameId, "PLAYER_POSITIONS_UPDATE", Map.of(
+                "positions", positions
+        ));
+    }
+
 }

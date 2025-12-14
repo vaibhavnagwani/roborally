@@ -2,6 +2,7 @@ package com.group_e.roborally.services;
 
 import com.group_e.roborally.dtos.InteractiveChoiceRequest;
 import com.group_e.roborally.dtos.PlayerMovementDTO;
+import com.group_e.roborally.dtos.PlayerPositionSnapshot;
 import com.group_e.roborally.dtos.PositionTransitionDTO;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.*;
@@ -42,6 +43,8 @@ public class BoardElementPositionService {
     private BoardElementRepo boardElementRepo;
     @Autowired
     private RoundRepo roundRepo;
+    @Autowired
+    private WSService wsService;
 
     @Transactional
     public BoardElementPosition createNewBoardElementPositionFromPreviousSpaceState(BoardElementPosition previousPosition, Space newSpace, int roundNo, double step, Command cmd, Round round) {
@@ -156,6 +159,10 @@ public class BoardElementPositionService {
         BoardElementPosition newPosition = previousPosition;
         // Handle INTERACTIVE - this updates cmd with the player's choice
         if (cmd == Command.INTERACTIVE) {
+            // Broadcast current player positions before requesting choice
+            List<PlayerPositionSnapshot> currentPositions = getAllCurrentPlayerPositions(game);
+            wsService.broadcastPlayerPositions(game.getId(), currentPositions);
+
             InteractiveChoiceRequest request = new InteractiveChoiceRequest(
                     game.getId(),
                     player.getId(),
@@ -169,6 +176,10 @@ public class BoardElementPositionService {
         }
 
         if (cmd == Command.INTERACTIVE_L_R_UTURN){
+            // Broadcast current player positions before requesting choice
+            List<PlayerPositionSnapshot> currentPositions = getAllCurrentPlayerPositions(game);
+            wsService.broadcastPlayerPositions(game.getId(), currentPositions);
+
             InteractiveChoiceRequest request = new InteractiveChoiceRequest(
                     game.getId(),
                     player.getId(),
@@ -393,6 +404,49 @@ public class BoardElementPositionService {
                         .thenComparingDouble(BoardElementPosition::getStep)
                         .thenComparing(BoardElementPosition::getId))
                 .orElse(null);
+    }
+
+    /**
+     * Get current positions of all players in a game for broadcasting before interactive choice.
+     */
+    public List<PlayerPositionSnapshot> getAllCurrentPlayerPositions(Game game) {
+        List<PlayerPositionSnapshot> snapshots = new ArrayList<>();
+
+        Board board = game.getBoard();
+        if (board == null) return snapshots;
+
+        // Get all player positions on this board
+        List<BoardElementPosition> allPositions = boardElementPositionRepo.findAll().stream()
+                .filter(pos -> pos.getBoard().getId().equals(board.getId()))
+                .filter(pos -> pos.getBoardElement() instanceof Player)
+                .toList();
+
+        // Group by player and get the latest position for each
+        Map<UUID, BoardElementPosition> latestPositions = new HashMap<>();
+        for (BoardElementPosition pos : allPositions) {
+            UUID playerId = pos.getBoardElement().getId();
+            BoardElementPosition existing = latestPositions.get(playerId);
+            if (existing == null ||
+                pos.getRoundNo() > existing.getRoundNo() ||
+                (pos.getRoundNo() == existing.getRoundNo() && pos.getStep() > existing.getStep())) {
+                latestPositions.put(playerId, pos);
+            }
+        }
+
+        // Convert to snapshots
+        for (BoardElementPosition pos : latestPositions.values()) {
+            Player player = (Player) pos.getBoardElement();
+            Space space = pos.getSpace();
+            snapshots.add(new PlayerPositionSnapshot(
+                    player.getId(),
+                    player.getName(),
+                    space.getX(),
+                    space.getY(),
+                    player.getHeading()
+            ));
+        }
+
+        return snapshots;
     }
 
     public Space checkEndedMoveOnConveyorBelt(Board board, Player element, int spacex, int spacey) {
