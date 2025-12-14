@@ -637,12 +637,12 @@ public class BoardElementPositionService {
                 player.setHeading(applyTurn(player.getHeading(), dir));
 
                 createNewBoardElementPositionFromPreviousSpaceState(
-                        playerPos,
-                        newSpace,
-                        playerPos.getRoundNo(),
-                        cardIndex+0.5,
-                        null,
-                        round
+                    playerPos,
+                    newSpace,
+                    playerPos.getRoundNo(),
+                    cardIndex+0.5,
+                    null,
+                    round
                 );
 
                 effects.add(new ConveyorEffect(
@@ -665,12 +665,12 @@ public class BoardElementPositionService {
                 ));
 
                 createNewBoardElementPositionFromPreviousSpaceState(
-                        playerPos,
-                        newSpace,
-                        playerPos.getRoundNo(),
-                        cardIndex+0.5,
-                        null,
-                        round
+                    playerPos,
+                    newSpace,
+                    playerPos.getRoundNo(),
+                    cardIndex+0.5,
+                    null,
+                    round
                 );
             }
         }
