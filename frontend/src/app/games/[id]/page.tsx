@@ -229,6 +229,7 @@ export default function Gamify() {
       } else if (event.payload.phase === "ACTIVATION") {
         setPhaseNotification("Activation Phase - Watch your robot move!")
         setPhase("ACTIVATION")
+        setInteractiveWaitingFor(null)
 
         try {
           // wait 3 seconds before proceeding (so animations/updates can settle)
@@ -803,7 +804,7 @@ export default function Gamify() {
           activePlayer={activePlayer}
           playerHand={playerHand}
           registerSlots={registerSlots}
-        submittedRegisters={submittedRegisters}
+          submittedRegisters={submittedRegisters}
           displayCards={displayCards}
           playerCards={playerCards}
           user={user ?? null}
@@ -821,9 +822,9 @@ export default function Gamify() {
           winnerName={winnerName}
           currentPhase={currentPhase}
           phaseNotification={phaseNotification}
-        interactiveRequest={interactiveRequest}
-        interactiveWaitingFor={interactiveWaitingFor}
-        onInteractiveChoiceSubmit={handleInteractiveChoiceSubmit}
+          interactiveRequest={interactiveRequest}
+          interactiveWaitingFor={interactiveWaitingFor}
+          onInteractiveChoiceSubmit={handleInteractiveChoiceSubmit}
         />
       )}
     </>

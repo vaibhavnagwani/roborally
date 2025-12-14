@@ -60,17 +60,17 @@ const baseCards: Omit<RoboRallyCard, 'id'>[] = [
   },
   {
     type: 'INTERACTIVE',
-    name: 'Interactive',
+    name: 'Move 1,2,3 or Back',
     description: 'Choose an action from: 1, 2, or 3 steps forward or 1 backward',
     energyCost: 0,
-    icon: '→ 🧙'
+    icon: '⭐ →'
   },
   {
     type: 'INTERACTIVE_L_R_UTURN',
-    name: 'Interactive Turns',
+    name: 'Turn Left, Right or U-turn',
     description: 'Choose an action from: turn left, turn right, or u-turn',
     energyCost: 0,
-    icon: '↻ 🧙'
+    icon: '⭐ ↻'
   }
 ]
 

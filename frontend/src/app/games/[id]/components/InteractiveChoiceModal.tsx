@@ -42,6 +42,15 @@ export default function InteractiveChoiceModal({
     return () => window.clearInterval(id)
   }, [request, secondsLeft])
 
+  useEffect(() => {
+    if (secondsLeft === 0 && request && interactiveOptions.length > 0) {
+      // Auto-select a random option when time runs out
+      const randomIndex = Math.floor(Math.random() * interactiveOptions.length)
+      const randomCmd = interactiveOptions[randomIndex].cmd
+      onSubmit(randomCmd)
+    }
+  }, [secondsLeft, request])
+
   if (!request) return null
 
   // Map backend Command enums to client card metadata
