@@ -101,30 +101,31 @@ public class RoundService {
     public void submitSelectedCards(UUID gameId, UUID playerId, List<Command> selectedCards, List<Command> discardedCards) {
 
         try {
-            playerService.AddPlayerDiscardedCards(playerId, gameId,discardedCards);
-            playerService.AddPlayerDiscardedCards(playerId, gameId,selectedCards);
+            playerService.AddPlayerDiscardedCards(playerId, gameId, discardedCards);
+            playerService.AddPlayerDiscardedCards(playerId, gameId, selectedCards);
         } catch (Exception e) {
             throw new RuntimeException("Failed to discard cards: " + e.getMessage(), e);
         }
 
         Player player = playerService.getPlayerById(playerId);
 
-        if (!player.getBoard().getGame().getId().equals(gameId))
+        if (!player.getBoard().getGame().getId().equals(gameId)) {
             throw new RuntimeException("Player not part of this game");
+        }
 
         Round activeRound = getActiveRound(gameId);
-        if (activeRound == null)
+        if (activeRound == null) {
             throw new RuntimeException("No active round for this game");
+        }
 
         // Set selected cards and mark as submitted
         PlayerMat playerMat = playerMatService.setSelectedCards(playerId, activeRound.getId(), selectedCards);
 
-        if(!activeRound.getPlayerMats().contains(playerMat)){
+        if (!activeRound.getPlayerMats().contains(playerMat)) {
             addMatToRound(activeRound.getId(), playerMat);
         }
 
         var allPlayers = gameService.getAllPlayersInGame(gameId);
-        var allMats = playerMatService.getAllMatsForRound(activeRound);
 
         // Notify via WebSocket that the player has finished programming
         wsService.playerFinishedProgramming(
@@ -139,7 +140,8 @@ public class RoundService {
 
         long remaining = allPlayers.size() - submittedCount;
 
-        if (remaining == 1 && !activeRound.isTimerStarted()) {
+        // Start timer as soon as at least one player has submitted
+        if (submittedCount >= 1 && !activeRound.isTimerStarted()) {
             activeRound.setTimerStarted(true);
             activeRound.setProgrammingEndTime(Instant.now().plusSeconds(30));
             roundRepo.save(activeRound);
@@ -147,23 +149,13 @@ public class RoundService {
             wsService.timerStarted(gameId, activeRound.getId(), 30);
         }
 
+        // When everyone has submitted, end programming and start activation
         if (remaining == 0) {
             activeRound.setProgrammingEndTime(null);
             activeRound.setTimerStarted(false);
 
             lockAllMats(activeRound.getId());
             startActivationPhase(gameId, allPlayers, activeRound);
-        }
-
-        // when a player submits, there we create a playerMat and then set
-        // the cards and submitted=true
-        // allMats.size() == allPlayers.size(); we make sure each player has a mat
-        boolean sameCount = allMats.size() == allPlayers.size();
-        boolean everyoneSubmitted = allMats.stream().allMatch(PlayerMat::isSubmitted);
-
-        if (sameCount && everyoneSubmitted) {
-            lockAllMats(activeRound.getId());
-            startActivationPhase(gameId, gameService.getAllPlayersInGame(gameId), activeRound);
         }
     }
 
@@ -285,18 +277,17 @@ public class RoundService {
         Round latestRound = roundRepo.findById(activeRound.getId()).orElseThrow();
         List<PlayerMat> allPlayerMats = playerMatRepo.findByRound_Id(latestRound.getId());
 
-        if (latestRound == null)
-            throw new RuntimeException("No rounds found for game: " + gameId);
-
-        if (!latestRound.isActive())
-            throw new RuntimeException("Latest round is not active");
+        // If the latest round is already inactive, there is nothing to do.
+        if (!latestRound.isActive()) {
+            return;
+        }
 
         updatePhase(latestRound.getId(), Phase.ACTIVATION);
         wsService.roundPhaseChanged(gameId, latestRound.getId(), Phase.ACTIVATION.toString());
 
         List<Player> players = allplayersingame;
 
-        if (allPlayerMats.size() != players.size()){
+        if (allPlayerMats.size() != players.size()) {
             throw new RuntimeException("Player mats do not match");
         }
 
@@ -322,7 +313,8 @@ public class RoundService {
                         boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, roundIdToUse);
 
                 BoardElementPosition newPosition =
-                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardNumber, game, previousPos);
+                        boardElementPositionService.executeCardForAPlayerInRound(
+                                mat, latestRound.getId(), cardNumber, game, previousPos);
 
                 System.out.println(newPosition);
             }
