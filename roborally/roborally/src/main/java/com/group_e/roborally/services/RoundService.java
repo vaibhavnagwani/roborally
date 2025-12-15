@@ -213,8 +213,20 @@ public class RoundService {
 
                 Player player = playerService.getPlayerById(playerId);
 
+                BoardElementPosition testLatestPosition = boardElementPositionService.getCurrentPositionForBoardElement(playerId);
+
                 BoardElementPosition previousPos =
-                        boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, latestRound.getId());
+                        positionsThisStep.stream()
+                                .filter(p -> p.getBoardElementId().equals(playerId))
+                                .reduce((first, second) -> second)   // get last element safely
+                                .orElseGet(() ->
+                                        boardElementPositionService
+                                                .getBoardElementPositionForASpecificRound(
+                                                        playerId,
+                                                        latestRound.getId()
+                                                )
+                                );
+
 
                 BoardElementPosition newPosition =
                         boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardIndex, game, previousPos);
@@ -231,8 +243,6 @@ public class RoundService {
         }
         endRound(latestRound);
     }
-
-
 
     public Round getRoundById(UUID roundId) {
         return roundRepo.findById(roundId).get();

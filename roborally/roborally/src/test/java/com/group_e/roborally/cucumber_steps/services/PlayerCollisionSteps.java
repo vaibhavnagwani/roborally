@@ -134,4 +134,24 @@ public class PlayerCollisionSteps {
         assertTrue(latestGuestPosition.getSpace().x == arg0 && latestGuestPosition.getSpace().y == arg1);
 
     }
+
+    @When("the host player moves {string} once, the guest player moves {string} twice")
+    public void theHostPlayerMovesOnceTheGuestPlayerMovesTwice(String hostHeadingStr, String guestHeadingStr) {
+        Heading hostHeading = Heading.valueOf(hostHeadingStr);
+        Heading guestHeading = Heading.valueOf(guestHeadingStr);
+
+        ((Player) hostPLayer).setHeading(hostHeading);
+        playerService.setPlayerHeading(hostHeading, hostPLayer.getId());
+
+        ((Player) guestPLayer).setHeading(guestHeading);
+        playerService.setPlayerHeading(guestHeading, guestPLayer.getId());
+
+
+        List<Command> hostCommands = List.of(Command.FORWARD);// this is needed for the rotating conv belts
+
+        List<Command> guestCommands = List.of(Command.FAST_FORWARD);// this is needed for the rotating conv belts
+
+        roundService.submitSelectedCards(game.getId(), hostPLayer.getId(), hostCommands, List.of());
+        roundService.submitSelectedCards(game.getId(), guestPLayer.getId(), guestCommands, List.of());
+    }
 }

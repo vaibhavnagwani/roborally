@@ -41,6 +41,8 @@ public class BoardElementPositionService {
     private RoundRepo roundRepo;
     @Autowired
     private PlayerService playerService;
+    @Autowired
+    private BoardRepo boardRepo;
 
 
     @Transactional
@@ -124,7 +126,16 @@ public class BoardElementPositionService {
 
 
     @Transactional
-    public BoardElementPosition executeCardForAPlayerInRound(PlayerMat playerMat, UUID roundId, int cardIndex, Game game, BoardElementPosition previousPosition) {
+    public BoardElementPosition executeCardForAPlayerInRound(PlayerMat playerMat, UUID roundId, int cardIndex, Game game, BoardElementPosition oldPreviousPosition) {
+
+
+//        BoardElementPosition previousPosition = getCurrentPositionForBoardElement(oldPreviousPosition.getBoardElementId());
+        BoardElementPosition previousPosition = getBoardElementPositionForASpecificRound(oldPreviousPosition.getBoardElementId(), roundId);
+
+
+        if(!oldPreviousPosition.equals(previousPosition)) {
+            System.out.println("Player has been moved before executing his card!");
+        }
 
         playerMat = playerMatRepo.findById(playerMat.getMatId()).orElseThrow();
 
@@ -181,9 +192,6 @@ public class BoardElementPositionService {
             System.out.println("Received interactive choice: " + cmd + " - continuing execution");
         }
 
-
-
-
         if (cmd == Command.AGAIN){
             cmd = resolveAgain(registers, cardIndex, cmd, newPosition);
             if (cmd == null) {
@@ -225,6 +233,8 @@ public class BoardElementPositionService {
 
         Space currentSpace = previousPos.getSpace();
         Heading heading = player.getHeading();
+
+        board = boardRepo.getReferenceById(board.getId());
 
         UUID roundId = board.getGame().getRounds().getLast().getId();
         Round currentRound = roundRepo.getReferenceById(roundId);
@@ -279,21 +289,6 @@ public class BoardElementPositionService {
                 handleReboot(player, board, nextSpace, stepNumber, previousPos);
                 return getRebootSpaceForType(nextSpace.getSpaceType(), board, player);
             }
-
-            // Checking for other players in the upcoming position
-
-//            var allElementsOnPosition = board.getPositions().stream()
-//                    .filter(p -> p.getSpace().equals(nextSpace)
-//                            && !p.getBoardElement().getId().equals(player.getId())
-//                            && p.getStep()>= stepNumber)
-//                    .map(BoardElementPosition::getBoardElement)
-//                    .toList();
-//
-//            Player occupyingPlayer = allElementsOnPosition.stream().filter(p-> p instanceof Player)
-//                    .map(p -> (Player) p)
-//                    .findFirst()
-//                    .orElse(null);
-
 
             Player occupyingPlayer = playerService.getAllPlayersInGame(board).stream()
                     .filter(p -> {
@@ -374,8 +369,6 @@ public class BoardElementPositionService {
             return false; // cycle → blocked
         }
 
-//        BoardElementPosition pushedPos = getCurrentPositionForBoardElement(pushed.getId());
-//        Space from = pushedPos.getSpace();
         Space from = simulatedPositions.get(pushed.getId());
         Space to = getNextSpace(board, from, heading);
 
@@ -391,9 +384,7 @@ public class BoardElementPositionService {
             return false;
         }
 
-
         // 4. Another player?
-//        Player next = findPlayerOnSpace(board, to);
         Player next = simulatedPositions.entrySet().stream()
                 .filter(e -> to.equals(e.getValue()))
                 .map(e -> playerService.getPlayerById(e.getKey()))
@@ -411,16 +402,6 @@ public class BoardElementPositionService {
         // 5. This push is valid
         result.add(new PushMove(pushed, from, to));
         return true;
-    }
-
-    private Player findPlayerOnSpace(Board board, Space space) {
-        return board.getPositions().stream()
-                .filter(p -> p.getSpace().equals(space))
-                .map(BoardElementPosition::getBoardElement)
-                .filter(be -> be instanceof Player)
-                .map(be -> (Player) be)
-                .findFirst()
-                .orElse(null);
     }
 
     private Space getNextSpace(Board board, Space from, Heading heading) {
@@ -464,12 +445,6 @@ public class BoardElementPositionService {
             playerMatService.discardRemainingCardsOnReboot(playerId, gameId);
             playerMat.getProgramRegisters().clear();
         }
-//        playerMat.ifPresent(mat -> {
-//            if (!mat.getProgramRegisters().isEmpty()) {
-//                playerMatService.discardRemainingCardsOnReboot(playerId, gameId);
-//                mat.getProgramRegisters().clear();
-//            }
-//        });
 
         //step 2:determine where to reboot
         Space rebootSpace = getRebootSpaceForType(space.getSpaceType(), board, player);
@@ -498,12 +473,9 @@ public class BoardElementPositionService {
                 boardElementPositionRepo
                         .findGearPositionForPlayer(boardId, playerId)
                         .orElse(null);
-;
 
         return gearPos.getSpace();
     }
-
-
 
     public Space getSpaceByCoords(Board board, int x, int y) {
         return spaceRepo.findByBoard_IdAndXAndY(board.getId(), x, y).orElse(null);
@@ -537,7 +509,6 @@ public class BoardElementPositionService {
         var boardElementPosition = new BoardElementPosition(element, finalSpace, roundNo, stepNumber, board);
         boardElementPositionRepo.save(boardElementPosition);
         board.addPosition(boardElementPosition);
-//        boardRepo.save(board);
 
         return boardElementPosition;
     }
@@ -730,7 +701,6 @@ public class BoardElementPositionService {
             Board board = space.getBoard();
             Space newSpace = checkEndedMoveOnConveyorBelt(board, player, space.getX(), space.getY());
 
-
             // turn conveyor
             if (isTurnDirection(dir)) {
 
@@ -774,7 +744,6 @@ public class BoardElementPositionService {
                 );
             }
         }
-
         return effects;
     }
 

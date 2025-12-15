@@ -30,4 +30,13 @@ Feature: Players collide while moving
     Then the host's player should be at position (4, 3)
     And the guest's player should be at position (5, 3)
 
+  Scenario: Players pushing each other multiple times
+    Given there are two players in a game and the game is started
+    And the host's player is at position (1, 3)
+    And the guest's player is at position (2, 3)
+    When the host player moves "EAST" once, the guest player moves "WEST" twice
+    Then the host's player should be at position (0, 3)
+    And the guest's player should be at position (1, 3)
+
+
 
