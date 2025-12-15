@@ -126,8 +126,8 @@ export default function Gamify() {
 
       for (const s of spaces) {
         const els = Array.isArray(s.elements) ? s.elements : []
-        const player = els.find(e => e.type === 'player')
-        if (player) {
+        const playerElements = els.filter(e => e.type === 'player')
+        for (const player of playerElements) {
           const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
           if (gp) {
             const direction = player.heading ?? 'SOUTH'
@@ -330,8 +330,8 @@ export default function Gamify() {
     const spaces = data.spaces || []
     for (const s of spaces) {
       const els = Array.isArray(s.elements) ? s.elements : []
-      const player = els.find(e => e.type === 'player')
-      if (player) {
+      const playerElements = els.filter(e => e.type === 'player')
+      for (const player of playerElements) {
         const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
         if (gp) {
           const direction = player.heading ?? 'SOUTH'
@@ -454,8 +454,8 @@ export default function Gamify() {
         const spaces = data.spaces || []
         for (const s of spaces) {
           const els = Array.isArray(s.elements) ? s.elements : []
-          const player = els.find(e => e.type === 'player')
-          if (player) {
+          const playerElements = els.filter(e => e.type === 'player')
+          for (const player of playerElements) {
             const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
             if (gp) {
               const direction = player.heading ?? 'SOUTH'
