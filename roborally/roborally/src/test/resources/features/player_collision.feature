@@ -30,6 +30,7 @@ Feature: Players collide while moving
     Then the host's player should be at position (4, 3)
     And the guest's player should be at position (5, 3)
 
+  @critical
   Scenario: Players pushing each other multiple times
     Given there are two players in a game and the game is started
     And the host's player is at position (1, 3)

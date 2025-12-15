@@ -65,6 +65,10 @@ public class BoardElementPositionService {
         return boardElementPositionRepo.findFirstByBoardElement_IdOrderByIdDesc(boardElementId)
                 .orElseThrow(() -> new IllegalStateException(
                         "No BoardElementPosition found for element " + boardElementId));
+//        var neededRound = roundRepo.findById(roundId).orElseThrow();
+//        return boardElementPositionRepo.findFirstByBoardElement_IdAndRoundNoOrderByIdDesc(boardElementId,neededRound.getRoundNumber() )
+//                .orElseThrow(() -> new IllegalStateException(
+//                        "No BoardElementPosition found for element " + boardElementId));
     }
 
 
@@ -231,10 +235,19 @@ public class BoardElementPositionService {
     @Transactional
     protected Space computeTargetSpaceForPlayer(Player player, Board board, int movementSteps, BoardElementPosition previousPos, int stepNumber) {
 
+        Map<UUID, Space> simulatedPositions = new HashMap<>();
+        for (Player p : playerService.getAllPlayersInGame(board)) {
+            simulatedPositions.put(
+                    p.getId(),
+                    getCurrentPositionForBoardElement(p.getId()).getSpace()
+            );
+        }
+
+
         Space currentSpace = previousPos.getSpace();
         Heading heading = player.getHeading();
 
-        board = boardRepo.getReferenceById(board.getId());
+//        board = boardRepo.getReferenceById(board.getId());
 
         UUID roundId = board.getGame().getRounds().getLast().getId();
         Round currentRound = roundRepo.getReferenceById(roundId);
@@ -243,7 +256,11 @@ public class BoardElementPositionService {
 
         int steps = Math.abs(movementSteps);
 
+        double pushCounter = 0.33;
+
         for (int step = 0; step < steps; step++) {
+
+            board = boardRepo.getReferenceById(board.getId());
 
             int dx = 0, dy = 0;
 
@@ -290,27 +307,27 @@ public class BoardElementPositionService {
                 return getRebootSpaceForType(nextSpace.getSpaceType(), board, player);
             }
 
-            Player occupyingPlayer = playerService.getAllPlayersInGame(board).stream()
-                    .filter(p -> {
-                        BoardElementPosition latest =
-                                getCurrentPositionForBoardElement(p.getId());
-                        return latest.getSpace().equals(nextSpace)
-                                && !p.getId().equals(player.getId());
-                    })
+            Player occupyingPlayer = simulatedPositions.entrySet().stream()
+                    .filter(e ->
+                            e.getValue() != null &&
+                                    nextSpace != null &&
+                                    e.getValue().getId() == nextSpace.getId() &&
+                                    !e.getKey().equals(player.getId())
+                    )
+                    .map(e -> playerService.getPlayerById(e.getKey()))
                     .findFirst()
                     .orElse(null);
+
 
 
             if (occupyingPlayer != null) {
                 List<PushMove> pushChain = new ArrayList<>();
 
-                Map<UUID, Space> simulatedPositions = new HashMap<>();
-
                 List<Player> playersInGame = playerService.getAllPlayersInGame(board);
 
-                for (Player p : playersInGame) {
-                    simulatedPositions.put(p.getId(), getCurrentPositionForBoardElement(p.getId()).getSpace());
-                }
+//                for (Player p : playersInGame) {
+//                    simulatedPositions.put(p.getId(), getCurrentPositionForBoardElement(p.getId()).getSpace());
+//                }
 
                 boolean pushSucceeded = resolvePushChain(
                         board,
@@ -333,7 +350,9 @@ public class BoardElementPositionService {
                     Space targetSpace = move.to;
 
                     if(move.to == null){
-                        handleReboot(move.player, board, prev.getSpace(), (stepNumber+0.11), prev);
+                        Space rebootSpace = handleReboot(move.player, board, prev.getSpace(), (stepNumber+pushCounter), prev);
+                        simulatedPositions.put(move.player.getId(), rebootSpace);
+
                         continue;
                     }
 
@@ -341,15 +360,19 @@ public class BoardElementPositionService {
                             prev,
                             targetSpace,
                             prev.getRoundNo(),
-                            stepNumber - 0.11, // keeping it small so it never reaches 0.5
+                            stepNumber - pushCounter, // keeping it small so it never reaches 0.5
                             null,
                             currentRound
                     );
+
+                    simulatedPositions.put(move.player.getId(), targetSpace);
                 }
             }
 
             // If not blocked, move into nextSpace
             currentSpace = nextSpace;
+            simulatedPositions.put(player.getId(), currentSpace);
+            pushCounter -= 0.11;
         }
 
         return currentSpace;
@@ -386,10 +409,13 @@ public class BoardElementPositionService {
 
         // 4. Another player?
         Player next = simulatedPositions.entrySet().stream()
-                .filter(e -> to.equals(e.getValue()))
+                .filter(e -> e.getValue() != null
+                        && to != null
+                        && e.getValue().getId() == to.getId())
                 .map(e -> playerService.getPlayerById(e.getKey()))
                 .findFirst()
                 .orElse(null);
+
 
         if (next != null) {
             if (!resolvePushChain(board, next, heading, result, visited, simulatedPositions)) {
@@ -424,7 +450,7 @@ public class BoardElementPositionService {
     }
 
     @Transactional
-    public void handleReboot(Player player, Board board, Space space, double stepNumber, BoardElementPosition previousPos) {
+    public Space handleReboot(Player player, Board board, Space space, double stepNumber, BoardElementPosition previousPos) {
         UUID playerId = player.getId();
         UUID gameId = board.getGame().getId();
 
@@ -451,6 +477,8 @@ public class BoardElementPositionService {
 
         //step 3:respawning the player
         createNewBoardElementPositionFromPreviousSpaceState(previousPos, rebootSpace, latestRound.getRoundNumber(), stepNumber, null, latestRound);
+
+        return rebootSpace;
     }
 
     private Space getRebootSpaceForType(SpaceType type, Board board, Player player) {

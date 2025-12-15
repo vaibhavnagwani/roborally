@@ -15,6 +15,9 @@ public interface BoardElementPositionRepo extends JpaRepository<BoardElementPosi
 
     Optional<BoardElementPosition> findFirstByBoardElement_IdOrderByIdDesc(UUID boardElementId);
 
+    Optional<BoardElementPosition> findFirstByBoardElement_IdAndRoundNoOrderByIdDesc(UUID boardElementId, int roundNo);
+
+
     @Query("SELECT bep FROM BoardElementPosition bep " +
             "WHERE bep.board.Id = :boardId " +
             "AND bep.boardElement.type = :type " +
@@ -42,11 +45,6 @@ public interface BoardElementPositionRepo extends JpaRepository<BoardElementPosi
     Optional<BoardElementPosition> findGearPositionForPlayer(
             @Param("boardId") UUID boardId,
             @Param("playerId") UUID playerId
-    );
-
-    Optional<BoardElementPosition> findFirstByBoardElement_IdAndRoundNoOrderByIdDesc(
-            UUID boardElementId,
-            int roundNo
     );
 
 }
