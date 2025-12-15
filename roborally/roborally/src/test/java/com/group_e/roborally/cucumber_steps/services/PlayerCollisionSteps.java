@@ -92,7 +92,34 @@ public class PlayerCollisionSteps {
 
         roundService.submitSelectedCards(game.getId(), hostPLayer.getId(), hostCommands, List.of());
         roundService.submitSelectedCards(game.getId(), guestPLayer.getId(), guestCommands, List.of());
+    }
 
+    @When("the host's player moves {string} twice")
+    public void theHostSPlayerMovesTwice(String arg0) {
+        Heading hostHeading = Heading.valueOf(arg0);
+        ((Player) hostPLayer).setHeading(hostHeading);
+        playerService.setPlayerHeading(hostHeading, hostPLayer.getId());
+
+        List<Command> hostCommands = List.of(Command.FAST_FORWARD);// this is needed for the rotating conv belts
+
+        List<Command> guestCommands = List.of(Command.LEFT);// this is needed for the rotating conv belts
+
+        roundService.submitSelectedCards(game.getId(), hostPLayer.getId(), hostCommands, List.of());
+        roundService.submitSelectedCards(game.getId(), guestPLayer.getId(), guestCommands, List.of());
+    }
+
+    @When("the host's player moves {string} three times")
+    public void theHostSPlayerMovesThreeTimes(String arg0) {
+        Heading hostHeading = Heading.valueOf(arg0);
+        ((Player) hostPLayer).setHeading(hostHeading);
+        playerService.setPlayerHeading(hostHeading, hostPLayer.getId());
+
+        List<Command> hostCommands = List.of(Command.FF_FORWARD);// this is needed for the rotating conv belts
+
+        List<Command> guestCommands = List.of(Command.LEFT);// this is needed for the rotating conv belts
+
+        roundService.submitSelectedCards(game.getId(), hostPLayer.getId(), hostCommands, List.of());
+        roundService.submitSelectedCards(game.getId(), guestPLayer.getId(), guestCommands, List.of());
     }
 
     @Then("the host's player should be at position \\({int}, {int})")

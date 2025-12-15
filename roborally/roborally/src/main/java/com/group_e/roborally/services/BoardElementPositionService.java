@@ -32,8 +32,6 @@ public class BoardElementPositionService {
     @Autowired
     private BoardElementService boardElementService;
     @Autowired
-    private PlayerPositionService playerPositionService;
-    @Autowired
     private PlayerMatRepo playerMatRepo;
 
     @Autowired
@@ -41,6 +39,8 @@ public class BoardElementPositionService {
 
     @Autowired
     private RoundRepo roundRepo;
+    @Autowired
+    private PlayerService playerService;
 
 
     @Transactional
@@ -296,12 +296,21 @@ public class BoardElementPositionService {
             if (occupyingPlayer != null) {
                 List<PushMove> pushChain = new ArrayList<>();
 
+                Map<UUID, Space> simulatedPositions = new HashMap<>();
+
+                List<Player> playersInGame = playerService.getAllPlayersInGame(board);
+
+                for (Player p : playersInGame) {
+                    simulatedPositions.put(p.getId(), getCurrentPositionForBoardElement(p.getId()).getSpace());
+                }
+
                 boolean pushSucceeded = resolvePushChain(
                         board,
                         occupyingPlayer,
                         heading,
                         pushChain,
-                        new HashSet<>()
+                        new HashSet<>(),
+                        simulatedPositions
                 );
 
                 if (!pushSucceeded) {
@@ -343,20 +352,24 @@ public class BoardElementPositionService {
             Player pushed,
             Heading heading,
             List<PushMove> result,
-            Set<UUID> visited
+            Set<UUID> visited,
+            Map<UUID, Space> simulatedPositions
     ) {
+
 
         if (!visited.add(pushed.getId())) {
             return false; // cycle → blocked
         }
 
-        BoardElementPosition pushedPos = getCurrentPositionForBoardElement(pushed.getId());
-        Space from = pushedPos.getSpace();
+//        BoardElementPosition pushedPos = getCurrentPositionForBoardElement(pushed.getId());
+//        Space from = pushedPos.getSpace();
+        Space from = simulatedPositions.get(pushed.getId());
         Space to = getNextSpace(board, from, heading);
 
         // 1. Bounds
         if (to == null) {
             result.add(new PushMove(pushed, from, null)); // null = off board
+            simulatedPositions.put(pushed.getId(), null);
             return true;
         }
 
@@ -367,12 +380,20 @@ public class BoardElementPositionService {
 
 
         // 4. Another player?
-        Player next = findPlayerOnSpace(board, to);
+//        Player next = findPlayerOnSpace(board, to);
+        Player next = simulatedPositions.entrySet().stream()
+                .filter(e -> to.equals(e.getValue()))
+                .map(e -> playerService.getPlayerById(e.getKey()))
+                .findFirst()
+                .orElse(null);
+
         if (next != null) {
-            if (!resolvePushChain(board, next, heading, result, visited)) {
+            if (!resolvePushChain(board, next, heading, result, visited, simulatedPositions)) {
                 return false;
             }
         }
+
+        simulatedPositions.put(pushed.getId(), to);
 
         // 5. This push is valid
         result.add(new PushMove(pushed, from, to));
