@@ -16,12 +16,9 @@ public class GetGameBoard {
     private int width;
     private String boardName;
     private UUID latestRoundId;
-
     private List<SpaceDto> spaces;
+    private Phase roundPhase;
 
-    // NEW FIELD
-//    private Map<Colour, User> colourUsers;
-//    private List<BoardPlayerRepresentationDto> colourUsers;
     private Map<Colour, BoardPlayerRepresentationDto> colourUsers;
 
     public UUID getGameId() {
@@ -103,6 +100,14 @@ public class GetGameBoard {
 
     public void setColourUsers(Map<Colour, BoardPlayerRepresentationDto> colourUsers) {
         this.colourUsers = colourUsers;
+    }
+
+    public Phase getRoundPhase() {
+        return roundPhase;
+    }
+
+    public void setRoundPhase(Phase roundPhase) {
+        this.roundPhase = roundPhase;
     }
 }
 

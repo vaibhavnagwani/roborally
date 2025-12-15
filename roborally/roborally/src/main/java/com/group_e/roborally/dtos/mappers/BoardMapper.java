@@ -23,6 +23,7 @@ public interface BoardMapper {
     @Mapping(target = "latestRoundId", expression = "java(getLatestRoundId(board))")
     @Mapping(target = "spaces", expression = "java(buildBoardCells(board))")
     @Mapping(target = "colourUsers", expression = "java(toColourUsers(board))")
+    @Mapping(target= "roundPhase", expression = "java(getLatestRoundPhase(board))")
     GetGameBoard gameBoardToGetGameBoard(Board board);
 
 
@@ -164,6 +165,15 @@ public interface BoardMapper {
                 : board.getGame().getRounds().stream()
                 .max(Comparator.comparingInt(Round::getRoundNumber))
                 .map(Round::getId)
+                .orElse(null);
+    }
+
+    default Phase getLatestRoundPhase(Board board) {
+        return board.getGame().getRounds() == null || board.getGame().getRounds().isEmpty()
+                ? null
+                : board.getGame().getRounds().stream()
+                .max(Comparator.comparingInt(Round::getRoundNumber))
+                .map(Round::getPhase)
                 .orElse(null);
     }
 
