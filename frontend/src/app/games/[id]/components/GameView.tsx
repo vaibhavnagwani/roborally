@@ -14,7 +14,7 @@ import type { UserSession } from "@/types/api"
 import type { InteractiveEvent } from "@/websocket/types"
 import PhasePanel from "./PhasePanel"
 import styles from "./GameView.module.css"
-import InteractiveChoiceModal from "./InteractiveChoiceModal"
+import InteractiveChoiceArea from "./InteractiveChoiceArea"
 
 type InteractivePayload = InteractiveEvent['payload']
 
@@ -314,8 +314,17 @@ export default function GameView({
         </div>
       )}
 
+      {/* Interactive choice area for the deciding player */}
+      {interactiveRequest && (
+        <InteractiveChoiceArea
+          request={interactiveRequest}
+          submittedRegisters={submittedRegisters}
+          onSubmit={onInteractiveChoiceSubmit}
+        />
+      )}
+
       {/* Register Area */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
+      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards  && !interactiveRequest && (
         <RegisterArea
           activePlayer={activePlayer}
           registerSlots={registerSlots}
@@ -326,19 +335,12 @@ export default function GameView({
       )}
 
       {/* Player Hand */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
+      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && !interactiveRequest && (
         <PlayerHand activePlayer={activePlayer} playerHand={playerHand} registerSlots={registerSlots} />
       )}
 
       {/* Game Ended Modal */}
       <GameEndedModal isVisible={gameEnded} winnerName={winnerName} />
-
-      {/* Interactive choice modal for the deciding player */}
-      <InteractiveChoiceModal
-        request={interactiveRequest}
-        submittedRegisters={submittedRegisters}
-        onSubmit={onInteractiveChoiceSubmit}
-      />
     </div>
   )
 }
