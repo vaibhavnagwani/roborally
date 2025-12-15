@@ -282,13 +282,26 @@ public class BoardElementPositionService {
 
             // Checking for other players in the upcoming position
 
-            var allElementsOnPosition = board.getPositions().stream()
-                    .filter(p -> p.getSpace().equals(nextSpace) && !p.getBoardElement().getId().equals(player.getId()))
-                    .map(BoardElementPosition::getBoardElement)
-                    .toList();
+//            var allElementsOnPosition = board.getPositions().stream()
+//                    .filter(p -> p.getSpace().equals(nextSpace)
+//                            && !p.getBoardElement().getId().equals(player.getId())
+//                            && p.getStep()>= stepNumber)
+//                    .map(BoardElementPosition::getBoardElement)
+//                    .toList();
+//
+//            Player occupyingPlayer = allElementsOnPosition.stream().filter(p-> p instanceof Player)
+//                    .map(p -> (Player) p)
+//                    .findFirst()
+//                    .orElse(null);
 
-            Player occupyingPlayer = allElementsOnPosition.stream().filter(p-> p instanceof Player)
-                    .map(p -> (Player) p)
+
+            Player occupyingPlayer = playerService.getAllPlayersInGame(board).stream()
+                    .filter(p -> {
+                        BoardElementPosition latest =
+                                getCurrentPositionForBoardElement(p.getId());
+                        return latest.getSpace().equals(nextSpace)
+                                && !p.getId().equals(player.getId());
+                    })
                     .findFirst()
                     .orElse(null);
 
