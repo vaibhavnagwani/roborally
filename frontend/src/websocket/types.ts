@@ -63,7 +63,7 @@ export function isLobbyEvent(event: BaseWSEvent): event is LobbyEvent {
 }
 
 export function isGameEvent(event: BaseWSEvent): event is GameEvent {
-  return ['GAME_STATUS_CHANGED', 'PLAYER_JOINED', 'PLAYER_LEFT', 'CHECKPOINT_REACHED', 'PLAYER_FINISHED_PROGRAMMING', 'WINNER_SELECTED'].includes(event.type)
+  return ['GAME_STATUS_CHANGED', 'PLAYER_JOINED', 'PLAYER_LEFT', 'CHECKPOINT_REACHED', 'PLAYER_FINISHED_PROGRAMMING', 'PLAYER_AUTO_PROGRAMMED', 'PROGRAMMING_TIMER_STARTED', 'PROGRAMMING_TIME_EXPIRED', 'WINNER_SELECTED'].includes(event.type)
 }
 
 export function isRoundEvent(event: BaseWSEvent): event is RoundEvent {

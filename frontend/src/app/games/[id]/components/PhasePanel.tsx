@@ -16,7 +16,7 @@ interface PhasePanelProps {
   onStartNextRound: (gameId: string) => void
   onEndGame: () => void
   onReplayMoves: () => void
-  timerRemaining: number | null
+  programmingTimerRemaining: number | null
   timerActive: boolean
 }
 
@@ -32,7 +32,7 @@ export default function PhasePanel({
   onStartNextRound,
   onEndGame,
   onReplayMoves,
-  timerRemaining,
+  programmingTimerRemaining,
   timerActive,
 }: PhasePanelProps) {
   const isHost = user && board && user.user.id === board.ownerId
@@ -89,6 +89,24 @@ export default function PhasePanel({
         </div>
       )}
 
+      {/* Programming Timer */}
+      {isProgramming && isInProgress && programmingTimerRemaining !== null && programmingTimerRemaining > 0 && (
+          <div
+              style={{
+                  padding: "var(--space-3)",
+                  borderRadius: "var(--radius-md)",
+                  background: "rgba(255, 193, 7, 0.12)",
+                  border: "2px solid rgba(255, 193, 7, 0.35)",
+                  textAlign: "center",
+                  fontWeight: 700,
+                  fontSize: "var(--text-lg)",
+                  color: "#facc15",
+              }}
+          >
+              ⏳ Programming ends in {programmingTimerRemaining}s
+          </div>
+      )}
+
       {/* Action Buttons */}
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
         {/* Confirm Cards Button */}
@@ -96,7 +114,10 @@ export default function PhasePanel({
           <button
             className="btn btn-success"
             onClick={onExecute}
-            disabled={!canConfirmCards}
+            disabled={
+              !canConfirmCards ||
+              (programmingTimerRemaining !== null && programmingTimerRemaining <= 0)
+            }
             style={{
               width: "100%",
               fontWeight: 600,

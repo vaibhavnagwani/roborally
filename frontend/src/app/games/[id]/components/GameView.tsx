@@ -37,6 +37,7 @@ interface GameViewProps {
   winnerName: string | null
   currentPhase: string | null
   phaseNotification: string | null
+  programmingTimerRemaining: number | null
 }
 
 export default function GameView({
@@ -62,6 +63,7 @@ export default function GameView({
   winnerName,
   currentPhase,
   phaseNotification,
+  programmingTimerRemaining,
 }: GameViewProps) {
   const playerColors: Record<Colour, string> = {
     BLUE: "var(--color-accent-blue)",
@@ -248,7 +250,7 @@ export default function GameView({
             onStartNextRound={onStartNextRound}
             onEndGame={onEndGame}
             onReplayMoves={onReplayMoves}
-            timerRemaining={null}
+            programmingTimerRemaining={programmingTimerRemaining}
             timerActive={false}
           />
         </div>
