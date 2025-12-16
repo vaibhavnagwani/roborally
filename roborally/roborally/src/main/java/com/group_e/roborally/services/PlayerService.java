@@ -52,7 +52,7 @@ public class PlayerService {
         for (int i = 0; i < numberOfCards; i++) {
             double probability = rand.nextDouble();
 
-            if (probability < 0.60) {
+            if (probability < 0.30) {
                 // 60% chance: pick an interactive card
                 int randomIndex = rand.nextInt(interactiveCommands.size());
                 cards.add(interactiveCommands.get(randomIndex));
