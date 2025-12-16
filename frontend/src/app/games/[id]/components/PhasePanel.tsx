@@ -36,8 +36,11 @@ export default function PhasePanel({
   timerActive,
 }: PhasePanelProps) {
   const isHost = user && board && user.user.id === board.ownerId
-  const isProgramming = phase === "PROGRAMMING"
   const isInProgress = gameStatus === "IN_PROGRESS"
+  
+  // If the game is in progress but phase is not yet known, assume PROGRAMMING as a safe default.
+  const effectivePhase = phase || (isInProgress ? "PROGRAMMING" : null)
+  const isProgramming = effectivePhase === "PROGRAMMING"
   
   const totalSelectedCards = registerSlots.filter(slot => slot !== null).length
   const canConfirmCards = totalSelectedCards > 0 && isProgramming
@@ -55,7 +58,7 @@ export default function PhasePanel({
       </h3>
       
       {/* Phase Display */}
-      {phase && isInProgress ? (
+      {effectivePhase && isInProgress ? (
         <div
           style={{
             padding: "var(--space-3) var(--space-4)",
@@ -72,7 +75,7 @@ export default function PhasePanel({
             color: isProgramming ? "#667eea" : "#764ba2",
           }}
         >
-          {phase}
+          {effectivePhase}
         </div>
       ) : (
         <div
@@ -85,7 +88,7 @@ export default function PhasePanel({
             color: "var(--color-text-secondary)",
           }}
         >
-          {gameStatus === "LOBBY" ? "LOBBY" : "Waiting..."}
+          {gameStatus === "LOBBY" ? "LOBBY" : isInProgress ? "PROGRAMMING" : "Waiting..."}
         </div>
       )}
 
@@ -128,7 +131,7 @@ export default function PhasePanel({
         )}
 
         {/* Start Next Round Button */}
-        {isHost && isInProgress && phase !== "PROGRAMMING" && players.length >= 2 && (
+        {isHost && isInProgress && effectivePhase !== "PROGRAMMING" && players.length >= 2 && (
           <button
             className="btn btn-primary"
             onClick={() => onStartNextRound(gameId)}
@@ -142,7 +145,7 @@ export default function PhasePanel({
         )}
 
         {/* Replay Moves Button */}
-        {phase === "ACTIVATION" && !timerActive && (
+        {effectivePhase === "ACTIVATION" && !timerActive && (
           <button
             className="btn btn-primary"
             onClick={onReplayMoves}
