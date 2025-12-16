@@ -547,9 +547,7 @@ public class BoardElementPositionService {
 
         return boardElementPositionRepo.findAll().stream()
                 .filter(pos -> pos.getBoardElement().getId().equals(boardElementId))
-                .max(Comparator.comparingInt(BoardElementPosition::getRoundNo)
-                        .thenComparingDouble(BoardElementPosition::getStep)
-                        .thenComparing(BoardElementPosition::getId))
+                .max(Comparator.comparing(BoardElementPosition::getId))
                 .orElse(null);
     }
 
