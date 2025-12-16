@@ -112,4 +112,20 @@ public class Round {
     public void addPlayerMat(PlayerMat playerMat) {
         this.playerMats.add(playerMat);
     }
+
+    public Instant getProgrammingEndTime() {
+        return programmingEndTime;
+    }
+
+    public void setProgrammingEndTime(Instant programmingEndTime) {
+        this.programmingEndTime = programmingEndTime;
+    }
+
+    public boolean isTimerStarted() {
+        return timerStarted;
+    }
+
+    public void setTimerStarted(boolean timerStarted) {
+        this.timerStarted = timerStarted;
+    }
 }
