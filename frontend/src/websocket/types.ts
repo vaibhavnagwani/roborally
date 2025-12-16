@@ -38,14 +38,7 @@ export interface LobbyEvent extends BaseWSEvent {
 
 // Game-specific events
 export interface GameEvent extends BaseWSEvent {
-  type:
-    | 'GAME_STATUS_CHANGED'
-    | 'PLAYER_JOINED'
-    | 'PLAYER_LEFT'
-    | 'CHECKPOINT_REACHED'
-    | 'PLAYER_FINISHED_PROGRAMMING'
-    | 'WINNER_SELECTED'
-    | 'INTERACTIVE_CHOICE_REQUEST'
+  type: 'GAME_STATUS_CHANGED' | 'PLAYER_JOINED' | 'PLAYER_LEFT' | 'CHECKPOINT_REACHED' | 'PLAYER_FINISHED_PROGRAMMING' | 'WINNER_SELECTED'
   gameId: string
   payload: unknown
 }
@@ -60,18 +53,6 @@ export interface RoundEvent extends BaseWSEvent {
   }
 }
 
-// Interactive event
-export interface InteractiveEvent extends BaseWSEvent {
-  type: 'INTERACTIVE_CHOICE_REQUEST'
-  gameId: string
-  payload: {
-    playerId: string
-    roundId: string
-    cardIndex: number
-    options: string[]
-    cardType: string
-  }
-}
 // Type guards for event type checking
 export function isGameListEvent(event: BaseWSEvent): event is GameListEvent {
   return ['GAME_CREATED', 'GAME_DELETED', 'GAME_LIST_REFRESH', 'PLAYER_JOINED', 'GAME_STATUS_CHANGED'].includes(event.type)
@@ -82,23 +63,11 @@ export function isLobbyEvent(event: BaseWSEvent): event is LobbyEvent {
 }
 
 export function isGameEvent(event: BaseWSEvent): event is GameEvent {
-  return [
-    'GAME_STATUS_CHANGED',
-    'PLAYER_JOINED',
-    'PLAYER_LEFT',
-    'CHECKPOINT_REACHED',
-    'PLAYER_FINISHED_PROGRAMMING',
-    'WINNER_SELECTED',
-    'INTERACTIVE_CHOICE_REQUEST',
-  ].includes(event.type)
+  return ['GAME_STATUS_CHANGED', 'PLAYER_JOINED', 'PLAYER_LEFT', 'CHECKPOINT_REACHED', 'PLAYER_FINISHED_PROGRAMMING', 'PLAYER_AUTO_PROGRAMMED', 'PROGRAMMING_TIMER_STARTED', 'PROGRAMMING_TIME_EXPIRED', 'WINNER_SELECTED'].includes(event.type)
 }
 
 export function isRoundEvent(event: BaseWSEvent): event is RoundEvent {
   return event.type === 'ROUND_PHASE_CHANGED'
-}
-
-export function isInteractiveEvent(event: BaseWSEvent): event is InteractiveEvent {
-  return event.type === 'INTERACTIVE_CHOICE_REQUEST'
 }
 
 // Legacy interface for backward compatibility
@@ -114,11 +83,4 @@ export interface WSConnection {
   disconnect: () => void
   isConnected: boolean
   subscribeToGame: (gameId: string, callback: (event: WSEvent) => void) => () => void
-  // Optional helper to send interactive choice responses back to the backend
-  sendInteractiveChoiceResponse?: (gameId: string, payload: {
-    playerId: string
-    roundId: string
-    cardIndex: number
-    chosenCommand: string
-  }) => void
 }

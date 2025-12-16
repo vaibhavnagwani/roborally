@@ -137,4 +137,23 @@ public class WSService {
         );
     }
 
+    public void timerStarted(UUID gameId, UUID roundId, int seconds) {
+        publishGameEvent(gameId, "PROGRAMMING_TIMER_STARTED", Map.of(
+                "roundId", roundId.toString(),
+                "seconds", String.valueOf(seconds)
+        ));
+    }
+
+    public void programmingTimeExpired(UUID gameId, UUID roundId) {
+        publishGameEvent(gameId, "PROGRAMMING_TIME_EXPIRED", Map.of(
+                "roundId", roundId.toString()
+        ));
+    }
+
+    public void programmingAutoCompleted(UUID gameId, UUID roundId, UUID playerId) {
+        publishGameEvent(gameId, "PLAYER_AUTO_PROGRAMMED", Map.of(
+                "roundId", roundId.toString(),
+                "playerId", playerId.toString()
+        ));
+    }
 }
