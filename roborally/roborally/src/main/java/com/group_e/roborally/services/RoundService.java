@@ -13,8 +13,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.*;
 import java.util.stream.Collectors;
+import java.util.*;
 
 @Service
 public class RoundService {
@@ -93,35 +93,39 @@ public class RoundService {
         round.addPlayerMat(mat);
     }
 
+    public List<Round> getAllActiveProgrammingRounds() {
+        return roundRepo.findByActiveTrueAndPhase(Phase.PROGRAMMING);
+    }
 
     @Transactional
     public void submitSelectedCards(UUID gameId, UUID playerId, List<Command> selectedCards, List<Command> discardedCards) {
 
         try {
-            playerService.AddPlayerDiscardedCards(playerId, gameId,discardedCards);
-            playerService.AddPlayerDiscardedCards(playerId, gameId,selectedCards);
+            playerService.AddPlayerDiscardedCards(playerId, gameId, discardedCards);
+            playerService.AddPlayerDiscardedCards(playerId, gameId, selectedCards);
         } catch (Exception e) {
             throw new RuntimeException("Failed to discard cards: " + e.getMessage(), e);
         }
 
         Player player = playerService.getPlayerById(playerId);
 
-        if (!player.getBoard().getGame().getId().equals(gameId))
+        if (!player.getBoard().getGame().getId().equals(gameId)) {
             throw new RuntimeException("Player not part of this game");
+        }
 
         Round activeRound = getActiveRound(gameId);
-        if (activeRound == null)
+        if (activeRound == null) {
             throw new RuntimeException("No active round for this game");
+        }
 
         // Set selected cards and mark as submitted
         PlayerMat playerMat = playerMatService.setSelectedCards(playerId, activeRound.getId(), selectedCards);
 
-        if(!activeRound.getPlayerMats().contains(playerMat)){
+        if (!activeRound.getPlayerMats().contains(playerMat)) {
             addMatToRound(activeRound.getId(), playerMat);
         }
 
         var allPlayers = gameService.getAllPlayersInGame(gameId);
-        var allMats = playerMatService.getAllMatsForRound(activeRound);
 
         // Notify via WebSocket that the player has finished programming
         wsService.playerFinishedProgramming(
@@ -129,15 +133,109 @@ public class RoundService {
                 playerId,
                 player.getUser().getNickName());
 
-        // when a player submits, there we create a playerMat and then set
-        // the cards and submitted=true
-        // allMats.size() == allPlayers.size(); we make sure each player has a mat
-        boolean sameCount = allMats.size() == allPlayers.size();
-        boolean everyoneSubmitted = allMats.stream().allMatch(PlayerMat::isSubmitted);
+        long submittedCount = playerMatService.getAllMatsForRound(activeRound)
+                .stream()
+                .filter(PlayerMat::isSubmitted)
+                .count();
 
-        if (sameCount && everyoneSubmitted) {
+        long remaining = allPlayers.size() - submittedCount;
+
+        // Start timer as soon as at least one player has submitted
+        if (submittedCount >= 1 && !activeRound.isTimerStarted()) {
+            activeRound.setTimerStarted(true);
+            activeRound.setProgrammingEndTime(Instant.now().plusSeconds(30));
+            roundRepo.save(activeRound);
+
+            wsService.timerStarted(gameId, activeRound.getId(), 30);
+        }
+
+        // When everyone has submitted, end programming and start activation
+        if (remaining == 0) {
+            activeRound.setProgrammingEndTime(null);
+            activeRound.setTimerStarted(false);
+
             lockAllMats(activeRound.getId());
-            startActivationPhase(gameId, gameService.getAllPlayersInGame(gameId), activeRound);
+            startActivationPhase(gameId, allPlayers, activeRound);
+        }
+    }
+
+    @Transactional
+    public void forceProgrammingEnd(UUID roundId) {
+        Round round = roundRepo.findById(roundId).orElseThrow();
+        if (!round.isTimerStarted()) return;
+
+        UUID gameId = round.getGame().getId();
+
+        round.setTimerStarted(false);
+        round.setProgrammingEndTime(null);
+
+        List<PlayerMat> matsBefore = playerMatService.getAllMatsForRound(round);
+        Set<UUID> alreadySubmitted = matsBefore.stream()
+                .filter(PlayerMat::isSubmitted)
+                .map(m -> m.getPlayer().getId())
+                .collect(Collectors.toSet());
+
+        autoFillAllUnfilledRegisters(round);
+
+        for (Player player : gameService.getAllPlayersInGame(gameId)) {
+            if (!alreadySubmitted.contains(player.getId())) {
+                wsService.programmingAutoCompleted(
+                        gameId,
+                        round.getId(),
+                        player.getId()
+                );
+            }
+        }
+
+        // lock and move on
+        lockAllMats(round.getId());
+        startActivationPhase(
+                round.getGame().getId(),
+                gameService.getAllPlayersInGame(round.getGame().getId()),
+                round
+        );
+    }
+
+    @Transactional
+    public void autoFillAllUnfilledRegisters(Round round) {
+        UUID gameId = round.getGame().getId();
+
+        List<Player> allPlayers = gameService.getAllPlayersInGame(gameId);
+        List<PlayerMat> allMats = playerMatService.getAllMatsForRound(round);
+
+        Map<UUID, PlayerMat> matByPlayer = allMats.stream()
+                .collect(Collectors.toMap(m -> m.getPlayer().getId(), m -> m));
+
+        for (Player player : allPlayers) {
+            PlayerMat mat = matByPlayer.get(player.getId());
+
+            List<Command> existing =
+                    mat != null
+                            ? playerMatService.getSelectedCards(player.getId(), round.getId())
+                            : List.of();
+
+            if (existing.size() == 5) continue;
+
+            int missing = 5 - existing.size();
+            if (missing <= 0) continue;
+
+            List<Command> dealt = playerMatService.getRandomCardsForAPlayer(player.getId(), gameId);
+            if (dealt == null || dealt.isEmpty()) continue;
+
+            Collections.shuffle(dealt);
+            List<Command> filler = new ArrayList<>(dealt.subList(0, Math.min(missing, dealt.size())));
+
+            List<Command> finalSelection = new ArrayList<>(existing);
+            finalSelection.addAll(filler);
+
+            playerService.AddPlayerDiscardedCards(player.getId(), gameId, dealt);
+
+            PlayerMat updated =
+                    playerMatService.setSelectedCards(player.getId(), round.getId(), finalSelection);
+
+            if (!round.getPlayerMats().contains(updated)) {
+                addMatToRound(round.getId(), updated);
+            }
         }
     }
 
@@ -170,6 +268,7 @@ public class RoundService {
 
     }
 
+
     @Transactional
     public void startActivationPhase(UUID gameId, List<Player> allplayersingame, Round activeRound) {
         Game game = gameRepo.findById(gameId)
@@ -178,18 +277,17 @@ public class RoundService {
         Round latestRound = roundRepo.findById(activeRound.getId()).orElseThrow();
         List<PlayerMat> allPlayerMats = playerMatRepo.findByRound_Id(latestRound.getId());
 
-        if (latestRound == null)
-            throw new RuntimeException("No rounds found for game: " + gameId);
-
-        if (!latestRound.isActive())
-            throw new RuntimeException("Latest round is not active");
+        // If the latest round is already inactive, there is nothing to do.
+        if (!latestRound.isActive()) {
+            return;
+        }
 
         updatePhase(latestRound.getId(), Phase.ACTIVATION);
         wsService.roundPhaseChanged(gameId, latestRound.getId(), Phase.ACTIVATION.toString());
 
         List<Player> players = allplayersingame;
 
-        if (allPlayerMats.size() != players.size()){
+        if (allPlayerMats.size() != players.size()) {
             throw new RuntimeException("Player mats do not match");
         }
 
@@ -197,42 +295,32 @@ public class RoundService {
                 ? game.getRounds().get(game.getRounds().size() - 2)
                 : null;
 
-        int stepIndex = 0;
-        int cardIndex = 0;
-
-        Set<UUID> conveyorActivatedThisCard = new HashSet<>();
-
-        while(cardIndex < 5) {
-
-            List<BoardElementPosition> positionsThisStep = new ArrayList<>();
+        for (int cardNumber = 0; cardNumber < 5; cardNumber++) {
             List<UUID> ordered = computePriorityOrder(players, game.getBoard());
             for (UUID playerId : ordered) {
                 PlayerMat mat = allPlayerMats.stream()
                         .filter(pm -> pm.getPlayer().getId().equals(playerId))
                         .findFirst().get();
 
-                Player player = playerService.getPlayerById(playerId);
+                UUID roundIdToUse = latestRound.getId();
+
+                // Use previous round’s position for first step of a new round
+                if (cardNumber == 0 && previousRound != null) {
+                    roundIdToUse = previousRound.getId();
+                }
 
                 BoardElementPosition previousPos =
-                        boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, latestRound.getId());
+                        boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, roundIdToUse);
 
                 BoardElementPosition newPosition =
-                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardIndex, game, previousPos);
+                        boardElementPositionService.executeCardForAPlayerInRound(
+                                mat, latestRound.getId(), cardNumber, game, previousPos);
 
-                positionsThisStep.add(newPosition);
-                System.out.println("Round " +latestRound.getRoundNumber() + ": Player " + player.getName() +  " moved to position " + newPosition.getSpace().x + "x" +newPosition.getSpace().y + " in step " + stepIndex + " for card index " + cardIndex);
+                System.out.println(newPosition);
             }
-
-            List<ConveyorEffect> effects  = boardElementPositionService.activateOccupiedConveyorBelts(positionsThisStep, conveyorActivatedThisCard, cardIndex+1, latestRound.getId());
-
-            cardIndex++;
-
-            conveyorActivatedThisCard.clear();
         }
         endRound(latestRound);
     }
-
-
 
     public Round getRoundById(UUID roundId) {
         return roundRepo.findById(roundId).get();

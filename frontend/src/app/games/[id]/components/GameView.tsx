@@ -45,6 +45,7 @@ interface GameViewProps {
   interactiveRequest: InteractivePayload | null
   interactiveWaitingFor: string | null
   onInteractiveChoiceSubmit: (chosenCommand: string) => void
+  programmingTimerRemaining: number | null
 }
 
 export default function GameView({
@@ -74,6 +75,7 @@ export default function GameView({
   interactiveRequest,
   interactiveWaitingFor,
   onInteractiveChoiceSubmit,
+  programmingTimerRemaining,
 }: GameViewProps) {
   // Prefer an explicit currentPhase (from round events/backend), but fall back to local phase state.
   const effectivePhase = currentPhase || phase || "PROGRAMMING"
@@ -279,7 +281,7 @@ export default function GameView({
             onStartNextRound={onStartNextRound}
             onEndGame={onEndGame}
             onReplayMoves={onReplayMoves}
-            timerRemaining={null}
+            programmingTimerRemaining={programmingTimerRemaining}
             timerActive={false}
           />
         </div>

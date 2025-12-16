@@ -101,6 +101,8 @@ export function isGameEvent(event: BaseWSEvent): event is GameEvent {
     'PLAYER_FINISHED_PROGRAMMING',
     'WINNER_SELECTED',
     'INTERACTIVE_CHOICE_REQUEST',
+    'PROGRAMMING_TIMER_STARTED', 
+    'PROGRAMMING_TIME_EXPIRED'
   ].includes(event.type)
 }
 
