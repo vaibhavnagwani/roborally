@@ -148,8 +148,11 @@ public class RoundService {
         double ay = antenna.getY();
         return players.stream()
                 .sorted((p1, p2) -> {
-                    BoardElementPosition pos1 = boardElementPositionService.getCurrentPositionForBoardElement(p1.getId());
-                    BoardElementPosition pos2 = boardElementPositionService.getCurrentPositionForBoardElement(p2.getId());
+//                    BoardElementPosition pos1 = boardElementPositionService.getCurrentPositionForBoardElement(p1.getId());
+//                    BoardElementPosition pos2 = boardElementPositionService.getCurrentPositionForBoardElement(p2.getId());
+
+                    BoardElementPosition pos1 = boardElementPositionService.getBoardElementPositionForASpecificRound(p1.getId(), null);
+                    BoardElementPosition pos2 = boardElementPositionService.getBoardElementPositionForASpecificRound(p2.getId(), null);
 
                     Space s1 = pos1.getSpace();
                     Space s2 = pos2.getSpace();

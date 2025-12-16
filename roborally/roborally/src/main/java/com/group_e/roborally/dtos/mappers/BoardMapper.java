@@ -47,7 +47,8 @@ public interface BoardMapper {
                         (oldPos, newPos) -> {
                             if (newPos.getRoundNo() > oldPos.getRoundNo()) return newPos;
                             if (newPos.getRoundNo() < oldPos.getRoundNo()) return oldPos;
-                            return newPos.getStep() >= oldPos.getStep() ? newPos : oldPos;
+//                            return newPos.getStep() >= oldPos.getStep() ? newPos : oldPos;
+                            return newPos.getId() >= oldPos.getId() ? newPos : oldPos;
                         }
                 );
             } else {

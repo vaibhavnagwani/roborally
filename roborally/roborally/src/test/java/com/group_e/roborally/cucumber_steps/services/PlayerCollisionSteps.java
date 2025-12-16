@@ -3,6 +3,7 @@ package com.group_e.roborally.cucumber_steps.services;
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.MovementRepo;
 import com.group_e.roborally.services.*;
+import io.cucumber.java.After;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -154,4 +155,44 @@ public class PlayerCollisionSteps {
         roundService.submitSelectedCards(game.getId(), hostPLayer.getId(), hostCommands, List.of());
         roundService.submitSelectedCards(game.getId(), guestPLayer.getId(), guestCommands, List.of());
     }
+
+    @After
+    public void cleanup() {
+        if (game != null) {
+            gameService.deleteGame(game);
+        }
+        if(host != null){
+            userService.removeUser(host);
+        }
+        if(guest != null){
+            userService.removeUser(guest);
+        }
+        host = null;
+        guest = null;
+        game = null;
+    }
+
+    @When("the host player moves {string} once, the guest player moves {string} twice, the host player moves three times, the guest player moves once,the host player moves once, the guest player moves twice,the host player moves three times, the guest player moves three times, the host player moves twice, the guest player moves twice,")
+    public void theHostPlayerMovesOnceTheGuestPlayerMovesTwiceTheHostPlayerMovesThreeTimesTheGuestPlayerMovesOnceTheHostPlayerMovesOnceTheGuestPlayerMovesTwiceTheHostPlayerMovesThreeTimesTheGuestPlayerMovesThreeTimesTheHostPlayerMovesTwiceTheGuestPlayerMovesTwice(String arg0, String arg1) {
+
+        Heading hostHeading = Heading.valueOf(arg0);
+        Heading guestHeading = Heading.valueOf(arg1);
+
+        ((Player) hostPLayer).setHeading(hostHeading);
+        playerService.setPlayerHeading(hostHeading, hostPLayer.getId());
+
+        ((Player) guestPLayer).setHeading(guestHeading);
+        playerService.setPlayerHeading(guestHeading, guestPLayer.getId());
+
+        List<Command> hostCommands = List.of(Command.FORWARD, Command.FF_FORWARD, Command.FORWARD, Command.FF_FORWARD, Command.FAST_FORWARD);// this is needed for the rotating conv belts
+
+        List<Command> guestCommands = List.of(Command.FAST_FORWARD, Command.FORWARD, Command.FAST_FORWARD, Command.FF_FORWARD, Command.FAST_FORWARD);// this is needed for the rotating conv belts
+
+//        List<Command> hostCommands = List.of(Command.FORWARD, Command.FF_FORWARD);// this is needed for the rotating conv belts
+//
+//        List<Command> guestCommands = List.of(Command.FAST_FORWARD, Command.FORWARD);// this is needed for the rotating conv belts
+
+
+        roundService.submitSelectedCards(game.getId(), hostPLayer.getId(), hostCommands, List.of());
+        roundService.submitSelectedCards(game.getId(), guestPLayer.getId(), guestCommands, List.of());}
 }
