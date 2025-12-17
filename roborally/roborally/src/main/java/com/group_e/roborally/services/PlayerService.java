@@ -1,14 +1,25 @@
 package com.group_e.roborally.services;
 
-import com.group_e.roborally.model.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.List;
+import java.util.Optional;
+import java.util.Random;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.group_e.roborally.model.Board;
+import com.group_e.roborally.model.Command;
+import com.group_e.roborally.model.Game;
+import com.group_e.roborally.model.Heading;
+import com.group_e.roborally.model.Player;
+import com.group_e.roborally.model.PlayerDeck;
 import com.group_e.roborally.repositories.GameRepo;
 import com.group_e.roborally.repositories.PlayerDeckRepo;
 import com.group_e.roborally.repositories.PlayerRepo;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.*;
 
 @Service
 public class PlayerService {
@@ -48,16 +59,16 @@ public class PlayerService {
                 .filter(cmd -> !cmd.isInteractive())
                 .toList();
 
-        // Generate 20 random cards with 60% chance for interactive cards
+        // Generate 20 random cards with 20% chance for interactive cards
         for (int i = 0; i < numberOfCards; i++) {
             double probability = rand.nextDouble();
 
-            if (probability < 0.30) {
-                // 60% chance: pick an interactive card
+            if (probability < 0.20) {
+                // 20% chance: pick an interactive card
                 int randomIndex = rand.nextInt(interactiveCommands.size());
                 cards.add(interactiveCommands.get(randomIndex));
             } else {
-                // 40% chance: pick a regular card
+                // 80% chance: pick a regular card
                 int randomIndex = rand.nextInt(regularCommands.size());
                 cards.add(regularCommands.get(randomIndex));
             }
