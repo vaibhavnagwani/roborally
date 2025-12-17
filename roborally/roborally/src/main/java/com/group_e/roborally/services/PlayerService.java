@@ -1,25 +1,14 @@
 package com.group_e.roborally.services;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
-import java.util.Random;
-import java.util.UUID;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
-import com.group_e.roborally.model.Board;
-import com.group_e.roborally.model.Command;
-import com.group_e.roborally.model.Game;
-import com.group_e.roborally.model.Heading;
-import com.group_e.roborally.model.Player;
-import com.group_e.roborally.model.PlayerDeck;
+import com.group_e.roborally.model.*;
 import com.group_e.roborally.repositories.GameRepo;
 import com.group_e.roborally.repositories.PlayerDeckRepo;
 import com.group_e.roborally.repositories.PlayerRepo;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
 
 @Service
 public class PlayerService {
