@@ -59,7 +59,10 @@ class CardServiceImplementation implements CardService {
           TURN_LEFT: 'LEFT',
           U_TURN: 'U_TURN',         // server supports U_TURN
           BACK_UP: 'MOVE_BACKWARD',
-          AGAIN: 'AGAIN'            // server supports AGAIN
+          AGAIN: 'AGAIN',           // server supports AGAIN
+          // Interactive cards are sent as INTERACTIVE so the backend can ask for a choice
+          INTERACTIVE: 'INTERACTIVE',
+          INTERACTIVE_L_R_UTURN: 'INTERACTIVE_L_R_UTURN',
         }
 
         // Convert selected cards -> server enum strings (ordered by register)

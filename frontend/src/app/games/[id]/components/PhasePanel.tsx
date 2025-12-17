@@ -16,7 +16,7 @@ interface PhasePanelProps {
   onStartNextRound: (gameId: string) => void
   onEndGame: () => void
   onReplayMoves: () => void
-  timerRemaining: number | null
+  programmingTimerRemaining: number | null
   timerActive: boolean
 }
 
@@ -32,12 +32,15 @@ export default function PhasePanel({
   onStartNextRound,
   onEndGame,
   onReplayMoves,
-  timerRemaining,
+  programmingTimerRemaining,
   timerActive,
 }: PhasePanelProps) {
   const isHost = user && board && user.user.id === board.ownerId
-  const isProgramming = phase === "PROGRAMMING"
   const isInProgress = gameStatus === "IN_PROGRESS"
+  
+  // If the game is in progress but phase is not yet known, assume PROGRAMMING as a safe default.
+  const effectivePhase = phase || (isInProgress ? "PROGRAMMING" : null)
+  const isProgramming = effectivePhase === "PROGRAMMING"
   
   const totalSelectedCards = registerSlots.filter(slot => slot !== null).length
   const canConfirmCards = totalSelectedCards > 0 && isProgramming
@@ -55,7 +58,7 @@ export default function PhasePanel({
       </h3>
       
       {/* Phase Display */}
-      {phase && isInProgress ? (
+      {effectivePhase && isInProgress ? (
         <div
           style={{
             padding: "var(--space-3) var(--space-4)",
@@ -72,7 +75,7 @@ export default function PhasePanel({
             color: isProgramming ? "#667eea" : "#764ba2",
           }}
         >
-          {phase}
+          {effectivePhase}
         </div>
       ) : (
         <div
@@ -85,8 +88,26 @@ export default function PhasePanel({
             color: "var(--color-text-secondary)",
           }}
         >
-          {gameStatus === "LOBBY" ? "LOBBY" : "Waiting..."}
+          {gameStatus === "LOBBY" ? "LOBBY" : isInProgress ? "PROGRAMMING" : "Waiting..."}
         </div>
+      )}
+
+      {/* Programming Timer */}
+      {isProgramming && isInProgress && programmingTimerRemaining !== null && programmingTimerRemaining > 0 && (
+          <div
+              style={{
+                  padding: "var(--space-3)",
+                  borderRadius: "var(--radius-md)",
+                  background: "rgba(255, 193, 7, 0.12)",
+                  border: "2px solid rgba(255, 193, 7, 0.35)",
+                  textAlign: "center",
+                  fontWeight: 700,
+                  fontSize: "var(--text-lg)",
+                  color: "#facc15",
+              }}
+          >
+              ⏳ Programming ends in {programmingTimerRemaining}s
+          </div>
       )}
 
       {/* Action Buttons */}
@@ -96,7 +117,10 @@ export default function PhasePanel({
           <button
             className="btn btn-success"
             onClick={onExecute}
-            disabled={!canConfirmCards}
+            disabled={
+              !canConfirmCards ||
+              (programmingTimerRemaining !== null && programmingTimerRemaining <= 0)
+            }
             style={{
               width: "100%",
               fontWeight: 600,
@@ -107,7 +131,7 @@ export default function PhasePanel({
         )}
 
         {/* Start Next Round Button */}
-        {isHost && isInProgress && phase !== "PROGRAMMING" && players.length >= 2 && (
+        {isHost && isInProgress && effectivePhase !== "PROGRAMMING" && players.length >= 2 && (
           <button
             className="btn btn-primary"
             onClick={() => onStartNextRound(gameId)}
@@ -121,7 +145,7 @@ export default function PhasePanel({
         )}
 
         {/* Replay Moves Button */}
-        {phase === "ACTIVATION" && !timerActive && (
+        {effectivePhase === "ACTIVATION" && !timerActive && (
           <button
             className="btn btn-primary"
             onClick={onReplayMoves}
