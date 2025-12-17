@@ -64,7 +64,7 @@ public class WSService {
     }
 
     public void checkpointReached(UUID gameId, UUID playerId, String playerName, String playerColour,
-            int checkpointNumber) {
+                                  int checkpointNumber) {
         publishGameEvent(gameId, "CHECKPOINT_REACHED", Map.of(
                 "playerId", playerId.toString(),
                 "playerName", playerName,
@@ -96,7 +96,7 @@ public class WSService {
     }
 
     public void playerJoinedGame(UUID gameId, UUID userId, String username, String colour, int currentPlayerCount,
-            int maxPlayers) {
+                                 int maxPlayers) {
         PlayerJoinedEvent event = new PlayerJoinedEvent(
                 "PLAYER_JOINED",
                 gameId,
@@ -120,12 +120,39 @@ public class WSService {
                 "playerId", playerId.toString(),
                 "userName", userName));
     }
-
     public void sendInteractiveChoiceRequest(InteractiveChoiceRequest request) {
-        msg.convertAndSend(
-                "/topic/game/" + request.getGameId() + "/interactive-choice",
-                request
+        publishGameEvent(
+                request.getGameId(),
+                "INTERACTIVE_CHOICE_REQUEST",
+                Map.of(
+                        "gameId", request.getGameId().toString(),
+                        "playerId", request.getPlayerId().toString(),
+                        "roundId", request.getRoundId().toString(),
+                        "cardIndex", request.getCardIndex(),
+                        "options", request.getOptions(),
+                        "cardType", request.getCardType(),
+                        "currentPlayerPositions", request.getCurrentPlayerPositions()
+                )
         );
     }
 
+    public void timerStarted(UUID gameId, UUID roundId, int seconds) {
+        publishGameEvent(gameId, "PROGRAMMING_TIMER_STARTED", Map.of(
+                "roundId", roundId.toString(),
+                "seconds", String.valueOf(seconds)
+        ));
+    }
+
+    public void programmingTimeExpired(UUID gameId, UUID roundId) {
+        publishGameEvent(gameId, "PROGRAMMING_TIME_EXPIRED", Map.of(
+                "roundId", roundId.toString()
+        ));
+    }
+
+    public void programmingAutoCompleted(UUID gameId, UUID roundId, UUID playerId) {
+        publishGameEvent(gameId, "PLAYER_AUTO_PROGRAMMED", Map.of(
+                "roundId", roundId.toString(),
+                "playerId", playerId.toString()
+        ));
+    }
 }

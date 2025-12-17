@@ -11,8 +11,12 @@ import {
 } from "./"
 import type { HandCard } from "@/services/cardService"
 import type { UserSession } from "@/types/api"
+import type { InteractiveEvent } from "@/websocket/types"
 import PhasePanel from "./PhasePanel"
 import styles from "./GameView.module.css"
+import InteractiveChoiceArea from "./InteractiveChoiceArea"
+
+type InteractivePayload = InteractiveEvent['payload']
 
 interface GameViewProps {
   board: Board
@@ -20,6 +24,7 @@ interface GameViewProps {
   activePlayer: BoardPlayer | null
   playerHand: HandCard[]
   registerSlots: (HandCard | null)[]
+  submittedRegisters: (HandCard | null)[]
   displayCards: boolean
   playerCards: Record<string, (HandCard | null | 'FELL')[]>
   user: UserSession | null
@@ -37,6 +42,10 @@ interface GameViewProps {
   winnerName: string | null
   currentPhase: string | null
   phaseNotification: string | null
+  interactiveRequest: InteractivePayload | null
+  interactiveWaitingFor: string | null
+  onInteractiveChoiceSubmit: (chosenCommand: string) => void
+  programmingTimerRemaining: number | null
 }
 
 export default function GameView({
@@ -45,6 +54,7 @@ export default function GameView({
   activePlayer,
   playerHand,
   registerSlots,
+  submittedRegisters,
   displayCards,
   playerCards,
   user,
@@ -62,7 +72,13 @@ export default function GameView({
   winnerName,
   currentPhase,
   phaseNotification,
+  interactiveRequest,
+  interactiveWaitingFor,
+  onInteractiveChoiceSubmit,
+  programmingTimerRemaining,
 }: GameViewProps) {
+  // Prefer an explicit currentPhase (from round events/backend), but fall back to local phase state.
+  const effectivePhase = currentPhase || phase || "PROGRAMMING"
   const playerColors: Record<Colour, string> = {
     BLUE: "var(--color-accent-blue)",
     GREEN: "var(--color-accent-green)",
@@ -95,7 +111,24 @@ export default function GameView({
       <PhaseNotification message={phaseNotification} />
 
       {/* Phase Indicator */}
-      <PhaseIndicator phase={currentPhase} gameStatus={board.status} />
+      <PhaseIndicator phase={effectivePhase} gameStatus={board.status} />
+
+      {/* Waiting banner for other players during interactive choice */}
+      {interactiveWaitingFor && (
+        <div
+          style={{
+            margin: "1rem 0",
+            padding: "0.75rem 1rem",
+            borderRadius: "6px",
+            background: "rgba(0,0,0,0.04)",
+            textAlign: "center",
+            fontSize: "var(--text-lg)",
+            fontWeight: 600,
+          }}
+        >
+          Waiting for {interactiveWaitingFor} to pick an interactive card...
+        </div>
+      )}
 
       {/* Players list */}
       <div style={{ margin: "1rem 0" }}>
@@ -237,7 +270,7 @@ export default function GameView({
 
         <div className={styles.phasePanel}>
           <PhasePanel
-            phase={currentPhase}
+            phase={effectivePhase}
             gameStatus={board.status}
             board={board}
             user={user}
@@ -248,7 +281,7 @@ export default function GameView({
             onStartNextRound={onStartNextRound}
             onEndGame={onEndGame}
             onReplayMoves={onReplayMoves}
-            timerRemaining={null}
+            programmingTimerRemaining={programmingTimerRemaining}
             timerActive={false}
           />
         </div>
@@ -283,8 +316,17 @@ export default function GameView({
         </div>
       )}
 
+      {/* Interactive choice area for the deciding player */}
+      {interactiveRequest && (
+        <InteractiveChoiceArea
+          request={interactiveRequest}
+          submittedRegisters={submittedRegisters}
+          onSubmit={onInteractiveChoiceSubmit}
+        />
+      )}
+
       {/* Register Area */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
+      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards  && !interactiveRequest && (
         <RegisterArea
           activePlayer={activePlayer}
           registerSlots={registerSlots}
@@ -295,7 +337,7 @@ export default function GameView({
       )}
 
       {/* Player Hand */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && (
+      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && !interactiveRequest && (
         <PlayerHand activePlayer={activePlayer} playerHand={playerHand} registerSlots={registerSlots} />
       )}
 

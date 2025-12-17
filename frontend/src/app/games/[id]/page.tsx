@@ -8,11 +8,12 @@ import { getSession } from "@/services/auth"
 import type { UserSession } from "@/types/api"
 import { useRouter, useParams, useSearchParams } from "next/navigation"
 import { boardService } from "@/services/boardService"
-import { Board, BoardPlayer } from "@/types/api"
-import { wsClient } from "@/websocket/client"
+import { Board, BoardPlayer, Direction, BoardElement } from "@/types/api"
 import { gameService } from "@/services/gameService"
 import { roundService } from "@/services/roundService"
 import { useRoundEvents, useLobbyEvents, useGameEvents } from "@/websocket/hooks"
+import { isInteractiveEvent, type InteractiveEvent } from "@/websocket/types"
+import { wsClient } from "@/websocket/client"
 import { getReturnUrl, clearReturnUrl } from "@/services/returnUrlService"
 import NotificationToast from "@/components/NotificationToast"
 import { movementService, StructuredPlayerMovement } from "@/services/movementService"
@@ -34,11 +35,15 @@ export default function Gamify() {
   const [playerHand, setPlayerHand] = useState<HandCard[]>([])
   const [playerCards, setPlayerCards] = useState<Record<string, (HandCard | null | 'FELL')[]>>({})
   const [registerSlots, setRegisterSlots] = useState<(HandCard | null)[]>([null, null, null, null, null])
+  const [submittedRegisters, setSubmittedRegisters] = useState<(HandCard | null)[]>([null, null, null, null, null])
   const [isProgrammingLocked, setProgrammingLocked] = useState(false)
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
   const [gameEnded, setGameEnded] = useState(false)
   const [currentPhase, setCurrentPhase] = useState<string | null>(null)
   const [phaseNotification, setPhaseNotification] = useState<string | null>(null)
+  const [currentRoundId, setCurrentRoundId] = useState<string | null>(null)
+  const [programmingTimerRemaining, setProgrammingTimerRemaining] = useState<number | null>(null)
+  const [programmingTimerActive, setProgrammingTimerActive] = useState(false)
 
   const [winnerName, setWinnerName] = useState<string | null>(null)
 
@@ -46,6 +51,10 @@ export default function Gamify() {
 
   const [hasAttemptedAutoJoin, setHasAttemptedAutoJoin] = useState(false)
   const router = useRouter()
+
+  // Interactive card WS state
+  const [interactiveRequest, setInteractiveRequest] = useState<InteractiveEvent['payload'] | null>(null)
+  const [interactiveWaitingFor, setInteractiveWaitingFor] = useState<string | null>(null)
 
   // Narrower helper for WebSocket payloads used on this page
   function hasStatusPayload(p: unknown): p is { status: string } {
@@ -56,7 +65,7 @@ export default function Gamify() {
     setNotification({ message, type })
   }, [])
 
-  // WebSocket connexion
+  // Ensure WebSocket connection for this page (for direct navigation)
   useEffect(() => {
     wsClient.connect()
     return () => {
@@ -71,7 +80,7 @@ export default function Gamify() {
   }, [board])
 
   // Subscribe to game events (status changes, etc.)
-  useGameEvents(routeGameId, (event) => {
+  useGameEvents(routeGameId, async (event) => {
     console.log(`📡 Game Event for ${routeGameId}:`, event)
 
     if (event.type === "GAME_STATUS_CHANGED" && hasStatusPayload(event.payload)) {
@@ -104,6 +113,91 @@ export default function Gamify() {
       setGameEnded(true)
       // Show a persistent success notification for the winner
       showNotification(`🏆 WINNER: ${winners} 🏆`, 'success')
+    } else if (isInteractiveEvent(event as unknown as InteractiveEvent)) {
+      // Interactive choice request coming from backend
+      const interactiveEvent = event as unknown as InteractiveEvent
+
+      // Waiting for 4s because the activation ws has been triggered before and it waits for 3s
+      await new Promise((resolve) => setTimeout(resolve, 4000))
+
+      // Update board and players with current player positions
+      if (interactiveEvent.payload.currentPlayerPositions && interactiveEvent.payload.currentPlayerPositions.length > 0) {
+        const currentPositions = interactiveEvent.payload.currentPlayerPositions
+
+        // Update board spaces with new player positions
+        setBoard((prevBoard) => {
+          if (!prevBoard || !prevBoard.spaces) return prevBoard
+
+          const newSpaces = [...prevBoard.spaces]
+
+          // Remove all players from current spaces
+          newSpaces.forEach(space => {
+            space.elements = space.elements.filter(el => el.type !== 'player')
+          })
+
+          // Add players to their new positions
+          currentPositions.forEach(pos => {
+            const spaceIndex = newSpaces.findIndex(s => s.x === pos.x && s.y === pos.y)
+            if (spaceIndex !== -1) {
+              const playerElement: BoardElement = {
+                id: pos.playerId,
+                type: 'player',
+                userId: pos.playerId,
+                heading: pos.heading,
+                name: pos.playerName,
+              }
+              newSpaces[spaceIndex].elements.push(playerElement)
+            }
+          })
+
+          return { ...prevBoard, spaces: newSpaces }
+        })
+
+        // Update players state with new headings
+        setPlayers((prevPlayers) => {
+          return prevPlayers.map(player => {
+            const position = currentPositions.find(pos => pos.playerId === player.id)
+            if (position) {
+              return { ...player, heading: position.heading as Direction }
+            }
+            return player
+          })
+        })
+      }
+
+      // Determine which board player this is for
+      const targetPlayer = players.find(p => p.id === interactiveEvent.payload.playerId)
+
+      // If this client controls that robot, open the choice modal
+      if (activePlayer && activePlayer.id === interactiveEvent.payload.playerId) {
+        setInteractiveRequest(interactiveEvent.payload)
+        setInteractiveWaitingFor(null)
+        showNotification("You need to choose how your interactive card should behave.", "info")
+      } else {
+        // Some other player must decide; show waiting banner + toast
+        const displayName = targetPlayer?.name ?? 'another player'
+        setInteractiveRequest(null)
+        setInteractiveWaitingFor(displayName)
+        showNotification(`Waiting for ${displayName} to pick an interactive card...`, "info")
+      }
+    }
+
+    if (event.type === "PROGRAMMING_TIMER_STARTED") {
+        const payload = event.payload as { roundId: string; seconds: string }
+
+        setProgrammingTimerRemaining(Number(payload.seconds))
+        setProgrammingTimerActive(true)
+    } else if (event.type === "PROGRAMMING_TIME_EXPIRED") {
+        setProgrammingTimerRemaining(0)
+        setProgrammingTimerActive(false)
+    } else if (event.type === "PLAYER_AUTO_PROGRAMMED") {
+        const payload = event.payload as { playerId: string }
+
+        if (payload.playerId === activePlayer?.id) {
+            setDisplayCards(false)
+            setRegisterSlots([null, null, null, null, null])
+            setProgrammingLocked(false)
+        }
     }
 
     // Handle explicit game ended event
@@ -139,6 +233,12 @@ export default function Gamify() {
       setBoard(data)
       setPlayers(playersFromBoard)
 
+      // Keep phase in sync with backend when refreshing board data
+      if (data.phase) {
+        setPhase(data.phase)
+        setCurrentPhase(data.phase)
+      }
+
       // Update active player if current user is still in the game
       if (user) {
         const player = playersFromBoard.find((p) => p.user?.id === user.user.id)
@@ -169,7 +269,19 @@ export default function Gamify() {
     }
   }
 
-  // Subscribe to lobby events - centralized in page.tsx
+    useEffect(() => {
+        if (!programmingTimerActive || programmingTimerRemaining === null) return
+
+        const id = setInterval(() => {
+            setProgrammingTimerRemaining((prev: number | null) =>
+                prev !== null ? Math.max(prev - 1, 0) : prev
+            )
+        }, 1000)
+
+        return () => clearInterval(id)
+    }, [programmingTimerActive])
+
+    // Subscribe to lobby events - centralized in page.tsx
   useLobbyEvents(routeGameId, handleLobbyEvent)
 
   // Use the useRoundEvents hook for round phase changes
@@ -177,11 +289,13 @@ export default function Gamify() {
     console.log(`📡 Round Event for game ${routeGameId}:`, event)
 
     if (event.type === "ROUND_PHASE_CHANGED") {
-      // Update current phase
-      setCurrentPhase(event.payload.phase)
+      const phase = event.payload.phase
 
-      // Display notification based on phase
-      if (event.payload.phase === "PROGRAMMING") {
+      // Update current phase
+      setCurrentPhase(phase)
+
+      // Display notification and handle UI based on phase
+      if (phase === "PROGRAMMING") {
         const boardCopy: Board = JSON.parse(JSON.stringify(board))
         setRoundBoard({ ...boardCopy, status: "IN_PROGRESS" })
         setRoundPlayers([...players])
@@ -194,9 +308,14 @@ export default function Gamify() {
 
         setPlayerCards(newPlayerCards)
         setPhase("PROGRAMMING")
-      } else if (event.payload.phase === "ACTIVATION") {
+        // Reset local programming timer when entering programming;
+        // it will be (re)started by PROGRAMMING_TIMER_STARTED events.
+        setProgrammingTimerRemaining(30)
+        setProgrammingTimerActive(false)
+      } else if (phase === "ACTIVATION") {
         setPhaseNotification("Activation Phase - Watch your robot move!")
         setPhase("ACTIVATION")
+        setInteractiveWaitingFor(null)
 
         try {
           // wait 3 seconds before proceeding (so animations/updates can settle)
@@ -206,6 +325,14 @@ export default function Gamify() {
         } catch (err) {
           console.error("Failed to fetch board on ACTIVATION phase", err)
         }
+      }
+
+      // Whenever we leave the programming phase, make sure the local timer is stopped
+      if (phase !== "PROGRAMMING") {
+        setDisplayCards(false)
+        setRegisterSlots([null, null, null, null, null])
+        setProgrammingTimerRemaining(null)
+        setProgrammingTimerActive(false)
       }
     }
   })
@@ -443,6 +570,14 @@ export default function Gamify() {
         setBoard(data)
         setRoundBoard(data)
 
+        // Initialize phase state from backend so refreshes get the correct phase
+        if (data.phase) {
+          setPhase(data.phase)
+          setCurrentPhase(data.phase)
+        } else if (data.status === "IN_PROGRESS") {
+          // Fallback: Do nothing
+        }
+
         // Check if game is finished and user is not the host
         if (data.status === "FINISHED" && user && user.user.id !== data.ownerId) {
           setGameEnded(true)
@@ -500,6 +635,15 @@ export default function Gamify() {
   }, [routeGameId, router, user])
 
   const handleExecute = async () => {
+
+    if (!activePlayer) return
+
+    // Avoid submitting if the programming timer has already expired
+    if (programmingTimerRemaining !== null && programmingTimerRemaining <= 0) {
+      console.warn('Programming phase has ended; ignoring submit')
+      return
+    }
+
     const selectedCards = registerSlots.filter((slot) => slot !== null)
     for (const sel of selectedCards) {
       for (const card of playerHand) {
@@ -530,6 +674,23 @@ export default function Gamify() {
             break
           }
         }
+      }
+    }
+
+    // Snapshot submitted registers for later interactive decisions
+    const submitted: (HandCard | null)[] = [null, null, null, null, null]
+    for (const card of playerHand) {
+      if (card.selected && card.register && card.register >= 1 && card.register <= 5) {
+        submitted[card.register - 1] = { ...card }
+      }
+    }
+    setSubmittedRegisters(submitted)
+    if (typeof window !== "undefined") {
+      const key = `submitted-registers-${routeGameId}-${activePlayer.id}`
+      try {
+        sessionStorage.setItem(key, JSON.stringify(submitted))
+      } catch {
+        // best-effort only
       }
     }
 
@@ -653,6 +814,41 @@ export default function Gamify() {
     }
   }
 
+  const handleInteractiveChoiceSubmit = (chosenCommand: string) => {
+    if (!interactiveRequest || !activePlayer) return
+
+    wsClient.sendInteractiveChoiceResponse?.(routeGameId, {
+      playerId: activePlayer.id,
+      roundId: interactiveRequest.roundId,
+      cardIndex: interactiveRequest.cardIndex,
+      chosenCommand,
+    })
+
+    setInteractiveRequest(null)
+    setInteractiveWaitingFor(null)
+  }
+
+  // Restore submitted registers snapshot from sessionStorage (e.g. after refresh)
+  useEffect(() => {
+    if (!activePlayer) return
+    if (typeof window === "undefined") return
+
+    const key = `submitted-registers-${routeGameId}-${activePlayer.id}`
+    const stored = sessionStorage.getItem(key)
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored) as (HandCard | null)[]
+        if (Array.isArray(parsed) && parsed.length === 5) {
+          setSubmittedRegisters(parsed)
+        }
+      } catch {
+        // ignore corrupted data
+      }
+    } else {
+      setSubmittedRegisters([null, null, null, null, null])
+    }
+  }, [activePlayer, routeGameId])
+
   if (loading) {
     return (
       <div
@@ -710,6 +906,7 @@ export default function Gamify() {
           activePlayer={activePlayer}
           playerHand={playerHand}
           registerSlots={registerSlots}
+          submittedRegisters={submittedRegisters}
           displayCards={displayCards}
           playerCards={playerCards}
           user={user ?? null}
@@ -727,6 +924,10 @@ export default function Gamify() {
           winnerName={winnerName}
           currentPhase={currentPhase}
           phaseNotification={phaseNotification}
+          interactiveRequest={interactiveRequest}
+          interactiveWaitingFor={interactiveWaitingFor}
+          onInteractiveChoiceSubmit={handleInteractiveChoiceSubmit}
+          programmingTimerRemaining={programmingTimerRemaining}
         />
       )}
     </>
