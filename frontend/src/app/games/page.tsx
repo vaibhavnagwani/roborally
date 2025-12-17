@@ -64,6 +64,9 @@ export default function AllGamesPage() {
     })
   }, [games])
 
+  /*
+  Author: Nathan Ferreira, s243231
+  */
   // WebSocket connection (once)
   useEffect(() => {
     wsClient.connect()
