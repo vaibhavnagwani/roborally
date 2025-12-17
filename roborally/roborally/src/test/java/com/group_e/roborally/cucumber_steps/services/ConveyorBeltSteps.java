@@ -39,8 +39,6 @@ public class ConveyorBeltSteps {
     Board board;
     BoardElement hostPLayer;
     BoardElement guestPLayer;
-    BoardElement energyCube;
-    Space randomSouthConveyorBeltSpace;
     UUID hostPlayerId;
 
     BoardElementPosition previousPlayerPosition;

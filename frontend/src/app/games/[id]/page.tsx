@@ -237,8 +237,8 @@ export default function Gamify() {
 
       for (const s of spaces) {
         const els = Array.isArray(s.elements) ? s.elements : []
-        const player = els.find(e => e.type === 'player')
-        if (player) {
+        const playerElements = els.filter(e => e.type === 'player')
+        for (const player of playerElements) {
           const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
           if (gp) {
             const direction = player.heading ?? 'SOUTH'
@@ -370,7 +370,7 @@ export default function Gamify() {
       const clientCommand = serverToClientMap[command] || command
       const card = getCardByType(clientCommand)
       // Update playerCards for visual representation
-      if (card && stepNumber >= 1 && stepNumber <= 5) {
+      if (card && stepNumber % 1 === 0 && stepNumber >= 1 && stepNumber <= 5) {
         newPlayerCards[playerId][stepNumber - 1] = { ...card, selected: true, id: '' }
       }
 
@@ -444,21 +444,22 @@ export default function Gamify() {
     // Execute movements step by step
     let simultaneousMoves: StructuredPlayerMovement[] = []
     for (const move of moves) {
-      // If we reach a new step number, execute accumulated simultaneous moves
-      if (simultaneousMoves.length && move.command) {
-        executeSimultaneousMoves(simultaneousMoves, originalBoard, newPlayerCards)
-        // Add a small delay between movements for visual effect
-        await new Promise(resolve => setTimeout(resolve, 1500))
-        simultaneousMoves = []
-      }
-      // If it is a player move, move directly
       if (move.command) {
-        simultaneousMoves = [move]
+        if (simultaneousMoves.length && simultaneousMoves[0].stepNumber % 0.5 !== 0) { // This is a player collision move
+          simultaneousMoves.push(move)
+        } else if (simultaneousMoves.length) { // This is conveyor belts from the previous step
+          executeSimultaneousMoves(simultaneousMoves, originalBoard, newPlayerCards)
+          // Add a small delay between movements for visual effect
+          await new Promise(resolve => setTimeout(resolve, 1500))
+          simultaneousMoves = [move]
+        } else {
+          simultaneousMoves = [move]
+        }
         executeSimultaneousMoves(simultaneousMoves, originalBoard, newPlayerCards)
         // Add a small delay between movements for visual effect
         await new Promise(resolve => setTimeout(resolve, 1500))
         simultaneousMoves = []
-      } else { // If no command, e.g. conveyor belt movement, accumulate for simultaneous execution
+      } else { // If no command, this means it's a player collsion or conveyor belt move
         simultaneousMoves.push(move)
       }
     }
@@ -484,8 +485,8 @@ export default function Gamify() {
     const spaces = data.spaces || []
     for (const s of spaces) {
       const els = Array.isArray(s.elements) ? s.elements : []
-      const player = els.find(e => e.type === 'player')
-      if (player) {
+      const playerElements = els.filter(e => e.type === 'player')
+      for (const player of playerElements) {
         const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
         if (gp) {
           const direction = player.heading ?? 'SOUTH'
@@ -620,8 +621,8 @@ export default function Gamify() {
         const spaces = data.spaces || []
         for (const s of spaces) {
           const els = Array.isArray(s.elements) ? s.elements : []
-          const player = els.find(e => e.type === 'player')
-          if (player) {
+          const playerElements = els.filter(e => e.type === 'player')
+          for (const player of playerElements) {
             const gp = gamePlayers.find(gp => gp.user?.id === player.userId)
             if (gp) {
               const direction = player.heading ?? 'SOUTH'

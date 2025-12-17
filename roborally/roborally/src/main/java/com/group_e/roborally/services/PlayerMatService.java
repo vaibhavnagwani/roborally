@@ -107,6 +107,7 @@ public class PlayerMatService {
         return playerMatRepo.findAllByRound_Id(activeRound.getId());
     }
 
+    @Transactional
     public void discardRemainingCardsOnReboot(UUID playerId, UUID gameId) {
         PlayerDeck deck = playerDeckRepo.findByPlayer_IdAndGame_Id(playerId, gameId)
                 .orElseThrow(() -> new RuntimeException("No deck found for player during reboot"));

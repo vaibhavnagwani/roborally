@@ -1,4 +1,5 @@
 Feature: Activation
+  @critical
   Scenario: Two players activation creates movements and positions
     Given game exists with 2 players
     And game has started
@@ -10,6 +11,7 @@ Feature: Activation
     And every player should have 5 BoardElementPosition entries for that round
     And all players should have used their programming cards
 
+  @critical
   Scenario: players act in correct priority order based on distance to the antenna
     Given game exists with 6 players
     And game has started
@@ -19,7 +21,7 @@ Feature: Activation
     Then round should contain 30 movements
     Then priority order should be determined from antenna for all players, for each register
 
-
+  @critical
   Scenario: Player responds to interactive card choice request
     Given game exists with 2 players
     And game has started

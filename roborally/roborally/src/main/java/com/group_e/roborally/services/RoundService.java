@@ -246,8 +246,11 @@ public class RoundService {
         double ay = antenna.getY();
         return players.stream()
                 .sorted((p1, p2) -> {
-                    BoardElementPosition pos1 = boardElementPositionService.getCurrentPositionForBoardElement(p1.getId());
-                    BoardElementPosition pos2 = boardElementPositionService.getCurrentPositionForBoardElement(p2.getId());
+//                    BoardElementPosition pos1 = boardElementPositionService.getCurrentPositionForBoardElement(p1.getId());
+//                    BoardElementPosition pos2 = boardElementPositionService.getCurrentPositionForBoardElement(p2.getId());
+
+                    BoardElementPosition pos1 = boardElementPositionService.getBoardElementPositionForASpecificRound(p1.getId(), null);
+                    BoardElementPosition pos2 = boardElementPositionService.getBoardElementPositionForASpecificRound(p2.getId(), null);
 
                     Space s1 = pos1.getSpace();
                     Space s2 = pos2.getSpace();
@@ -294,33 +297,53 @@ public class RoundService {
         Round previousRound = game.getRounds().size() > 1
                 ? game.getRounds().get(game.getRounds().size() - 2)
                 : null;
+        int stepIndex = 0;
+        int cardIndex = 0;
 
-        for (int cardNumber = 0; cardNumber < 5; cardNumber++) {
+        Set<UUID> conveyorActivatedThisCard = new HashSet<>();
+
+
+        while(cardIndex < 5) {
+
+            List<BoardElementPosition> positionsThisStep = new ArrayList<>();
             List<UUID> ordered = computePriorityOrder(players, game.getBoard());
             for (UUID playerId : ordered) {
                 PlayerMat mat = allPlayerMats.stream()
                         .filter(pm -> pm.getPlayer().getId().equals(playerId))
                         .findFirst().get();
 
-                UUID roundIdToUse = latestRound.getId();
+                Player player = playerService.getPlayerById(playerId);
 
-                // Use previous round’s position for first step of a new round
-                if (cardNumber == 0 && previousRound != null) {
-                    roundIdToUse = previousRound.getId();
-                }
 
                 BoardElementPosition previousPos =
-                        boardElementPositionService.getBoardElementPositionForASpecificRound(playerId, roundIdToUse);
+                        positionsThisStep.stream()
+                                .filter(p -> p.getBoardElementId().equals(playerId))
+                                .reduce((first, second) -> second)   // get last element safely
+                                .orElseGet(() ->
+                                        boardElementPositionService
+                                                .getBoardElementPositionForASpecificRound(
+                                                        playerId,
+                                                        latestRound.getId()
+                                                )
+                                );
+
 
                 BoardElementPosition newPosition =
-                        boardElementPositionService.executeCardForAPlayerInRound(
-                                mat, latestRound.getId(), cardNumber, game, previousPos);
+                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardIndex, game, previousPos);
 
-                System.out.println(newPosition);
+                positionsThisStep.add(newPosition);
+                System.out.println("Round " +latestRound.getRoundNumber() + ": Player " + player.getName() +  " moved to position " + newPosition.getSpace().x + "x" +newPosition.getSpace().y + " in step " + stepIndex + " for card index " + cardIndex);
             }
+
+            List<ConveyorEffect> effects  = boardElementPositionService.activateOccupiedConveyorBelts(positionsThisStep, conveyorActivatedThisCard, cardIndex+1, latestRound.getId());
+
+            cardIndex++;
+
+            conveyorActivatedThisCard.clear();
         }
         endRound(latestRound);
     }
+
 
     public Round getRoundById(UUID roundId) {
         return roundRepo.findById(roundId).get();
