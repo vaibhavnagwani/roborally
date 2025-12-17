@@ -1,5 +1,9 @@
 import React from "react";
 
+/*
+  Author: Nathan Ferreira, s243231
+*/
+
 export type ConveyorBeltDirection =
   | "NORTH" | "EAST" | "SOUTH" | "WEST"
   | "NORTH_NORTH" | "EAST_EAST" | "SOUTH_SOUTH" | "WEST_WEST"

@@ -2,6 +2,12 @@
 
 import { BoardPlayer, Colour } from "@/types/api"
 
+/*
+  Authors: 
+  Oscar
+  Nathan Ferreira, s243231
+*/
+
 interface RobotControlsProps {
   activePlayer: BoardPlayer | null
   onMove: (playerId: string) => void

@@ -4,6 +4,9 @@ import type { Game, CreateGameInput, JoinGameInput } from '@/types/api'
 /**
  * Game API Service
  * Handles game-related operations with JWT authentication
+ * Authors: 
+ * Simon
+ * Nathan Ferreira, s243231
  */
 export const gameService = {
   /**

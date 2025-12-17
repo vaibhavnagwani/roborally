@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server'
 import type { GameBoardResponse } from '@/types/api'
 import { randomUUID } from 'crypto'
 
+/*
+  Author: Nathan Ferreira, s243231
+*/
+
 const BACKEND_BASE = process.env.BACKEND_URL || 'http://localhost:8080'
 const USE_MOCK = process.env.MOCK_API === 'true'
 

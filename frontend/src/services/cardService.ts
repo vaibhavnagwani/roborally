@@ -2,6 +2,12 @@ import { type RoboRallyCard, type HandCard, type ProgrammingCard, serverToClient
 import { generateDeck, getCardByType } from './cardData'
 import { http } from './http'
 
+/*
+  Authors:
+  Oscar
+  Nathan Ferreira, s243231
+*/
+
 export interface CardService {
   getPlayerHandAsync?: (playerId: string, handSize?: number, gameId?: string) => Promise<HandCard[]>
   submitProgrammingCardsAsync?: (playerId: string, selectedCards: HandCard[], gameId?: string) => Promise<unknown>

@@ -3,6 +3,12 @@ import SockJS from 'sockjs-client'
 import type { WSConnection, WSEvent, GameListEvent } from './types'
 import type { StompSubscription } from '@stomp/stompjs'
 
+/*
+  Authors: 
+  Nathan Ferreira, s243231
+  Simon
+*/
+
 export type ConnectionState = 'connecting' | 'connected' | 'disconnected'
 
 class WebSocketClient implements WSConnection {

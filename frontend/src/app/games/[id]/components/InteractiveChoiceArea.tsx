@@ -6,6 +6,12 @@ import type { InteractiveEvent } from "@/websocket/types"
 import { serverToClientMap } from "@/types/cards"
 import { baseCards } from "@/services/cardData"
 
+/*
+  Authors:
+  Oscar
+  Nathan Ferreira, s243231
+*/
+
 type InteractivePayload = InteractiveEvent["payload"]
 
 interface InteractiveChoiceAreaProps {
@@ -33,15 +39,15 @@ export default function InteractiveChoiceArea({
   // Map backend Command enums to client card metadata
   const interactiveOptions = request
     ? request.options.map((cmd: string) => {
-        const clientType = serverToClientMap[cmd] ?? cmd
-        const base = baseCards.find(card => card.type === clientType)
-        return {
-          cmd,
-          label: base?.name ?? cmd,
-          description: base?.description ?? "",
-          icon: base?.icon ?? "❓",
-        }
-      })
+      const clientType = serverToClientMap[cmd] ?? cmd
+      const base = baseCards.find(card => card.type === clientType)
+      return {
+        cmd,
+        label: base?.name ?? cmd,
+        description: base?.description ?? "",
+        icon: base?.icon ?? "❓",
+      }
+    })
     : []
 
   // Local countdown (backend enforces its own timeout separately)

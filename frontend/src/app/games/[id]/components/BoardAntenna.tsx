@@ -1,3 +1,7 @@
+/*
+  Author: Nathan Ferreira, s243231
+*/
+
 export default function PriorityAntennaTile() {
     return (
         <div

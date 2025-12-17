@@ -3,6 +3,10 @@ import { NextResponse } from 'next/server'
 const BACKEND_BASE = process.env.BACKEND_URL || 'http://localhost:8080'
 const USE_MOCK = process.env.MOCK_API === 'true'
 
+/*
+  Author: Nathan Ferreira, s243231
+*/
+
 const MOCK_RESPONSE = {
   name: 'New Game',
   ownerId: randomUUID(),

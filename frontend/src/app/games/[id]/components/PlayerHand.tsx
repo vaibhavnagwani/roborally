@@ -4,6 +4,13 @@ import { useState } from "react"
 import { type HandCard } from "@/types/cards"
 import { BoardPlayer, Colour } from "@/types/api"
 
+
+/*
+  Authors:
+  Oscar
+  Nathan Ferreira, s243231
+*/
+
 interface PlayerHandProps {
   activePlayer: BoardPlayer | null
   playerHand: HandCard[]
