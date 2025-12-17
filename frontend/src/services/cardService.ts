@@ -77,7 +77,8 @@ class CardServiceImplementation implements CardService {
 
         const res = await http.post(
           `/api/playermat/${gameId}/players/${playerId}/register-cards`,
-          { selectedCards: selectedProgramming, discardedCards: discarded }
+          { selectedCards: selectedProgramming, discardedCards: discarded },
+          { timeout: 180000 } // 180s timeout to account for interactive cards
         )
         return res.data
       }
