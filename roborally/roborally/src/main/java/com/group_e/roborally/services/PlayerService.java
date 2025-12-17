@@ -38,22 +38,30 @@ public class PlayerService {
         Random rand = new Random();
         ArrayList<Command> cards = new ArrayList<>();
         int numberOfCards = 20;
-        // Get all commands including INTERACTIVE
-        Command[] allCommands = Command.values();
 
-        // Generate 20 random cards for the player's deck
+        // Separate interactive and non-interactive commands
+        List<Command> interactiveCommands = Arrays.stream(Command.values())
+                .filter(Command::isInteractive)
+                .toList();
+
+        List<Command> regularCommands = Arrays.stream(Command.values())
+                .filter(cmd -> !cmd.isInteractive())
+                .toList();
+
+        // Generate 20 random cards with 20% chance for interactive cards
         for (int i = 0; i < numberOfCards; i++) {
-            int randomIndex = rand.nextInt(allCommands.length);
-            cards.add(allCommands[randomIndex]);
-        }
-        /*
-        // Generate 20 random cards for the player's deck
-        for(int i = 0; i < numberOfCards; i++){
-            int randomIndex = rand.nextInt(Command.values().length);
-            cards.add(Command.values()[randomIndex]);
-        }
+            double probability = rand.nextDouble();
 
-         */
+            if (probability < 0.20) {
+                // 20% chance: pick an interactive card
+                int randomIndex = rand.nextInt(interactiveCommands.size());
+                cards.add(interactiveCommands.get(randomIndex));
+            } else {
+                // 80% chance: pick a regular card
+                int randomIndex = rand.nextInt(regularCommands.size());
+                cards.add(regularCommands.get(randomIndex));
+            }
+        }
 
         // Create and save the deck entity
         PlayerDeck deck = new PlayerDeck();
@@ -63,6 +71,29 @@ public class PlayerService {
         deck.setCreatedAt(new Date());
 
         playerDeckRepo.save(deck);
+        /*
+        Random rand = new Random();
+        ArrayList<Command> cards = new ArrayList<>();
+        int numberOfCards = 20;
+        // Get all commands including INTERACTIVE
+        Command[] allCommands = Command.values();
+
+        // Generate 20 random cards for the player's deck
+        for (int i = 0; i < numberOfCards; i++) {
+            int randomIndex = rand.nextInt(allCommands.length);
+            cards.add(allCommands[randomIndex]);
+        }
+
+        // Create and save the deck entity
+        PlayerDeck deck = new PlayerDeck();
+        deck.setPlayer(player);
+        deck.setGame(game);
+        deck.setCards(cards);
+        deck.setCreatedAt(new Date());
+
+        playerDeckRepo.save(deck);
+
+         */
     }
 
     public void AddPlayerDiscardedCards(UUID playerId, UUID gameId, List<Command> discardedCards) {

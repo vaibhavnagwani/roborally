@@ -120,6 +120,7 @@ public class WSService {
                 "playerId", playerId.toString(),
                 "userName", userName));
     }
+
     public void sendInteractiveChoiceRequest(InteractiveChoiceRequest request) {
         publishGameEvent(
                 request.getGameId(),
