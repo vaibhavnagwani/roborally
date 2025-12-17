@@ -7,6 +7,12 @@ import CheckpointTile from "./BoardCheckpoint"
 import RebootTokenTile from "./BoardRebootToken"
 import PriorityAntennaTile from "./BoardAntenna"
 
+/*
+  Authors:
+  ?
+  Nathan Ferreira, s243231
+*/
+
 interface GameBoardProps {
   board: Board
   players: BoardPlayer[]

@@ -1,5 +1,10 @@
 "use client"
 
+/*
+  Authors:
+  Oscar
+  Nathan Ferreira, s243231
+*/
 import { type HandCard } from "@/types/cards"
 
 interface ExecuteButtonProps {

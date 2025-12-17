@@ -3,6 +3,12 @@ import { wsClient } from './client'
 import type { GameListEvent, LobbyEvent, WSEvent, RoundEvent } from './types'
 import { isLobbyEvent, isRoundEvent, isGameEvent } from './types'
 
+/*
+  Authors: 
+  Nathan Ferreira, s243231
+  Simon
+*/
+
 /**
  * Hook for subscribing to global game list events
  */

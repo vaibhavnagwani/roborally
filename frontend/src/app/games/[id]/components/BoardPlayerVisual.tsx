@@ -1,6 +1,12 @@
 
 import { Direction, Colour } from "@/types/api"
 
+/*
+  Authors:
+  Satrio
+  Nathan Ferreira, s243231
+*/
+
 type BoardPlayerProps = {
   color: Colour
   heading: Direction

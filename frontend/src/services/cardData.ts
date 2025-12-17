@@ -1,5 +1,11 @@
 import type { RoboRallyCard, HandCard } from '@/types/cards'
 
+/*
+  Authors:
+  Oscar
+  Nathan Ferreira, s243231
+*/
+
 // Base card definitions
 const baseCards: Omit<RoboRallyCard, 'id'>[] = [
   {

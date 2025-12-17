@@ -1,5 +1,9 @@
 import { BoardPlayer } from "@/types/api"
 
+/*
+  Author: Nathan Ferreira, s243231
+*/
+
 type CheckpointTileProps = {
     number?: number
     activePlayer: BoardPlayer | null

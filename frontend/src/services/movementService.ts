@@ -1,5 +1,10 @@
 import { http } from './http'
 
+/*
+  Author:
+  Nathan Ferreira, s243231
+*/
+
 // Types for structured movement data
 export interface Position {
   x: number

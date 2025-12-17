@@ -1,5 +1,11 @@
 import Figure from "@/app/games/pion"
 
+/*
+  Authors: 
+  Simon
+  Nathan Ferreira, s243231
+*/
+
 export type UUID = string
 
 export type BoardType = 'RISKY_CROSSING' | 'HIGH_OCTANE' | 'SPRINT_CRAMP'

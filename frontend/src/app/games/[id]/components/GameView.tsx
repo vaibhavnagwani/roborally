@@ -18,6 +18,12 @@ import InteractiveChoiceArea from "./InteractiveChoiceArea"
 
 type InteractivePayload = InteractiveEvent['payload']
 
+/*
+  Authors:
+  Oscar
+  Nathan Ferreira, s243231
+*/
+
 interface GameViewProps {
   board: Board
   players: BoardPlayer[]
@@ -326,7 +332,7 @@ export default function GameView({
       )}
 
       {/* Register Area */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards  && !interactiveRequest && (
+      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && !interactiveRequest && (
         <RegisterArea
           activePlayer={activePlayer}
           registerSlots={registerSlots}

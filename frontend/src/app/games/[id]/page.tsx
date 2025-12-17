@@ -56,6 +56,10 @@ export default function Gamify() {
   const [interactiveRequest, setInteractiveRequest] = useState<InteractiveEvent['payload'] | null>(null)
   const [interactiveWaitingFor, setInteractiveWaitingFor] = useState<string | null>(null)
 
+
+  /*
+    Author: Nathan Ferreira, s243231
+  */
   // Narrower helper for WebSocket payloads used on this page
   function hasStatusPayload(p: unknown): p is { status: string } {
     return typeof p === "object" && p !== null && typeof (p as Record<string, unknown>).status === "string"
@@ -65,6 +69,9 @@ export default function Gamify() {
     setNotification({ message, type })
   }, [])
 
+  /*
+  Author: Nathan Ferreira, s243231
+  */
   // Ensure WebSocket connection for this page (for direct navigation)
   useEffect(() => {
     wsClient.connect()
@@ -79,6 +86,11 @@ export default function Gamify() {
     boardRef.current = board
   }, [board])
 
+  /*
+  Authors: 
+  Nathan Ferreira, s243231
+  Simon
+  */
   // Subscribe to game events (status changes, etc.)
   useGameEvents(routeGameId, async (event) => {
     console.log(`📡 Game Event for ${routeGameId}:`, event)
@@ -183,21 +195,21 @@ export default function Gamify() {
     }
 
     if (event.type === "PROGRAMMING_TIMER_STARTED") {
-        const payload = event.payload as { roundId: string; seconds: string }
+      const payload = event.payload as { roundId: string; seconds: string }
 
-        setProgrammingTimerRemaining(Number(payload.seconds))
-        setProgrammingTimerActive(true)
+      setProgrammingTimerRemaining(Number(payload.seconds))
+      setProgrammingTimerActive(true)
     } else if (event.type === "PROGRAMMING_TIME_EXPIRED") {
-        setProgrammingTimerRemaining(0)
-        setProgrammingTimerActive(false)
+      setProgrammingTimerRemaining(0)
+      setProgrammingTimerActive(false)
     } else if (event.type === "PLAYER_AUTO_PROGRAMMED") {
-        const payload = event.payload as { playerId: string }
+      const payload = event.payload as { playerId: string }
 
-        if (payload.playerId === activePlayer?.id) {
-            setDisplayCards(false)
-            setRegisterSlots([null, null, null, null, null])
-            setProgrammingLocked(false)
-        }
+      if (payload.playerId === activePlayer?.id) {
+        setDisplayCards(false)
+        setRegisterSlots([null, null, null, null, null])
+        setProgrammingLocked(false)
+      }
     }
 
     // Handle explicit game ended event
@@ -209,6 +221,11 @@ export default function Gamify() {
     }
   })
 
+  /*
+    Authors:
+    Nathan Ferreira, s243231
+    Simon
+  */
   // Refresh board data and update player list
   const refreshBoardData = useCallback(async () => {
     try {
@@ -269,21 +286,26 @@ export default function Gamify() {
     }
   }
 
-    useEffect(() => {
-        if (!programmingTimerActive || programmingTimerRemaining === null) return
+  useEffect(() => {
+    if (!programmingTimerActive || programmingTimerRemaining === null) return
 
-        const id = setInterval(() => {
-            setProgrammingTimerRemaining((prev: number | null) =>
-                prev !== null ? Math.max(prev - 1, 0) : prev
-            )
-        }, 1000)
+    const id = setInterval(() => {
+      setProgrammingTimerRemaining((prev: number | null) =>
+        prev !== null ? Math.max(prev - 1, 0) : prev
+      )
+    }, 1000)
 
-        return () => clearInterval(id)
-    }, [programmingTimerActive])
+    return () => clearInterval(id)
+  }, [programmingTimerActive])
 
-    // Subscribe to lobby events - centralized in page.tsx
+  // Subscribe to lobby events - centralized in page.tsx
   useLobbyEvents(routeGameId, handleLobbyEvent)
 
+  /*
+  Authors:
+  ?
+  Nathan Ferreira, s243231
+*/
   // Use the useRoundEvents hook for round phase changes
   useRoundEvents(routeGameId, async (event) => {
     console.log(`📡 Round Event for game ${routeGameId}:`, event)
@@ -337,6 +359,9 @@ export default function Gamify() {
     }
   })
 
+  /*
+    Author: Nathan Ferreira, s243231
+  */
   const executeSimultaneousMoves = (simultaneousMoves: StructuredPlayerMovement[], originalBoard: Board, newPlayerCards: Record<string, (HandCard | 'FELL' | null)[]>) => {
     const spaces = originalBoard.spaces || []
     // Implementation of move execution logic
@@ -390,6 +415,9 @@ export default function Gamify() {
     }
   }
 
+  /*
+    Author: Nathan Ferreira, s243231
+  */
   const replayMoves = async () => {
     let moves: StructuredPlayerMovement[] = []
     try {
@@ -554,6 +582,10 @@ export default function Gamify() {
     attemptAutoJoin()
   }, [user, board, players, routeGameId, hasAttemptedAutoJoin, searchParams, refreshBoardData, showNotification])
 
+  /*
+    Authors:
+    Nathan Ferreira, s243231
+  */
   // Initialize player hands when component mounts
   useEffect(() => {
     if (user === undefined) return // still determining
@@ -633,6 +665,12 @@ export default function Gamify() {
     return () => { active = false }
   }, [routeGameId, router, user])
 
+
+  /*
+    Authors:
+    Oscar
+    Nathan Ferreira, s243231
+  */
   const handleExecute = async () => {
 
     if (!activePlayer) return
@@ -768,6 +806,9 @@ export default function Gamify() {
     })
   }
 
+  /*
+    Author: Nathan Ferreira, s243231
+  */
   async function startGame(gameId: string) {
     try {
       const res = await gameService.start({ userId: user!.user.id, gameId })
@@ -781,6 +822,9 @@ export default function Gamify() {
     }
   }
 
+  /*
+    Author: Nathan Ferreira, s243231
+  */
   async function startNextRound(gameId: string) {
     try {
       const res = await roundService.startRound(gameId)

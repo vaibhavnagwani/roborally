@@ -1,5 +1,11 @@
 import { Direction } from "@/types/api"
 
+/*
+  Authors: 
+  Nathan Ferreira, s243231
+  Simon
+*/
+
 // Base event interface that all WebSocket events extend
 export interface BaseWSEvent {
   type: string

@@ -1,5 +1,9 @@
 import Image from "next/image"
 
+/*
+  Author: Nathan Ferreira, s243231
+*/
+
 export default function RebootTokenTile() {
     return (
         <div

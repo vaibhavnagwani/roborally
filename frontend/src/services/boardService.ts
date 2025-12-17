@@ -1,6 +1,9 @@
 import { http } from './http'
 import type { GameBoardResponse, Board, BoardPlayer } from '@/types/api'
 
+/*
+  Author: Nathan Ferreira, s243231
+*/
 export const boardService = {
   // --- existing main board loader ---
   getBoard: async (input: { gameId: string }): Promise<Board> => {

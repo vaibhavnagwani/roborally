@@ -47,6 +47,9 @@ export default function AllGamesPage() {
     return () => { active = false }
   }, [isLoggedIn, user])
 
+  /*
+    Author: Nathan Ferreira, s243231
+  */
   useEffect(() => {
     if (!games.length) return
     games.forEach(async (g) => {
@@ -61,6 +64,9 @@ export default function AllGamesPage() {
     })
   }, [games])
 
+  /*
+  Author: Nathan Ferreira, s243231
+  */
   // WebSocket connection (once)
   useEffect(() => {
     wsClient.connect()
@@ -172,6 +178,9 @@ export default function AllGamesPage() {
   // Subscribe to global game events
   useGlobalGames(handleGlobalGameEvent)
 
+  /*
+  Author: Nathan Ferreira, s243231
+  */
   async function joinGame(gameId: string) {
     if (!user) return
 
