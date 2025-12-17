@@ -297,20 +297,23 @@ public class RoundService {
         Round previousRound = game.getRounds().size() > 1
                 ? game.getRounds().get(game.getRounds().size() - 2)
                 : null;
+        int stepIndex = 0;
+        int cardIndex = 0;
 
-        for (int cardNumber = 0; cardNumber < 5; cardNumber++) {
+        Set<UUID> conveyorActivatedThisCard = new HashSet<>();
+
+
+        while(cardIndex < 5) {
+
+            List<BoardElementPosition> positionsThisStep = new ArrayList<>();
             List<UUID> ordered = computePriorityOrder(players, game.getBoard());
             for (UUID playerId : ordered) {
                 PlayerMat mat = allPlayerMats.stream()
                         .filter(pm -> pm.getPlayer().getId().equals(playerId))
                         .findFirst().get();
 
-                UUID roundIdToUse = latestRound.getId();
+                Player player = playerService.getPlayerById(playerId);
 
-                // Use previous round’s position for first step of a new round
-                if (cardNumber == 0 && previousRound != null) {
-                    roundIdToUse = previousRound.getId();
-                }
 
                 BoardElementPosition previousPos =
                         positionsThisStep.stream()
@@ -326,14 +329,21 @@ public class RoundService {
 
 
                 BoardElementPosition newPosition =
-                        boardElementPositionService.executeCardForAPlayerInRound(
-                                mat, latestRound.getId(), cardNumber, game, previousPos);
+                        boardElementPositionService.executeCardForAPlayerInRound(mat, latestRound.getId(), cardIndex, game, previousPos);
 
-                System.out.println(newPosition);
+                positionsThisStep.add(newPosition);
+                System.out.println("Round " +latestRound.getRoundNumber() + ": Player " + player.getName() +  " moved to position " + newPosition.getSpace().x + "x" +newPosition.getSpace().y + " in step " + stepIndex + " for card index " + cardIndex);
             }
+
+            List<ConveyorEffect> effects  = boardElementPositionService.activateOccupiedConveyorBelts(positionsThisStep, conveyorActivatedThisCard, cardIndex+1, latestRound.getId());
+
+            cardIndex++;
+
+            conveyorActivatedThisCard.clear();
         }
         endRound(latestRound);
     }
+
 
     public Round getRoundById(UUID roundId) {
         return roundRepo.findById(roundId).get();

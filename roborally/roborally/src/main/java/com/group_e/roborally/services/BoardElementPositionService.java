@@ -254,8 +254,6 @@ public class BoardElementPositionService {
         Space currentSpace = previousPos.getSpace();
         Heading heading = player.getHeading();
 
-//        board = boardRepo.getReferenceById(board.getId());
-
         UUID roundId = board.getGame().getRounds().getLast().getId();
         Round currentRound = roundRepo.getReferenceById(roundId);
 
@@ -532,7 +530,6 @@ public class BoardElementPositionService {
 
         //handling players differently since they can move via conveyors etc.
         if (element instanceof Player player) {
-//            BoardElementPosition previousPosition = getCurrentPositionForBoardElement(element.getId());
             BoardElementPosition previousPosition = getBoardElementPositionForASpecificRound(element.getId(), null);
 
             if (round != null && previousPosition != null) {
