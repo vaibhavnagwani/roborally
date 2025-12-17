@@ -216,9 +216,6 @@ public class RoundService {
 
                 Player player = playerService.getPlayerById(playerId);
 
-                BoardElementPosition testLatestPosition = boardElementPositionService.getCurrentPositionForBoardElement(playerId);
-                BoardElementPosition testLatestPosition2 = boardElementPositionService.getBoardElementPositionForASpecificRound(playerId,latestRound.getId());
-
                 BoardElementPosition previousPos =
                         positionsThisStep.stream()
                                 .filter(p -> p.getBoardElementId().equals(playerId))
