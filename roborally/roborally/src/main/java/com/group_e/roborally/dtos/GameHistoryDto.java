@@ -7,24 +7,24 @@ public class GameHistoryDto {
 
     private UUID gameId;
     private Instant startTime;
-    private Instant endTime;
+    private Instant currentRoundTime;
     private long durationSeconds;
     private int roundsPlayed;
 
-    public GameHistoryDto(Instant startTime, Instant endTime, long durationSeconds, int roundsPlayed, UUID gameId){
+    public GameHistoryDto(UUID gameId, Instant startTime, Instant currentRoundTime, long durationSeconds, int roundsPlayed){
+        this.gameId = gameId;
         this.startTime = startTime;
-        this.endTime = endTime;
+        this.currentRoundTime = currentRoundTime;
         this.durationSeconds = durationSeconds;
         this.roundsPlayed = roundsPlayed;
-        this.gameId = gameId;
     }
 
     public Instant getStartTime() {
         return startTime;
     }
 
-    public Instant getEndTime() {
-        return endTime;
+    public Instant getCurrentRoundTime() {
+        return currentRoundTime;
     }
 
     public long getDurationSeconds() {

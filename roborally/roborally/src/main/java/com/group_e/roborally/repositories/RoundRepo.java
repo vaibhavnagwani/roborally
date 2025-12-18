@@ -4,6 +4,7 @@ import com.group_e.roborally.model.Round;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,4 +16,8 @@ public interface RoundRepo extends JpaRepository<Round, UUID> {
     void deleteByGame_Id(UUID id);
 
     UUID active(boolean active);
+
+    int countByGame_Id(UUID gameId);
+    Optional<Instant> findTopByGame_IdOrderByStartedAtDesc(UUID gameId);
+
 }
