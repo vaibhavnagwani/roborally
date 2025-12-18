@@ -31,7 +31,6 @@ interface GameViewProps {
   playerHand: HandCard[]
   registerSlots: (HandCard | null)[]
   submittedRegisters: (HandCard | null)[]
-  displayCards: boolean
   playerCards: Record<string, (HandCard | null | 'FELL')[]>
   user: UserSession | null
   gameId: string
@@ -46,7 +45,6 @@ interface GameViewProps {
   onReplayMoves: () => void
   gameEnded: boolean
   winnerName: string | null
-  currentPhase: string | null
   phaseNotification: string | null
   interactiveRequest: InteractivePayload | null
   interactiveWaitingFor: string | null
@@ -61,7 +59,6 @@ export default function GameView({
   playerHand,
   registerSlots,
   submittedRegisters,
-  displayCards,
   playerCards,
   user,
   gameId,
@@ -76,15 +73,12 @@ export default function GameView({
   onReplayMoves,
   gameEnded,
   winnerName,
-  currentPhase,
   phaseNotification,
   interactiveRequest,
   interactiveWaitingFor,
   onInteractiveChoiceSubmit,
   programmingTimerRemaining,
 }: GameViewProps) {
-  // Prefer an explicit currentPhase (from round events/backend), but fall back to local phase state.
-  const effectivePhase = currentPhase || phase || "PROGRAMMING"
   const playerColors: Record<Colour, string> = {
     BLUE: "var(--color-accent-blue)",
     GREEN: "var(--color-accent-green)",
@@ -117,7 +111,7 @@ export default function GameView({
       <PhaseNotification message={phaseNotification} />
 
       {/* Phase Indicator */}
-      <PhaseIndicator phase={effectivePhase} gameStatus={board.status} />
+      <PhaseIndicator phase={phase} gameStatus={board.status} />
 
       {/* Waiting banner for other players during interactive choice */}
       {interactiveWaitingFor && (
@@ -276,7 +270,7 @@ export default function GameView({
 
         <div className={styles.phasePanel}>
           <PhasePanel
-            phase={effectivePhase}
+            phase={phase}
             gameStatus={board.status}
             board={board}
             user={user}
@@ -307,7 +301,7 @@ export default function GameView({
           Waiting for the game to start...
         </div>
       )}
-      {board && board.status === "IN_PROGRESS" && !displayCards && (
+      {board && board.status === "IN_PROGRESS" && phase === 'ACTIVATION' && (
         <div
           style={{
             margin: "1rem 0",
@@ -332,7 +326,7 @@ export default function GameView({
       )}
 
       {/* Register Area */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && !interactiveRequest && (
+      {activePlayer && board && board.status === "IN_PROGRESS" && phase === 'PROGRAMMING' && !interactiveRequest && (
         <RegisterArea
           activePlayer={activePlayer}
           registerSlots={registerSlots}
@@ -343,7 +337,7 @@ export default function GameView({
       )}
 
       {/* Player Hand */}
-      {activePlayer && board && board.status === "IN_PROGRESS" && displayCards && !interactiveRequest && (
+      {activePlayer && board && board.status === "IN_PROGRESS" && phase === 'PROGRAMMING' && !interactiveRequest && (
         <PlayerHand activePlayer={activePlayer} playerHand={playerHand} registerSlots={registerSlots} />
       )}
 
