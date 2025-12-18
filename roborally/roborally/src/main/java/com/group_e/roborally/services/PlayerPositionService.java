@@ -14,6 +14,10 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * @author Vaibhav Nagwani, @s242572@dtu.dk
+ */
+
 @Service
 public class PlayerPositionService {
 

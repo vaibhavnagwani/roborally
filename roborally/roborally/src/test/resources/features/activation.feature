@@ -1,3 +1,7 @@
+#/**
+#* @author Vaibhav Nagwani, @s242572@dtu.dk
+#*/
+
 Feature: Activation
   @critical
   Scenario: Two players activation creates movements and positions

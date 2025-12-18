@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 /**
  * @author Andrei Soldan, @s243873@dtu.dk
+ * @author Vaibhav Nagwani, @s242572@dtu.dk
  */
 @Service
 public class GameService {

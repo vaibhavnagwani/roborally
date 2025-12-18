@@ -1,3 +1,7 @@
+#/**
+#* @author Vaibhav Nagwani, @s242572@dtu.dk
+#*/
+
 Feature: Respawn
 
   Scenario: Player falls off the main (primary) board

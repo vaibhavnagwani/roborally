@@ -28,6 +28,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+
+/**
+ * @author Vaibhav Nagwani, @s242572@dtu.dk
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
+
 @SpringBootTest
 public class ActivationPhaseSteps {
 

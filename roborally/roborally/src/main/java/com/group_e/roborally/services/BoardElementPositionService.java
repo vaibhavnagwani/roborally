@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 import static com.group_e.roborally.model.Heading.*;
 /**
  * @author Andrei Soldan, @s243873@dtu.dk
+ * @author Vaibhav Nagwani, @s242572@dtu.dk
  */
 @Service
 public class BoardElementPositionService {

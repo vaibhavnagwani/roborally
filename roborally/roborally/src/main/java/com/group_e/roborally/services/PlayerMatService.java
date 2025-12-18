@@ -11,6 +11,10 @@ import org.springframework.stereotype.Service;
 
 import java.util.*;
 
+/**
+ * @author Vaibhav Nagwani, @s242572@dtu.dk
+ */
+
 @Service
 @Transactional
 public class PlayerMatService {

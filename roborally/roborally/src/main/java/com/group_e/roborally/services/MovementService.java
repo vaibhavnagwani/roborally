@@ -15,6 +15,10 @@ import java.util.ArrayList;
 import java.util.UUID;
 import java.util.Comparator;
 
+/**
+ * @author Vaibhav Nagwani, @s242572@dtu.dk
+ */
+
 @Service
 public class MovementService {
 

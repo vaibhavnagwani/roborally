@@ -16,6 +16,10 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * @author Vaibhav Nagwani, @s242572@dtu.dk
+ */
+
 public class RespawnSteps {
 
     @Autowired private UserService userService;
