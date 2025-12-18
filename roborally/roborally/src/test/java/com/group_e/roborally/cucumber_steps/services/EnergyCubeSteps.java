@@ -13,7 +13,9 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 public class EnergyCubeSteps {
 
     @Autowired

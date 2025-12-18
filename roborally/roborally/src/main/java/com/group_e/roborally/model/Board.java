@@ -32,12 +32,7 @@ import org.hibernate.annotations.OnDeleteAction;
 
 import java.util.*;
 /**
- * This represents a RoboRally game board. Which gives access to
- * all the information of current state of the games. Note that
- * the terms board and game are used almost interchangeably.
- *
- * @author Ekkart Kindler, ekki@dtu.dk
- *
+ * @author Andrei Soldan, @s243873@dtu.dk
  */
 @Getter
 @Setter

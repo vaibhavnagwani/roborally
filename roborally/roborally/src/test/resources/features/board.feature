@@ -1,3 +1,6 @@
+#/**
+#* @author Andrei Soldan, @s243873@dtu.dk
+#*/
 Feature: Create Board
 
   Scenario: Create board of type "RISKY_CROSSING"

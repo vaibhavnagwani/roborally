@@ -25,9 +25,6 @@ public class PlayerMatService {
     private PlayerDeckRepo playerDeckRepo;
 
     @Autowired
-    private PlayerService playerService;
-
-    @Autowired
     private RoundRepo roundRepo;
 
 
@@ -121,17 +118,6 @@ public class PlayerMatService {
         deck.getCards().clear();
 
         playerDeckRepo.save(deck);
-    }
-
-    public void savePlayerMat(PlayerMat mat) {
-        playerMatRepo.save(mat);
-    }
-
-    public PlayerMat createAndPersistMat(UUID playerId, Round round) {
-        PlayerMat mat = new PlayerMat(playerRepo.getReferenceById(playerId));
-        mat.setRound(round);
-        mat = playerMatRepo.save(mat);
-        return mat;
     }
 
     public List<Command> getRegistersForMat(UUID matId){

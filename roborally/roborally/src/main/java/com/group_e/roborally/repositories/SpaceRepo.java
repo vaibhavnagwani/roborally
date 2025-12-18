@@ -6,7 +6,9 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 import java.util.UUID;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @Repository
 public interface SpaceRepo extends JpaRepository<Space, Integer> {
     Optional<Space> findByBoard_IdAndXAndY(UUID boardId, int x, int y);

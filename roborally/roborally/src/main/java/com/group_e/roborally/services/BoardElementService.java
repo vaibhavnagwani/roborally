@@ -11,7 +11,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.ArrayList;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @Service
 public class BoardElementService {
     @Autowired

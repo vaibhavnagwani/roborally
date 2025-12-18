@@ -9,7 +9,9 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @Repository
 public interface BoardElementPositionRepo extends JpaRepository<BoardElementPosition, Long> {
 

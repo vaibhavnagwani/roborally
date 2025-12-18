@@ -7,7 +7,9 @@ import com.group_e.roborally.services.BoardElementPositionService;
 import com.group_e.roborally.services.BoardService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @Service
 public class BoardFactoryService {
 

@@ -4,7 +4,9 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 import java.util.UUID;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @Entity
 public class Movement {
     @Id

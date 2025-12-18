@@ -1,5 +1,7 @@
 package com.group_e.roborally.model;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 public class PushMove {
     public final Player player;
     public final Space from;

@@ -11,7 +11,9 @@ import org.mapstruct.factory.Mappers;
 
 import java.util.*;
 import java.util.stream.Collectors;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @Mapper
 public interface BoardMapper {
     BoardMapper INSTANCE = Mappers.getMapper(BoardMapper.class);

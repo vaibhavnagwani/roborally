@@ -12,7 +12,9 @@ import org.hibernate.type.SqlTypes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @Entity
 @Table(name = "users") // avoid reserved keyword
 public class User {

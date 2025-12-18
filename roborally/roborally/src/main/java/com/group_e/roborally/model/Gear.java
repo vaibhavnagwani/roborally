@@ -5,7 +5,9 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.OneToOne;
 
 import java.util.UUID;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @Entity
 public class Gear extends BoardElement{
 

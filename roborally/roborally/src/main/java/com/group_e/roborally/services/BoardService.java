@@ -9,7 +9,9 @@ import java.util.List;
 import java.util.UUID;
 
 import static java.util.Collections.max;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @Service
 public class BoardService {
 

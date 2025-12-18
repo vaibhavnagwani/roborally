@@ -10,7 +10,9 @@ import com.group_e.roborally.services.factories.BoardFactoryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @Service
 public class GameService {
 

@@ -1,3 +1,6 @@
+#/**
+#* @author Andrei Soldan, @s243873@dtu.dk
+#*/
 Feature: Register New User
 
   Scenario: New user registered

@@ -8,7 +8,9 @@ import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @Entity
 @Inheritance(strategy = InheritanceType.JOINED) // so Player extends BoardElement
 public abstract class BoardElement {

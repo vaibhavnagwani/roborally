@@ -15,7 +15,9 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.stream.Collectors;
 import java.util.*;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @Service
 public class RoundService {
 
@@ -334,8 +336,7 @@ public class RoundService {
                 positionsThisStep.add(newPosition);
                 System.out.println("Round " +latestRound.getRoundNumber() + ": Player " + player.getName() +  " moved to position " + newPosition.getSpace().x + "x" +newPosition.getSpace().y + " in step " + stepIndex + " for card index " + cardIndex);
             }
-
-            List<ConveyorEffect> effects  = boardElementPositionService.activateOccupiedConveyorBelts(positionsThisStep, conveyorActivatedThisCard, cardIndex+1, latestRound.getId());
+            boardElementPositionService.activateOccupiedConveyorBelts(positionsThisStep, conveyorActivatedThisCard, cardIndex+1, latestRound.getId());
 
             cardIndex++;
 

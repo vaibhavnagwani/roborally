@@ -3,7 +3,9 @@ package com.group_e.roborally.dtos;
 import com.group_e.roborally.model.BoardType;
 
 import java.util.UUID;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 public class CreateGameRequest {
     private UUID userId;
     private String name;

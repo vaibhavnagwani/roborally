@@ -23,10 +23,7 @@ package com.group_e.roborally.model;/*
 import java.util.List;
 
 /**
- * ...
- *
- * @author Ekkart Kindler, ekki@dtu.dk
- *
+ * @author Andrei Soldan, @s243873@dtu.dk
  */
 
 public enum Command {

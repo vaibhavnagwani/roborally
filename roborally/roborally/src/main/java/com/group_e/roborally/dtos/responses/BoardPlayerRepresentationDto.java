@@ -5,7 +5,9 @@ import com.group_e.roborally.model.User;
 
 import java.util.Map;
 import java.util.UUID;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 public class BoardPlayerRepresentationDto {
     User user;
     UUID playerId;

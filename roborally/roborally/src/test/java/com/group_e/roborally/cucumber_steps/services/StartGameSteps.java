@@ -26,7 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @SpringBootTest
 public class StartGameSteps {
 

@@ -1,5 +1,7 @@
 package com.group_e.roborally.cucumber_steps.services;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 import com.group_e.roborally.model.*;
 import com.group_e.roborally.services.GameService;
 import com.group_e.roborally.services.RoundService;

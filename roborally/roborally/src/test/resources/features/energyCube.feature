@@ -1,3 +1,6 @@
+#/**
+#* @author Andrei Soldan, @s243873@dtu.dk
+#*/
 Feature: Energy Cube
   Scenario: Collect Energy Cube
     Given a game is created with 2 players and the game is started

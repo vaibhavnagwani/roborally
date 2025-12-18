@@ -2,7 +2,9 @@ package com.group_e.roborally.model;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @Entity
 @Table(name = "player_colour_mapping")
 public class PlayerColourMapping {

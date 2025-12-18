@@ -16,7 +16,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @Mapper(uses = BoardMapper.class)
 public interface GameMapper {
     GameMapper INSTANCE = Mappers.getMapper(GameMapper.class);

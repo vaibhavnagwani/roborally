@@ -35,10 +35,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * ...
- *
- * @author Ekkart Kindler, ekki@dtu.dk
- *
+ * @author Andrei Soldan, @s243873@dtu.dk
  */
 @Entity
 @Getter

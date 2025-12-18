@@ -21,10 +21,7 @@ package com.group_e.roborally.model;/*
  */
 
 /**
- * ...
- *
- * @author Ekkart Kindler, ekki@dtu.dk
- *
+ * @author Andrei Soldan, @s243873@dtu.dk
  */
 public enum Heading {
 

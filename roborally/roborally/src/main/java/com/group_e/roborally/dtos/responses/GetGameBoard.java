@@ -6,7 +6,9 @@ import com.group_e.roborally.model.*;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 public class GetGameBoard {
     private UUID gameId;
     private UUID boardId;

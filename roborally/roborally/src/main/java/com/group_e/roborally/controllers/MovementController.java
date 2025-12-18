@@ -12,7 +12,9 @@ import java.util.UUID;
 
 import java.util.List;
 import java.util.Map;
-
+/**
+ * @author Andrei Soldan, @s243873@dtu.dk
+ */
 @RestController
 @RequestMapping("api/movement")
 public class MovementController {

@@ -1,3 +1,6 @@
+#/**
+#* @author Andrei Soldan, @s243873@dtu.dk
+#*/
 Feature: Player moves into a wall
   Scenario: Move through a wall on the same space
     Given a Random game is created with 2 players and the game is started
