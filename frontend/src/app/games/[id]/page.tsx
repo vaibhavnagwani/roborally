@@ -81,6 +81,9 @@ export default function Gamify() {
   }, [])
 
   // Use ref for board to access latest state in callbacks without re-subscribing
+  /*
+    Author: Satrio Muhammad, s242591
+  */
   const boardRef = useRef<Board | null>(null)
   useEffect(() => {
     boardRef.current = board
@@ -416,7 +419,9 @@ export default function Gamify() {
   }
 
   /*
-    Author: Nathan Ferreira, s243231
+    Authors: 
+    Nathan Ferreira, s243231
+    Satrio Muhammad, s242591
   */
   const replayMoves = async () => {
     let moves: StructuredPlayerMovement[] = []

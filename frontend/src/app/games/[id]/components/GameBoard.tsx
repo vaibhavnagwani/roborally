@@ -9,7 +9,7 @@ import PriorityAntennaTile from "./BoardAntenna"
 
 /*
   Authors:
-  ?
+  Satrio muhammad, s242591
   Nathan Ferreira, s243231
 */
 

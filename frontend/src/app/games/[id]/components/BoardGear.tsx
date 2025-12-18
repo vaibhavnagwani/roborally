@@ -1,4 +1,6 @@
-
+/*
+  Authors: Satrio Muhammad, s242591
+*/
 export default function BoardGear() {
   return (
     <div
