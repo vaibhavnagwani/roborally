@@ -35,7 +35,7 @@ export const boardService = {
       current: null,
       ownerId: resp.ownerId ?? undefined,
       status: resp.status ?? undefined,
-      phase: resp.phase ?? undefined,
+      phase: resp.roundPhase ?? 'PROGRAMMING',
       latestRoundId: resp.latestRoundId ?? undefined,
       spaces: resp.spaces ?? undefined
     }

@@ -133,8 +133,7 @@ export type GameBoardResponse = {
   spaces: Space[]
   ownerId: string
   status: string
-  // Current round phase on the backend (UPGRADE | PROGRAMMING | ACTIVATION)
-  phase?: string
+  roundPhase?: string
   latestRoundId: string
 }
 

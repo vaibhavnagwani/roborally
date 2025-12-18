@@ -10,6 +10,7 @@ import PriorityAntennaTile from "./BoardAntenna"
 /*
   Authors:
   Oscar Cronvall, s252241
+  Satrio muhammad, s242591
   Nathan Ferreira, s243231
 */
 

@@ -42,16 +42,16 @@ export default function PhasePanel({
 }: PhasePanelProps) {
   const isHost = user && board && user.user.id === board.ownerId
   const isInProgress = gameStatus === "IN_PROGRESS"
-  
+
   // If the game is in progress but phase is not yet known, assume PROGRAMMING as a safe default.
   const effectivePhase = phase || (isInProgress ? "PROGRAMMING" : null)
   const isProgramming = effectivePhase === "PROGRAMMING"
-  
+
   const totalSelectedCards = registerSlots.filter(slot => slot !== null).length
   const canConfirmCards = totalSelectedCards > 0 && isProgramming
 
   return (
-    <div className="card" style={{ 
+    <div className="card" style={{
       height: "fit-content",
       minWidth: "280px",
       display: "flex",
@@ -61,15 +61,15 @@ export default function PhasePanel({
       <h3 className="text-semibold" style={{ marginBottom: 0 }}>
         Current Phase
       </h3>
-      
+
       {/* Phase Display */}
       {effectivePhase && isInProgress ? (
         <div
           style={{
             padding: "var(--space-3) var(--space-4)",
             borderRadius: "var(--radius-md)",
-            background: isProgramming 
-              ? "rgba(102, 126, 234, 0.1)" 
+            background: isProgramming
+              ? "rgba(102, 126, 234, 0.1)"
               : "rgba(118, 75, 162, 0.1)",
             border: isProgramming
               ? "2px solid rgba(102, 126, 234, 0.3)"
@@ -98,21 +98,21 @@ export default function PhasePanel({
       )}
 
       {/* Programming Timer */}
-      {isProgramming && isInProgress && programmingTimerRemaining !== null && programmingTimerRemaining > 0 && (
-          <div
-              style={{
-                  padding: "var(--space-3)",
-                  borderRadius: "var(--radius-md)",
-                  background: "rgba(255, 193, 7, 0.12)",
-                  border: "2px solid rgba(255, 193, 7, 0.35)",
-                  textAlign: "center",
-                  fontWeight: 700,
-                  fontSize: "var(--text-lg)",
-                  color: "#facc15",
-              }}
-          >
-              ⏳ Programming ends in {programmingTimerRemaining}s
-          </div>
+      {isProgramming && isInProgress && programmingTimerRemaining !== null && programmingTimerRemaining > 0 && programmingTimerRemaining < 30 && (
+        <div
+          style={{
+            padding: "var(--space-3)",
+            borderRadius: "var(--radius-md)",
+            background: "rgba(255, 193, 7, 0.12)",
+            border: "2px solid rgba(255, 193, 7, 0.35)",
+            textAlign: "center",
+            fontWeight: 700,
+            fontSize: "var(--text-lg)",
+            color: "#facc15",
+          }}
+        >
+          ⏳ Programming ends in {programmingTimerRemaining}s
+        </div>
       )}
 
       {/* Action Buttons */}

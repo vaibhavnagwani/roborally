@@ -1,7 +1,9 @@
 import React from "react";
 
 /*
-  Author: Nathan Ferreira, s243231
+  Authors:
+  Nathan Ferreira, s243231
+  Satrio Muhammad, s242591
 */
 
 export type ConveyorBeltDirection =

@@ -25,7 +25,6 @@ export default function Gamify() {
   const searchParams = useSearchParams()
   const routeGameId = (params?.id as string) ?? defaultGameVariable.gameId
   const [loading, setLoading] = useState(true)
-  const [displayCards, setDisplayCards] = useState(true)
   const [board, setBoard] = useState<Board | null>(null)
   const [roundBoard, setRoundBoard] = useState<Board | null>(null)
   const [phase, setPhase] = useState<string>("PROGRAMMING")
@@ -39,7 +38,6 @@ export default function Gamify() {
   const [isProgrammingLocked, setProgrammingLocked] = useState(false)
   const [user, setUser] = useState<UserSession | null | undefined>(undefined)
   const [gameEnded, setGameEnded] = useState(false)
-  const [currentPhase, setCurrentPhase] = useState<string | null>(null)
   const [phaseNotification, setPhaseNotification] = useState<string | null>(null)
   const [currentRoundId, setCurrentRoundId] = useState<string | null>(null)
   const [programmingTimerRemaining, setProgrammingTimerRemaining] = useState<number | null>(null)
@@ -81,6 +79,9 @@ export default function Gamify() {
   }, [])
 
   // Use ref for board to access latest state in callbacks without re-subscribing
+  /*
+    Author: Satrio Muhammad, s242591
+  */
   const boardRef = useRef<Board | null>(null)
   useEffect(() => {
     boardRef.current = board
@@ -206,7 +207,6 @@ export default function Gamify() {
       const payload = event.payload as { playerId: string }
 
       if (payload.playerId === activePlayer?.id) {
-        setDisplayCards(false)
         setRegisterSlots([null, null, null, null, null])
         setProgrammingLocked(false)
       }
@@ -249,12 +249,7 @@ export default function Gamify() {
 
       setBoard(data)
       setPlayers(playersFromBoard)
-
-      // Keep phase in sync with backend when refreshing board data
-      if (data.phase) {
-        setPhase(data.phase)
-        setCurrentPhase(data.phase)
-      }
+      setPhase(data.phase || "PROGRAMMING")
 
       // Update active player if current user is still in the game
       if (user) {
@@ -317,16 +312,12 @@ export default function Gamify() {
     if (event.type === "ROUND_PHASE_CHANGED") {
       const phase = event.payload.phase
 
-      // Update current phase
-      setCurrentPhase(phase)
-
       // Display notification and handle UI based on phase
       if (phase === "PROGRAMMING") {
         const boardCopy: Board = JSON.parse(JSON.stringify(board))
         setRoundBoard({ ...boardCopy, status: "IN_PROGRESS" })
         setRoundPlayers([...players])
         setPhaseNotification("Programming Phase - Select your cards!")
-        setDisplayCards(true)
         const newPlayerCards: Record<string, (HandCard | null)[]> = {}
         players.forEach(p => {
           newPlayerCards[p.id] = [null, null, null, null, null]
@@ -355,7 +346,6 @@ export default function Gamify() {
 
       // Whenever we leave the programming phase, make sure the local timer is stopped
       if (phase !== "PROGRAMMING") {
-        setDisplayCards(false)
         setRegisterSlots([null, null, null, null, null])
         setProgrammingTimerRemaining(null)
         setProgrammingTimerActive(false)
@@ -420,7 +410,9 @@ export default function Gamify() {
   }
 
   /*
-    Author: Nathan Ferreira, s243231
+    Authors: 
+    Nathan Ferreira, s243231
+    Satrio Muhammad, s242591
   */
   const replayMoves = async () => {
     let moves: StructuredPlayerMovement[] = []
@@ -609,14 +601,7 @@ export default function Gamify() {
 
         setBoard(data)
         setRoundBoard(data)
-
-        // Initialize phase state from backend so refreshes get the correct phase
-        if (data.phase) {
-          setPhase(data.phase)
-          setCurrentPhase(data.phase)
-        } else if (data.status === "IN_PROGRESS") {
-          // Fallback: Do nothing
-        }
+        setPhase(data.phase || "PROGRAMMING")
 
         // Check if game is finished and user is not the host
         if (data.status === "FINISHED" && user && user.user.id !== data.ownerId) {
@@ -746,8 +731,6 @@ export default function Gamify() {
     } catch (err) {
       console.warn("Backend programming submit failed; continuing with local execution", err)
     }
-
-    setDisplayCards(false)
 
     try {
       const newHand = await cardService.getPlayerHandAsync(activePlayer!.id, 9, routeGameId)
@@ -984,7 +967,6 @@ export default function Gamify() {
           playerHand={playerHand}
           registerSlots={registerSlots}
           submittedRegisters={submittedRegisters}
-          displayCards={displayCards}
           playerCards={playerCards}
           user={user ?? null}
           gameId={routeGameId}
@@ -999,7 +981,6 @@ export default function Gamify() {
           onReplayMoves={replayMoves}
           gameEnded={gameEnded}
           winnerName={winnerName}
-          currentPhase={currentPhase}
           phaseNotification={phaseNotification}
           interactiveRequest={interactiveRequest}
           interactiveWaitingFor={interactiveWaitingFor}
