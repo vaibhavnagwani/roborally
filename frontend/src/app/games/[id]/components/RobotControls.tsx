@@ -4,7 +4,7 @@ import { BoardPlayer, Colour } from "@/types/api"
 
 /*
   Authors: 
-  Oscar
+  Oscar Cronvall, s252241
   Nathan Ferreira, s243231
 */
 

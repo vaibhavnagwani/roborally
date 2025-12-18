@@ -1,3 +1,8 @@
+/*
+  Authors:
+  Oscar Cronvall, s252241
+*/
+
 /* 12-column grid system */
 .gameLayout {
   display: grid;

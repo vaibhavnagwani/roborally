@@ -7,6 +7,12 @@ import { initializeReturnUrl, getAndClearReturnUrl, buildUrlWithReturnTo } from 
 import Link from 'next/link'
 import styles from './page.module.css'
 
+/**
+ * Authors:
+ * Oscar Cronvall, s252241
+ * Simon
+ */
+
 function LoginForm() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')

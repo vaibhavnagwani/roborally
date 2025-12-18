@@ -1,6 +1,6 @@
 /**
- * Return URL Service
- * Centralized service for handling return URL logic in authentication flows
+ * Authors:
+ * Oscar Cronvall, s252241
  */
 
 const RETURN_URL_KEY = "rr_invite_return_url"

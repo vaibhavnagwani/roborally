@@ -269,6 +269,10 @@ export default function Gamify() {
   }, [routeGameId, user])
 
   // Handle lobby events - centralized in page.tsx
+  /**
+   * Authors:
+   * Oscar Cronvall, s252241
+   */
   const handleLobbyEvent = async (event: { type: string; payload?: { username?: string; status?: string } }) => {
     console.log('📡 Lobby Event:', event)
 
@@ -503,6 +507,10 @@ export default function Gamify() {
   }, [])
 
   // Auto-join logic when user arrives via invite
+  /**
+   * Authors:
+   * Oscar Cronvall, s252241
+   */
   useEffect(() => {
     if (user === undefined || !user || !board || hasAttemptedAutoJoin) return
     if (board.status !== 'LOBBY') return
@@ -669,7 +677,7 @@ export default function Gamify() {
 
   /*
     Authors:
-    Oscar
+    Oscar Cronvall, s252241
     Nathan Ferreira, s243231
   */
   const handleExecute = async () => {
@@ -754,7 +762,10 @@ export default function Gamify() {
     setProgrammingLocked(false)
   }
 
-
+  /**
+   * Authors:
+   * Oscar Cronvall, s252241
+   */
   const handleCardDrop = (cardId: string, slotIndex: number) => {
     if (!activePlayer || isProgrammingLocked) return
 
@@ -777,6 +788,10 @@ export default function Gamify() {
     })
   }
 
+  /**
+   * Authors:
+   * Oscar Cronvall, s252241
+   */
   const handleCardRemove = (slotIndex: number) => {
     if (!activePlayer || isProgrammingLocked) return
 
@@ -786,6 +801,11 @@ export default function Gamify() {
       return newSlots
     })
   }
+
+  /**
+   * Authors:
+   * Oscar Cronvall, s252241
+   */
 
   const handleCardReorder = (fromSlot: number, toSlot: number) => {
     if (!activePlayer || isProgrammingLocked) return
@@ -839,6 +859,11 @@ export default function Gamify() {
     }
   }
 
+
+  /**
+   * Authors:
+   * Oscar Cronvall, s252241
+   */
   const handleEndGame = async () => {
     if (!user || !board) return
 
@@ -858,6 +883,10 @@ export default function Gamify() {
     }
   }
 
+  /**
+   * Authors:
+   * Oscar Cronvall, s252241
+   */
   const handleInteractiveChoiceSubmit = (chosenCommand: string) => {
     if (!interactiveRequest || !activePlayer) return
 
@@ -873,6 +902,10 @@ export default function Gamify() {
   }
 
   // Restore submitted registers snapshot from sessionStorage (e.g. after refresh)
+  /**
+   * Authors:
+   * Oscar Cronvall, s252241
+   */
   useEffect(() => {
     if (!activePlayer) return
     if (typeof window === "undefined") return

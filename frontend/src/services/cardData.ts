@@ -2,7 +2,7 @@ import type { RoboRallyCard, HandCard } from '@/types/cards'
 
 /*
   Authors:
-  Oscar
+  Oscar Cronvall, s252241
   Nathan Ferreira, s243231
 */
 

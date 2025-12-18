@@ -20,7 +20,7 @@ type InteractivePayload = InteractiveEvent['payload']
 
 /*
   Authors:
-  Oscar
+  Oscar Cronvall, s252241
   Nathan Ferreira, s243231
 */
 

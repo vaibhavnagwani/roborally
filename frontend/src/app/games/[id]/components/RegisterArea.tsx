@@ -3,6 +3,11 @@
 import { type HandCard } from "@/types/cards"
 import { BoardPlayer, Colour } from "@/types/api"
 
+/**
+ * Authors:
+ * Oscar Cronvall, s252241
+ */
+
 interface RegisterAreaProps {
   activePlayer: BoardPlayer | null
   registerSlots: (HandCard | null)[]

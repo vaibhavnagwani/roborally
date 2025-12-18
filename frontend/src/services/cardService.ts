@@ -4,7 +4,7 @@ import { http } from './http'
 
 /*
   Authors:
-  Oscar
+  Oscar Cronvall, s252241
   Nathan Ferreira, s243231
 */
 

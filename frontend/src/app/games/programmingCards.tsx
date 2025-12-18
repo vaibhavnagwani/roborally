@@ -2,6 +2,11 @@
 
 import React from 'react'
 
+/**
+ * Authors:
+ * Oscar Cronvall, s252241
+ */
+
 export type Card = {
   id: string
   name: string

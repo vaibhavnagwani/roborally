@@ -1,5 +1,10 @@
 "use client"
 
+/**
+ * Authors:
+ * Oscar Cronvall, s252241
+ */
+
 import { Board, BoardPlayer, Colour, UserSession } from "@/types/api"
 import { gameService } from "@/services/gameService"
 import { EndGameButton, InviteLink } from "./"

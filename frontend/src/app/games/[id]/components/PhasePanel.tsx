@@ -4,6 +4,11 @@
 import { Board, UserSession } from "@/types/api"
 import type { HandCard } from "@/services/cardService"
 
+/**
+ * Authors:
+ * Oscar Cronvall, s252241
+ */
+
 interface PhasePanelProps {
   phase: string | null
   gameStatus: string | undefined

@@ -6,6 +6,11 @@ interface InviteLinkProps {
   gameId: string
 }
 
+/**
+ * Authors:
+ * Oscar Cronvall, s252241
+ */
+
 export default function InviteLink({ gameId }: InviteLinkProps) {
   const [copied, setCopied] = useState(false)
 

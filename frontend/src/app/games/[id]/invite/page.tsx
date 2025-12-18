@@ -5,6 +5,11 @@ import { useRouter, useParams } from "next/navigation"
 import { isAuthenticated } from "@/services/auth"
 import { storeReturnUrl, buildUrlWithReturnTo } from "@/services/returnUrlService"
 
+/**
+ * Authors:
+ * Oscar Cronvall, s252241
+ */
+
 export default function InvitePage() {
   const router = useRouter()
   const params = useParams()

@@ -3,6 +3,12 @@ import { Suspense } from 'react'
 import SignUpForm from './components/SignUpForm'
 import styles from './page.module.css'
 
+/**
+ * Authors:
+ * Oscar Cronvall, s252241
+ * Simon
+ */
+
 export const metadata: Metadata = {
   title: 'Sign Up - RoboRally',
   description: 'Create a new account to start playing RoboRally',

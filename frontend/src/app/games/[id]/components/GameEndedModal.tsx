@@ -8,6 +8,11 @@ interface GameEndedModalProps {
   winnerName?: string | null
 }
 
+/**
+ * Authors:
+ * Oscar Cronvall, s252241
+ */
+
 export default function GameEndedModal({ isVisible, winnerName }: GameEndedModalProps) {
   const [countdown, setCountdown] = useState(15)
   const router = useRouter()

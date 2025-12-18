@@ -1,5 +1,10 @@
 "use client"
 
+/**
+ * Authors:
+ * Oscar Cronvall, s252241
+ */
+
 interface EndGameButtonProps {
   isHost: boolean
   onEndGame: () => void

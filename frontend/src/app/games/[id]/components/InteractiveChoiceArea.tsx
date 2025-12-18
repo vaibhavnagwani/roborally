@@ -8,7 +8,7 @@ import { baseCards } from "@/services/cardData"
 
 /*
   Authors:
-  Oscar
+  Oscar Cronvall, s252241
   Nathan Ferreira, s243231
 */
 
