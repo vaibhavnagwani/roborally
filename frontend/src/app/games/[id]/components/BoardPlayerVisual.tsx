@@ -3,7 +3,7 @@ import { Direction, Colour } from "@/types/api"
 
 /*
   Authors:
-  Satrio
+  Satrio Muhammad, s242591
   Nathan Ferreira, s243231
 */
 

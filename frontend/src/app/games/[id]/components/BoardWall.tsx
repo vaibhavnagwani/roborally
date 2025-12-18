@@ -1,5 +1,8 @@
 import { Direction } from "@/types/api"
 
+/*
+  Author: Satrio Muhammad, s242591 
+*/
 type BoardWallProps = {
   wallPositions: Direction
 }

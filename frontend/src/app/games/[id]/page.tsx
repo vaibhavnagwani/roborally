@@ -416,7 +416,9 @@ export default function Gamify() {
   }
 
   /*
-    Author: Nathan Ferreira, s243231
+    Authors: 
+    Nathan Ferreira, s243231
+    Satrio Muhammad, s242591
   */
   const replayMoves = async () => {
     let moves: StructuredPlayerMovement[] = []
