@@ -1,7 +1,9 @@
 import { BoardPlayer } from "@/types/api"
 
 /*
-  Authors: Nathan Ferreira, s243231 ; Satrio Muhammad, s242591
+  Authors:
+  Nathan Ferreira, s243231
+  Satrio Muhammad, s242591
 */
 
 type CheckpointTileProps = {
